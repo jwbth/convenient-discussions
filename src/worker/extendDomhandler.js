@@ -317,14 +317,13 @@ Object.defineProperty(Element.prototype, 'firstElementChild', {
 	 * @readonly
 	 */
 	get() {
-		let element
 		for (let n = this.firstChild; n; n = n.nextSibling) {
 			if (n instanceof Element) {
-				element = n
+				return n
 			}
 		}
 
-		return element || null
+		return null
 	},
 })
 
@@ -338,14 +337,13 @@ Object.defineProperty(Element.prototype, 'lastElementChild', {
 	 * @readonly
 	 */
 	get() {
-		let element
 		for (let n = this.lastChild; n; n = n.previousSibling) {
 			if (n instanceof Element) {
-				element = n
+				return n
 			}
 		}
 
-		return element || null
+		return null
 	},
 })
 

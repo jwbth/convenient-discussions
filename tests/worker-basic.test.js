@@ -81,6 +81,42 @@ describe('worker', () => {
 	const firstComment =
 		'<p>Comment. <a href="/wiki/User:Alice" title="User:Alice">Alice</a> 00:00, 1 January 2026 (UTC)\n</p>\n'
 
+	test.each([
+		[
+			'a previous numbered item',
+			'<ol><li><dl><dd><dl><dd>Indented text.</dd></dl></dd></dl></li>\n<li>',
+		],
+		[
+			'a preceding description list',
+			'<dl><dd><dl><dd>Indented text.</dd></dl></dd></dl>\n<ol><li>',
+		],
+	])('a numbered comment after %s', (_, before) => {
+		const signature = '<a href="/wiki/User:Bob" title="User:Bob">Bob</a> 01:00, 1 January 2026 (UTC)'
+		const after = '</li><li>Another entry. <a href="/wiki/User:Alice">Alice</a> 02:00, 1 January 2026 (UTC)</li></ol>'
+		const { comments } = parse(heading + before + 'Signed reply. ' + signature + after)
+
+		expect(comments).toHaveLength(2)
+		expect(comments[0].text).toBe('Signed reply.')
+		expect(comments[0].level).toBe(1)
+
+		postMessageSpy.mockClear()
+		const signatureOnly = parse(heading + before + signature + after).comments
+
+		expect(signatureOnly).toHaveLength(2)
+		expect(signatureOnly[0].text).toContain('Indented text.')
+	})
+
+	test('a note under a signed numbered item stays outside the next numbered comment', () => {
+		const { comments } = parse(
+			heading +
+				'<ol><li>First entry. <a href="/wiki/User:Alice">Alice</a> 00:00, 1 January 2026 (UTC)' +
+				'<dl><dd><dl><dd>Unsigned note.</dd></dl></dd></dl></li>\n' +
+				'<li>Next entry. <a href="/wiki/User:Bob">Bob</a> 01:00, 1 January 2026 (UTC)</li></ol>',
+		)
+
+		expect(comments.map((comment) => comment.text)).toEqual(['First entry.', 'Next entry.'])
+	})
+
 	test('embedded diffs do not contribute comments or sections', () => {
 		const diff = `<table class="diff"><tbody><tr><td class="diff-addedline">
 			<h2 id="Copied_heading">Copied heading</h2>

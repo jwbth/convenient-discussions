@@ -851,6 +851,39 @@ class CommentSkeleton {
 	}
 
 	/**
+	 * Identify more deeply indented text before a numbered comment.
+	 *
+	 * @param {ElementLike} element
+	 * @returns {boolean}
+	 * @private
+	 */
+	isBeforeNumberedComment(element) {
+		const next = element.nextElementSibling
+		const sameList = element.tagName === 'LI' && element.parentElement?.tagName === 'OL'
+		const numberedItem = sameList ? next : next?.tagName === 'OL' ? next.firstElementChild : undefined
+		if (
+			numberedItem?.tagName !== 'LI' ||
+			(sameList ? element.lastElementChild?.tagName : element.tagName) !== 'DL' ||
+			!this.parser.constructor.contains(numberedItem, this.signatureElement)
+		) {
+			return false
+		}
+
+		// After a signed item, check the nested text that the traversal would otherwise dive into.
+		const precedingText =
+			sameList && element.getElementsByClassName('cd-signature', 1).length
+				? /** @type {ElementLike} */ (element.lastElementChild)
+				: element
+
+		return (
+			this.parser.getTopElementsWithText(precedingText).levelsPassed >
+				(sameList ? 0 : 1) + this.parser.getTopElementsWithText(numberedItem).levelsPassed &&
+			// A numbered item can put the signature for the preceding text on a line of its own.
+			!numberedItem.textContent.trimStart().startsWith(this.signatureElement.textContent.trimStart())
+		)
+	}
+
+	/**
 	 * Traverse the DOM, collecting comment parts.
 	 *
 	 * @param {CommentPart[]} parts
@@ -984,7 +1017,10 @@ class CommentSkeleton {
 			let hasCurrentSignature
 			let hasForeignComponents
 			if (!isTextNode) {
-				if (!this.isElementEligible(node, treeWalker, step)) {
+				if (
+					!this.isElementEligible(node, treeWalker, step) ||
+					(step === 'back' && this.isBeforeNumberedComment(node))
+				) {
 					break
 				}
 
