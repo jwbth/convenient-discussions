@@ -123,7 +123,7 @@ class Parser {
 		// https://ru.wikipedia.org/w/index.php?title=Википедия%3AФорум%2FНовости&diff=prev&oldid=131939933
 		const tagSelector = ['blockquote', 'q', 'cite', 'figure', 'th'].join(', ')
 
-		const classSelector = cd.g.noSignatureClasses.map((name) => `.${name}`).join(', ')
+		const classSelector = ['.diff', ...cd.g.noSignatureClasses.map((name) => `.${name}`)].join(', ')
 
 		this.noSignatureElements = [
 			...this.context.rootElement.querySelectorAll(`${tagSelector}, ${classSelector}`),
@@ -521,7 +521,10 @@ class Parser {
 		unsignedElements
 			.filter((element) => {
 				// Only templates with no timestamp interest us.
-				if (this.context.getElementByClassName(element, 'cd-timestamp')) {
+				if (
+					this.context.getElementByClassName(element, 'cd-timestamp') ||
+					this.nonCommentElements.some((el) => Parser.contains(el, element))
+				) {
 					return false
 				}
 

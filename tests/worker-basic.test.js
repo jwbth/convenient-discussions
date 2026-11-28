@@ -81,6 +81,18 @@ describe('worker', () => {
 	const firstComment =
 		'<p>Comment. <a href="/wiki/User:Alice" title="User:Alice">Alice</a> 00:00, 1 January 2026 (UTC)\n</p>\n'
 
+	test('embedded diffs do not contribute comments or sections', () => {
+		const diff = `<table class="diff"><tbody><tr><td class="diff-addedline">
+			<h2 id="Copied_heading">Copied heading</h2>
+			<p>Copied comment. <a href="/wiki/User:Bob">Bob</a> 01:00, 1 January 2026 (UTC)</p>
+			<p>Copied unsigned comment. <span class="autosigned"><a href="/wiki/User:Carol">Carol</a></span></p>
+		</td></tr></tbody></table>`
+		const { comments, sections } = parse(diff + heading + firstComment)
+
+		expect(comments.map((comment) => comment.authorName)).toEqual(['Alice'])
+		expect(sections.map((section) => section.headline)).toEqual(['Section'])
+	})
+
 	test('CheckUser between the user and talk links does not enter signature text or change the author', () => {
 		const authorName = '~2026-58191-23'
 		const { comments } = parse(`<p>Comment. <a href="/wiki/User:${authorName}" class="mw-tempuserlink">${authorName}</a>${revealIpButtonHtml} (<a href="/wiki/User_talk:${authorName}">talk</a>) 00:00, 1 January 2026 (UTC)</p>`)
