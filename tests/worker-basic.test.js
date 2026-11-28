@@ -91,6 +91,24 @@ describe('worker', () => {
 		expect(comments[0].text).toBe('Comment.')
 	})
 
+	test('DiscussionTools signature markup keeps the UserInfoCard button', () => {
+		const id = 'c-Example-20260101000000'
+		const button = '<button type="button" class="ext-checkuser-userinfocard-button"><span class="ext-checkuser-userinfocard-button__icon"></span></button>'
+		const parseWithSignatureMarker = (/** @type {string} */ markerContents) =>
+			parse(
+				`<p><span data-mw-comment-start="" id="${id}"></span>Comment. <span data-mw-comment-sig="${id}">${markerContents}</span><a href="/wiki/User:Example" title="User:Example">Example</a> 00:00, 1 January 2026 (UTC)<span data-mw-comment-end="${id}"></span></p>`,
+			).comments
+		const comments = parseWithSignatureMarker(button)
+
+		expect(comments).toHaveLength(1)
+		expect(comments[0].authorName).toBe('Example')
+		expect(comments[0].text).toBe('Comment.')
+		expect(comments[0].htmlToCompare).toContain(`<span>${button}</span>`)
+
+		postMessageSpy.mockClear()
+		expect(parseWithSignatureMarker('')[0].htmlToCompare).not.toContain('<span></span>')
+	})
+
 	describe('move marks', () => {
 		const moveMark =
 			'<div class="mw-notalk cd-moveMark">Moved to <a href="/wiki/Elsewhere" title="Elsewhere">Elsewhere</a>. <a href="/wiki/User:Carol" title="User:Carol">Carol</a> 02:00, 1 January 2026 (UTC)</div>'

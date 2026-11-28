@@ -26,6 +26,8 @@ class CommentSkeleton {
 	/** @type {string} */
 	static revealIpButtonClass = 'ext-checkuser-tempaccount-reveal-ip-button'
 
+	static userInfoCardButtonClass = 'ext-checkuser-userinfocard-button'
+
 	/**
 	 * Comment parts. They are not guaranteed to match the elements after some point (due to
 	 * `CommentSkeleton#wrapHighlightables`, `CommentSkeleton#fixEndLevel`) calls.

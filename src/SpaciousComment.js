@@ -661,7 +661,7 @@ class SpaciousComment extends Comment {
 		button.setAttribute('aria-label', cd.mws('checkuser-userinfocard-toggle-button-aria-label'))
 		button.setAttribute('aria-haspopover', 'dialog')
 		button.className =
-			'ext-checkuser-userinfocard-button cdx-button cdx-button--action-default cdx-button--weight-quiet cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--icon-only cd-comment-author-userInfoCard-button'
+			`${SpaciousComment.userInfoCardButtonClass} cdx-button cdx-button--action-default cdx-button--weight-quiet cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--icon-only cd-comment-author-userInfoCard-button`
 
 		// Create and append the icon span
 		const iconSpan = document.createElement('span')
