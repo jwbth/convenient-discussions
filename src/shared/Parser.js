@@ -123,7 +123,7 @@ class Parser {
 		// https://ru.wikipedia.org/w/index.php?title=Википедия%3AФорум%2FНовости&diff=prev&oldid=131939933
 		const tagSelector = ['blockquote', 'q', 'cite', 'figure', 'th'].join(', ')
 
-		const classSelector = ['.diff', ...cd.g.noSignatureClasses.map((name) => `.${name}`)].join(', ')
+		const classSelector = cd.g.noSignatureClasses.map((name) => `.${name}`).join(', ')
 
 		this.noSignatureElements = [
 			...this.context.rootElement.querySelectorAll(`${tagSelector}, ${classSelector}`),

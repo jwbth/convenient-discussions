@@ -1,3 +1,5 @@
+import { createBaseGlobals } from '../src/loader/baseGlobals'
+
 export default {
 	task: 'parse',
 	revisionId: 0,
@@ -86,7 +88,7 @@ export default {
 			'U',
 			'VAR',
 		],
-		noSignatureClasses: ['mw-notalk', 'ext-discussiontools-emptystate', 'cd-moveMark'],
+		noSignatureClasses: createBaseGlobals().noSignatureClasses,
 		closedDiscussionClasses: ['mw-archivedtalk'],
 		badHighlightableElements: ['BLOCKQUOTE', 'DL', 'FORM', 'HR', 'OL', 'PRE', 'TABLE', 'UL'],
 		noHighlightClasses: [

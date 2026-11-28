@@ -157,7 +157,7 @@ export function createBaseGlobals() {
 		 * @default []
 		 * @memberof convenientDiscussions.g
 		 */
-		noSignatureClasses: ['mw-notalk', 'ext-discussiontools-emptystate', 'cd-moveMark'],
+		noSignatureClasses: ['mw-notalk', 'ext-discussiontools-emptystate', 'cd-moveMark', 'diff'],
 
 		closedDiscussionClasses: ['mw-archivedtalk'],
 
