@@ -50,8 +50,8 @@ export default class CommentFormOperation {
 		this.suspended = false
 
 		if (this.type !== 'preview' || !this.options.isAuto) {
-			if (clearMessages && !this.commentForm.captchaInput) {
-				this.commentForm.$messageArea.empty()
+			if (clearMessages) {
+				this.commentForm.clearMessages()
 			}
 			this.commentForm.pushPending(
 				['load', 'submit'].includes(this.type),

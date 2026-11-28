@@ -413,7 +413,9 @@ declare global {
 					getCaptchaDataForSubmission(): Promise<CaptchaSubmissionData>
 					/** @internal */
 					executeHCaptcha(): Promise<void>
-					updateForCaptchaFailure(captchaData: Record<string, any>): Promise<void>
+					updateForFailure?(captchaData?: CaptchaData): Promise<boolean>
+					/** @deprecated Since 1.47. Use `updateForFailure` instead. */
+					updateForCaptchaFailure(captchaData: CaptchaData): Promise<void>
 				}
 			}
 		}

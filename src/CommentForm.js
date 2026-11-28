@@ -556,6 +556,20 @@ class CommentForm extends EventEmitter {
 	captchaWidget
 
 	/**
+	 * Message widget containing the active captcha.
+	 *
+	 * @type {OO.ui.MessageWidget | undefined}
+	 */
+	captchaMessage
+
+	/**
+	 * Promise for the currently running `captchaWidget.renderCaptcha()` call, if any.
+	 *
+	 * @type {Promise<void> | undefined}
+	 */
+	captchaRenderPromise
+
+	/**
 	 * @template {CommentFormMode} Mode
 	 * @typedef {Mode extends 'addSection' ? undefined : import('./Section').default | undefined} CommentFormTargetSection
 	 */
@@ -1046,7 +1060,7 @@ class CommentForm extends EventEmitter {
 	checkCode(operation) {
 		if (!this.checkCodeRequest) {
 			this.checkCodeRequest = this.loadTargetCode().catch((/** @type {unknown} */ error) => {
-				this.$messageArea.empty()
+				this.clearMessages()
 				delete this.checkCodeRequest
 				this.handleError({ error, operation })
 			})
@@ -1110,7 +1124,8 @@ class CommentForm extends EventEmitter {
 			.remove()
 		if (!$editNotices.children().length && !$editNotices.text()) return
 
-		this.$messageArea.append($editNotices).cdAddCloseButton()
+		this.$messageArea.append($editNotices)
+		this.addMessageAreaCloseButton()
 
 		// We mirror the functionality of the ext.charinsert module to keep the undo/redo
 		// functionality.
@@ -2134,19 +2149,28 @@ class CommentForm extends EventEmitter {
 			return
 		}
 
-		this.$messageArea
-			.append(
-				framed
-					? new OO.ui.MessageWidget({
-							type,
-							inline: true,
-							label: typeof htmlOrJquery === 'string' ? wrapHtml(htmlOrJquery) : htmlOrJquery,
-							classes: ['cd-message', name ? `cd-message-${name}` : undefined].filter(defined),
-						}).$element
-					: htmlOrJquery,
-			)
-			.cdAddCloseButton()
-			.cdScrollIntoView('top')
+		this.$messageArea.append(
+			framed
+				? new OO.ui.MessageWidget({
+						type,
+						inline: true,
+						label: typeof htmlOrJquery === 'string' ? wrapHtml(htmlOrJquery) : htmlOrJquery,
+						classes: ['cd-message', name ? `cd-message-${name}` : undefined].filter(defined),
+					}).$element
+				: htmlOrJquery,
+		)
+		this.addMessageAreaCloseButton()
+		this.$messageArea.cdScrollIntoView('top')
+	}
+
+	/**
+	 * Add a message-area close button. Dismissing hCaptcha during a submit can strand its pending
+	 * challenge when the iframe is detached.
+	 *
+	 * @private
+	 */
+	addMessageAreaCloseButton() {
+		this.$messageArea.cdAddCloseButton(() => !this.captchaWidget || !this.isBeingSubmitted())
 	}
 
 	/**
@@ -2203,21 +2227,19 @@ class CommentForm extends EventEmitter {
 				})
 			}
 			this.$messageArea.cdScrollIntoView('top')
-			this.captchaWidget?.renderCaptcha().then(() => {
-				const captchaInputField = this.captchaWidget?.getInputField()
-				if (captchaInputField) {
-					// Save when pressing 'Enter' in captcha field as it is single line.
-					const $captchaInputElement = $(captchaInputField).find('input')
-					$captchaInputElement.on('keydown', (e) => {
-						if (e.which === OO.ui.Keys.ENTER) {
-							this.submit()
-						}
-					})
+		}
+	}
 
-					$captchaInputElement.trigger('focus')
-				}
-			})
-			this.captchaInput?.focus()
+	/**
+	 * Clear the messages above the comment form, preserving any active captcha message so that
+	 * widgets such as hCaptcha keep their live iframe in the DOM during submission.
+	 */
+	clearMessages() {
+		if (this.captchaMessage?.$element[0].isConnected) {
+			this.$messageArea.children().not('.cd-closeButton').not(this.captchaMessage.$element).remove()
+		} else {
+			if (this.captchaMessage) this.clearCaptcha()
+			this.$messageArea.empty()
 		}
 	}
 
@@ -2850,7 +2872,7 @@ class CommentForm extends EventEmitter {
 	async submitViaDt(params, operation) {
 		try {
 			const response =
-				/** @type {{ discussiontoolsedit: { result: string, edit: { captcha?: any } } }} */ (
+				/** @type {{ discussiontoolsedit: { result: string, edit?: { captcha?: any } } }} */ (
 					await cd
 						.getApi()
 						.postWithEditToken(
@@ -2859,11 +2881,7 @@ class CommentForm extends EventEmitter {
 								...params,
 								autosubscribe: this.subscribeCheckbox?.isSelected() ? 'yes' : 'no',
 								summary: buildEditSummary({ text: this.summaryInput.getValue() }),
-								captchaid: this.captchaInput?.getCaptchaId(),
-								captchaword: this.captchaInput?.getCaptchaWord(),
-								...(this.captchaWidget
-									? await this.captchaWidget.getCaptchaDataForSubmission().catch(handleApiReject)
-									: {}),
+								...(await this.getCaptchaSubmitParams()),
 								useskin: cd.g.skin,
 								tags: (cd.user.isRegistered() && cd.config.tagName) || undefined,
 								dttags: ['discussiontools-reply'],
@@ -2874,7 +2892,7 @@ class CommentForm extends EventEmitter {
 				)
 
 			if (response.discussiontoolsedit.result !== 'success') {
-				if (response.discussiontoolsedit.edit.captcha) {
+				if (response.discussiontoolsedit.edit?.captcha) {
 					throw new CdError({
 						type: 'api',
 						code: 'captcha',
@@ -2882,42 +2900,38 @@ class CommentForm extends EventEmitter {
 					})
 				}
 
-				this.handleError({
-					error: new CdError({
-						type: 'response',
-						message: cd.sParse('cf-error-couldntedit-dt'),
-						details: { error: response.discussiontoolsedit },
-					}),
-					operation,
+				throw new CdError({
+					type: 'response',
+					message: cd.sParse('cf-error-couldntedit-dt'),
+					details: { error: response.discussiontoolsedit },
 				})
-
-				return false
 			}
 
 			return true
 		} catch (error) {
-			delete this.captchaWidget
-			delete this.captchaInput
+			if (
+				error instanceof CdError &&
+				error.isServerDefinedApiError() &&
+				error.getCode() === 'captcha'
+			) {
+				await this.handleSubmitCaptchaError(
+					/** @type {{ discussiontoolsedit: { edit: { captcha: mw.libs.confirmEdit.CaptchaData } } }} */ (
+						error.getApiResponse()
+					).discussiontoolsedit.edit.captcha,
+					error,
+					operation,
+				)
+
+				return false
+			}
+
+			await this.resetCaptchaOnSubmitError(error)
 
 			if (error instanceof CdError) {
-				/** @type {JQuery | undefined} */
-				let $message
-
 				if (error.isServerDefinedApiError()) {
 					switch (error.getCode()) {
 						case 'missingtitle': {
 							error.setMessage(cd.sParse('error-pagedeleted'))
-							break
-						}
-
-						case 'captcha': {
-							if ('confirmEdit' in mw.libs) {
-								$message = this.setupCaptcha(
-									/** @type {{ discussiontoolsedit: { edit: { captcha: mw.libs.confirmEdit.CaptchaData } } }} */ (
-										error.getApiResponse()
-									).discussiontoolsedit.edit.captcha,
-								)
-							}
 							break
 						}
 
@@ -2932,8 +2946,6 @@ class CommentForm extends EventEmitter {
 					}
 				}
 
-				/** @type {'notice' | undefined} */
-				let messageType
 				/** @type {string | undefined} */
 				const message = error.getMessage()
 
@@ -2945,8 +2957,6 @@ class CommentForm extends EventEmitter {
 								cd.mws('word-separator') +
 								cd.sParse('error-network')
 							: message,
-					$message,
-					messageType,
 					operation,
 				})
 			} else {
@@ -2958,6 +2968,215 @@ class CommentForm extends EventEmitter {
 	}
 
 	/**
+	 * Get captcha parameters to include in an edit API request, executing hCaptcha if needed.
+	 *
+	 * @returns {Promise<Partial<mw.libs.confirmEdit.CaptchaSubmissionData>>}
+	 * @private
+	 */
+	async getCaptchaSubmitParams() {
+		if (!this.captchaMessage?.$element[0].isConnected) {
+			if (this.captchaMessage) this.clearCaptcha()
+
+			return {}
+		}
+
+		if (this.captchaInput) {
+			return {
+				captchaid: this.captchaInput.getCaptchaId(),
+				captchaword: this.captchaInput.getCaptchaWord(),
+			}
+		}
+
+		if (this.captchaWidget) {
+			try {
+				await this.captchaRenderPromise
+
+				return await this.captchaWidget.getCaptchaDataForSubmission()
+			} catch (error) {
+				// Re-render hCaptcha after a failed execution (e.g. closed/expired challenge), as
+				// reusing the same widget via reset() + execute() can hang (T425929).
+				if (this.captchaWidget.captchaRendered && this.captchaWidget.config.type === 'hcaptcha') {
+					this.renderCaptchaWidget()
+				} else {
+					this.clearCaptcha()
+				}
+
+				throw new CdError({
+					type: 'ui',
+					message: error instanceof Error ? error.message : String(error),
+					details: { isCaptchaExecutionError: true },
+				})
+			}
+		}
+
+		return {}
+	}
+
+	/**
+	 * Update the active `CaptchaWidget` after a failed request, handling pre-1.47 ConfirmEdit
+	 * compatibility.
+	 *
+	 * @param {mw.libs.confirmEdit.CaptchaData} [captchaData]
+	 * @returns {Promise<boolean>} Whether ConfirmEdit recommends automatically resubmitting.
+	 * @private
+	 */
+	updateCaptchaWidgetForFailure(captchaData) {
+		if (!this.captchaWidget) return Promise.resolve(false)
+
+		if (this.captchaWidget.updateForFailure) {
+			return this.captchaWidget.updateForFailure(captchaData)
+		}
+
+		return captchaData
+			? this.captchaWidget.updateForCaptchaFailure(captchaData).then(() => false)
+			: Promise.resolve(false)
+	}
+
+	/**
+	 * Remove the captcha message and discard its widget state.
+	 *
+	 * @private
+	 */
+	clearCaptcha() {
+		this.hideMessage('captcha')
+		delete this.captchaInput
+		delete this.captchaWidget
+		delete this.captchaMessage
+		delete this.captchaRenderPromise
+	}
+
+	/**
+	 * Attach Enter-to-submit handling and focus to the captcha widget's text input field, if any.
+	 *
+	 * @private
+	 */
+	setupCaptchaInputField() {
+		const captchaInputField = this.captchaWidget?.getInputField()
+		if (captchaInputField) {
+			// Save when pressing 'Enter' in captcha field as it is single line.
+			const $captchaInputElement = $(captchaInputField).find('input')
+			$captchaInputElement.off('keydown.cdCaptcha').on('keydown.cdCaptcha', (e) => {
+				if (e.which === OO.ui.Keys.ENTER) {
+					this.submit()
+				}
+			})
+
+			$captchaInputElement.trigger('focus')
+		}
+	}
+
+	/**
+	 * Render `this.captchaWidget` into its mounted container and track its render promise.
+	 *
+	 * @param {mw.libs.confirmEdit.CaptchaData} [captchaData] Data for a newly created widget.
+	 * @private
+	 */
+	renderCaptchaWidget(captchaData) {
+		if (!this.captchaWidget) return
+
+		const widget = this.captchaWidget
+		const renderPromise = (async () => {
+			if (captchaData) await this.updateCaptchaWidgetForFailure(captchaData)
+			if (this.captchaWidget !== widget || !this.captchaMessage?.$element[0].isConnected) return
+
+			await widget.renderCaptcha()
+			if (this.captchaWidget !== widget || this.torndown) return
+
+			this.setupCaptchaInputField()
+		})()
+		this.captchaRenderPromise = renderPromise
+
+		renderPromise.catch((/** @type {unknown} */ error) => {
+			if (this.captchaWidget !== widget || this.torndown || this.isBeingSubmitted()) return
+
+			this.clearCaptcha()
+			this.handleError({
+				error: new CdError({
+					type: 'ui',
+					message: error instanceof Error ? error.message : String(error),
+				}),
+			})
+		})
+	}
+
+	/**
+	 * Handle a `captcha` API error during form submission.
+	 *
+	 * @param {mw.libs.confirmEdit.CaptchaData} captchaData Captcha data from the API response.
+	 * @param {CdError} error Error object representing the captcha response.
+	 * @param {import('./CommentFormOperation').default} operation Operation the form is undergoing.
+	 * @private
+	 */
+	async handleSubmitCaptchaError(captchaData, error, operation) {
+		if (!('confirmEdit' in mw.libs)) {
+			this.handleError({ error, operation })
+
+			return
+		}
+
+		if (this.captchaWidget && this.captchaMessage?.$element[0].isConnected) {
+			let shouldResubmit
+			try {
+				shouldResubmit = await this.updateCaptchaWidgetForFailure(captchaData)
+			} catch (updateError) {
+				this.clearCaptcha()
+				this.handleError({
+					error: new CdError({
+						type: 'ui',
+						message: updateError instanceof Error ? updateError.message : String(updateError),
+					}),
+					operation,
+				})
+
+				return
+			}
+
+			operation.close()
+			if (this.torndown || !this.registered) return
+
+			this.$messageArea.cdScrollIntoView('top')
+			this.setupCaptchaInputField()
+			if (shouldResubmit) {
+				this.submit(false)
+			}
+
+			return
+		}
+
+		const $message = this.setupCaptcha(captchaData)
+		this.handleError({ error, $message, operation })
+		if (this.captchaWidget) {
+			this.renderCaptchaWidget(captchaData)
+		} else {
+			this.captchaInput?.focus()
+		}
+	}
+
+	/**
+	 * Reset captcha state after a non-captcha error during form submission.
+	 *
+	 * @param {unknown} error
+	 * @private
+	 */
+	async resetCaptchaOnSubmitError(error) {
+		if (!this.captchaMessage) return
+
+		if (this.captchaInput || !this.captchaMessage.$element[0].isConnected) {
+			this.clearCaptcha()
+
+			return
+		}
+
+		if (!(error instanceof CdError && error.getDetails().isCaptchaExecutionError)) {
+			try {
+				await this.updateCaptchaWidgetForFailure()
+			} catch {
+				this.clearCaptcha()
+			}
+		}
+	}
+
+	/**
 	 * Set up captcha widget and return a message widget.
 	 *
 	 * @param {mw.libs.confirmEdit.CaptchaData} captchaData Captcha data from the API response.
@@ -2965,32 +3184,30 @@ class CommentForm extends EventEmitter {
 	 * @private
 	 */
 	setupCaptcha(captchaData) {
-		if ('CaptchaWidget' in mw.libs.confirmEdit) {
-			const $captchaContainer = $('<div>')
+		if (this.captchaMessage) this.clearCaptcha()
 
+		let $label
+		if ('CaptchaWidget' in mw.libs.confirmEdit) {
+			$label = $('<div>')
 			this.captchaWidget = new mw.libs.confirmEdit.CaptchaWidget({
-				container: $captchaContainer[0],
+				container: $label[0],
 				interfaceName: 'convenientDiscussions',
 			})
-			this.captchaWidget.updateForCaptchaFailure(captchaData)
-
-			const captchaMessage = new OO.ui.MessageWidget({
-				type: 'notice',
-				label: $captchaContainer,
+		} else {
+			this.captchaInput = new mw.libs.confirmEdit.CaptchaInputWidget(captchaData)
+			this.captchaInput.on('enter', () => {
+				this.submit()
 			})
-
-			return captchaMessage.$element
+			$label = this.captchaInput.$element
 		}
 
-		this.captchaInput = new mw.libs.confirmEdit.CaptchaInputWidget(captchaData)
-		this.captchaInput.on('enter', () => {
-			this.submit()
+		this.captchaMessage = new OO.ui.MessageWidget({
+			type: 'notice',
+			label: $label,
+			classes: ['cd-message', 'cd-message-captcha'],
 		})
 
-		return new OO.ui.MessageWidget({
-			type: 'notice',
-			label: this.captchaInput.$element,
-		}).$element
+		return this.captchaMessage.$element
 	}
 
 	/**
@@ -3010,19 +3227,26 @@ class CommentForm extends EventEmitter {
 				summary: buildEditSummary({ text: this.summaryInput.getValue() }),
 				minor: this.minorCheckbox?.isSelected(),
 				watchlist: this.watchCheckbox?.isSelected() ? 'watch' : 'unwatch',
-				captchaid: this.captchaInput?.getCaptchaId(),
-				captchaword: this.captchaInput?.getCaptchaWord(),
-				...(this.captchaWidget
-					? await this.captchaWidget.getCaptchaDataForSubmission().catch(handleApiReject)
-					: {}),
+				...(await this.getCaptchaSubmitParams()),
 			})
 			if (suppressTag) {
 				options.tags = undefined
 			}
 			result = await this.getTargetPage().edit(options)
 		} catch (error) {
-			delete this.captchaWidget
-			delete this.captchaInput
+			if (error instanceof CdError && error.getCode() === 'captcha') {
+				await this.handleSubmitCaptchaError(
+					/** @type {{ edit: { captcha: mw.libs.confirmEdit.CaptchaData } }} */ (
+						error.getApiResponse()
+					).edit.captcha,
+					error,
+					operation,
+				)
+
+				return
+			}
+
+			await this.resetCaptchaOnSubmitError(error)
 
 			if (error instanceof CdError) {
 				/** @type {'notice' | undefined} */
@@ -3030,8 +3254,6 @@ class CommentForm extends EventEmitter {
 				const errorCode = error.getCode()
 				/** @type {string | undefined} */
 				const message = error.getMessage()
-				/** @type {JQuery | undefined} */
-				let $message
 				if (errorCode === 'editconflict') {
 					error.setMessage(
 						// eslint-disable-next-line @typescript-eslint/restrict-plus-operands
@@ -3040,11 +3262,6 @@ class CommentForm extends EventEmitter {
 							cd.sParse('cf-notice-editconflict-retrying'),
 					)
 					messageType = 'notice'
-				} else if (errorCode === 'captcha' && 'confirmEdit' in mw.libs) {
-					$message = this.setupCaptcha(
-						/** @type {{ edit: mw.libs.confirmEdit.CaptchaData }} */ (error.getApiResponse()).edit
-							.captcha,
-					)
 				}
 
 				this.handleError({
@@ -3055,7 +3272,6 @@ class CommentForm extends EventEmitter {
 								cd.mws('word-separator') +
 								cd.sParse('error-network')
 							: message,
-					$message,
 					messageType,
 					operation,
 				})
@@ -3167,7 +3383,7 @@ class CommentForm extends EventEmitter {
 			return
 		}
 		if (cd.loader.isPageOverlayOn()) {
-			this.$messageArea.empty()
+			this.clearMessages()
 			this.handleError({
 				error: new CdError({
 					type: 'ui',
@@ -3187,7 +3403,7 @@ class CommentForm extends EventEmitter {
 		}
 
 		if (this.commentFormManager.getAll().some((commentForm) => commentForm.isBeingSubmitted())) {
-			this.$messageArea.empty()
+			this.clearMessages()
 			this.handleError({
 				error: new CdError({
 					type: 'ui',

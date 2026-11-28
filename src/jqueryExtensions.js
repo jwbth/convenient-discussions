@@ -225,11 +225,12 @@ export default {
 	/**
 	 * Add a close button to the element.
 	 *
+	 * @param {() => boolean} [canDismiss] Whether the click can clear the element.
 	 * @returns {JQuery}
 	 * @memberof JQuery
 	 * @this {JQuery}
 	 */
-	cdAddCloseButton() {
+	cdAddCloseButton(canDismiss) {
 		if (this.find('.cd-closeButton').length) {
 			return /** @type {JQuery} */ (/** @type {unknown} */ (this))
 		}
@@ -241,7 +242,9 @@ export default {
 				.append(createIcon(cdxIconClose, 20))
 				.addClass('cd-closeButton cd-icon')
 				.on('click', () => {
-					this.empty()
+					if (!canDismiss || canDismiss()) {
+						this.empty()
+					}
 				}),
 		)
 
