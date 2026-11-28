@@ -1165,18 +1165,15 @@ class Settings extends EventEmitter {
 	}
 
 	/**
-	 * Add a settings link to the page footer.
+	 * Add a settings link to the Tools menu.
 	 */
-	addLinkToFooter() {
-		cd.utils.getFooter().append(
-			$('<li>').append(
-				$('<a>')
-					.text(cd.s('footer-settings'))
-					.on('click', () => {
-						this.showDialog()
-					}),
-			),
-		)
+	addToolsLink() {
+		cd.utils
+			.addToolsLink('cd-settings-link', '#', 'tools-settings', 'footer-settings')
+			.on('click', (event) => {
+				event.preventDefault()
+				this.showDialog()
+			})
 	}
 }
 

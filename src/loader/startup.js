@@ -259,7 +259,7 @@ async function getStrings() {
 
 /**
  * Function executed after the script has been bootstrapped; config and localization strings are
- * ready. It can run a second time when called from maybeAddFooterSwitcher().
+ * ready. It can run a second time when the user enables CD with the page switcher.
  *
  * @fires preprocessed
  */
@@ -275,7 +275,9 @@ function start() {
 	// ADDITIONAL TWEAKS
 
 	if (mw.config.get('wgIsArticle')) {
-		addFooterSwitcher()
+		mw.loader.using('mediawiki.util').always(() => {
+			cd.loader.addPageSwitcher(start)
+		})
 	}
 	tweakAddTopicButton()
 	addCommentLinksIfOnSpecialSearch()
@@ -326,33 +328,6 @@ function makeSureStringsAreSet() {
 	Object.keys(strings).forEach((name) => {
 		mw.messages.set(`convenient-discussions-${name}`, strings[name])
 	})
-}
-
-/**
- * Add a footer link to enable/disable CD on this page once.
- */
-function addFooterSwitcher() {
-	const enable = !cd.loader.isPageOfType('talk')
-	const url = new URL(location.href)
-	url.searchParams.set('cdtalkpage', enable ? '1' : '0')
-	const $li = $('<li>').attr('id', 'footer-togglecd')
-	// eslint-disable-next-line no-one-time-vars/no-one-time-vars
-	const $a = $('<a>')
-		.attr('href', url.toString())
-		.addClass('noprint')
-		.text(cd.s(enable ? 'footer-runcd' : 'footer-dontruncd'))
-		.appendTo($li)
-	if (enable) {
-		$a.on('click', (event) => {
-			if (event.ctrlKey || event.shiftKey || event.metaKey) return
-
-			event.preventDefault()
-			history.pushState(history.state, '', url.toString())
-			$li.remove()
-			start()
-		})
-	}
-	cd.utils.getFooter().append($li)
 }
 
 /**

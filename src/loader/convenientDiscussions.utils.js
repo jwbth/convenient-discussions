@@ -53,6 +53,48 @@ const utils = {
 	},
 
 	/**
+	 * Add an action to the Tools menu, using the footer if the portlet is unavailable.
+	 *
+	 * @param {string} id
+	 * @param {string} href
+	 * @param {string} shortMessage
+	 * @param {string} fullMessage
+	 * @returns {JQuery}
+	 */
+	addToolsLink(id, href, shortMessage, fullMessage) {
+		const portletId = 'p-tb'
+		const label = cd.s(fullMessage)
+		// The loader may have failed to load mediawiki.util.
+		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+		const item = mw.util?.addPortletLink(portletId, href, cd.s(shortMessage), id, label)
+		if (!item) {
+			const $link = $('<a>').attr('href', href).text(label)
+			this.getFooter().append($('<li>').attr('id', id).addClass('noprint').append($link))
+
+			return $link
+		}
+
+		// TODO: Remove the footer notice after 2027-11-28.
+		if (!document.querySelector('#cd-tools-notice')) {
+			const $notice = $('<a>')
+				.attr('href', `#${portletId}`)
+				.css('text-decoration', 'underline dashed')
+				.text(cd.s('footer-links-moved'))
+				.on('click', (event) => {
+					if ($(`#${portletId}`).closest('#vector-page-tools-dropdown').length) {
+						event.stopPropagation()
+						$('#vector-page-tools-dropdown-checkbox:not(:checked)').trigger('click')
+					}
+				})
+			this.getFooter().append(
+				$('<li>').attr('id', 'cd-tools-notice').addClass('noprint').append($notice),
+			)
+		}
+
+		return $(item).addClass('noprint').find('a')
+	},
+
+	/**
 	 * Generate a transparent color for the given color to use it in a gradient.
 	 *
 	 * @param {string} color

@@ -336,7 +336,7 @@ class BootProcess {
 			// sees it.
 			controller.restoreRelativeScrollPosition()
 
-			cd.settings.addLinkToFooter()
+			cd.settings.addToolsLink()
 
 			// Should be below Thread.init() as these functions may want to scroll to a comment in a
 			// collapsed thread. Should be below controller.restoreRelativeScrollPosition() as it may want
@@ -588,10 +588,7 @@ class BootProcess {
 
 		cd.loader.setPageType('talk', false)
 
-		const $disableLink = $('#footer-togglecd a')
-		$disableLink
-			.attr('href', /** @type {string} */ ($disableLink.attr('href')).replace(/0$/, '1'))
-			.text(cd.s('footer-runcd'))
+		cd.loader.addPageSwitcher()
 	}
 
 	/**

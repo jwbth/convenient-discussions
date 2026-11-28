@@ -270,8 +270,7 @@ class Loader {
 	 * the second call is to set the final values based on configuration data.
 	 */
 	setPageTypes() {
-		// These values can change: start() in startup.js may run a second time from
-		// maybeAddFooterSwitcher().
+		// The page switcher can change these values without reloading the page.
 		this.queryTalkPage = getQueryParamBooleanValue('cdtalkpage')
 		this.queryIsTalkPage = this.queryTalkPage === true
 		this.queryIsNotTalkPage = this.queryTalkPage === false
@@ -366,6 +365,36 @@ class Loader {
 				(!this.pageWhitelistRegexp && cd.config?.customTalkNamespaces.includes(namespaceNumber))) &&
 			!this.pageBlacklistRegexp?.test(pageName)
 		)
+	}
+
+	/**
+	 * Add or update the link to run or skip CD on this page once.
+	 *
+	 * @param {() => void} [restart] Start CD in place. Without this callback the link reloads the page.
+	 */
+	addPageSwitcher(restart) {
+		const id = 'cd-page-switcher'
+		document.querySelector(`#${id}`)?.remove()
+
+		const enable = !this.isPageOfType('talk')
+		const url = new URL(location.href)
+		url.searchParams.set('cdtalkpage', enable ? '1' : '0')
+		const href = url.toString()
+		const $link = cd.utils.addToolsLink(
+			id,
+			href,
+			enable ? 'tools-runcd' : 'tools-dontruncd',
+			enable ? 'footer-runcd' : 'footer-dontruncd',
+		)
+		if (enable && restart) {
+			$link.on('click', (event) => {
+				if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return
+
+				event.preventDefault()
+				history.pushState(history.state, '', href)
+				restart()
+			})
+		}
 	}
 
 	/**
