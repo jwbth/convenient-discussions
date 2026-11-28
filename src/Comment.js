@@ -24,6 +24,7 @@ import {
 	defined,
 	getHeadingLevel,
 	isElement,
+	isInline,
 	removeFromArrayIfPresent,
 	sleep,
 	underlinesToSpaces,
@@ -3314,43 +3315,72 @@ class Comment extends mixIntoClass(
 	 */
 	getText(cleanUpSignature = true) {
 		if (this.cachedText === undefined) {
-			const $dummy = $('<div>').append(
-				this.$elements
-					.not(':header, .mw-heading')
-					.clone()
-					.removeClass('cd-hidden')
-					.removeAttr('hidden'),
-			)
-			const selectorParts = [
-				'.cd-signature',
-				'.cd-changeNote',
-				'.noprint',
-				'.cd-comment-header',
-				'.cd-comment-menu',
-			]
-			if (cd.config.unsignedClass) {
-				selectorParts.push(`.${cd.config.unsignedClass}`)
-			}
-			$dummy.find(selectorParts.join(', ')).remove()
-			let text = $dummy.cdGetText()
-
-			// These aren't parts of .cd-signature and not removed when removing it.
-			if (cleanUpSignature) {
-				if (cd.g.signatureEndingRegexp) {
-					text = text.replace(cd.g.signatureEndingRegexp, '')
-				}
-
-				// FIXME: We use the same regexp to clean both the wikitext and the render. With the current
-				// default config value the side effects seem to be negligable, but who knows...
-				if (cd.config.signaturePrefixRegexp) {
-					text = text.replace(cd.config.signaturePrefixRegexp, '')
-				}
-			}
-
-			this.cachedText = text
+			this.cachedText = this.extractText(($dummy) => $dummy.cdGetText(), cleanUpSignature)
 		}
 
 		return this.cachedText
+	}
+
+	/**
+	 * Read comment text for an autocomplete snippet without triggering layout.
+	 *
+	 * @returns {string}
+	 */
+	getTextForAutocomplete() {
+		return this.extractText(($dummy) => {
+			$dummy.find('[hidden], script, style').remove()
+			$dummy.find('*').each((_, element) => {
+				if (element.tagName === 'BR' || isInline(element) === false) {
+					element.before(' ')
+					element.after(' ')
+				}
+			})
+
+			return $dummy[0].textContent.replace(/\s+/g, ' ').trim()
+		}, true).trim()
+	}
+
+	/**
+	 * @param {($dummy: JQuery) => string} readText
+	 * @param {boolean} cleanUpSignature
+	 * @returns {string}
+	 * @private
+	 */
+	extractText(readText, cleanUpSignature) {
+		const $dummy = $('<div>').append(
+			this.$elements
+				.not(':header, .mw-heading')
+				.clone()
+				.removeClass('cd-hidden')
+				.removeAttr('hidden'),
+		)
+		const selectorParts = [
+			'.cd-signature',
+			'.cd-changeNote',
+			'.noprint',
+			'.cd-comment-header',
+			'.cd-comment-menu',
+		]
+		if (cd.config.unsignedClass) {
+			selectorParts.push(`.${cd.config.unsignedClass}`)
+		}
+		$dummy.find(selectorParts.join(', ')).remove()
+		let text = readText($dummy)
+
+		// These aren't parts of .cd-signature and not removed when removing it.
+		if (cleanUpSignature) {
+			if (cd.g.signatureEndingRegexp) {
+				text = text.replace(cd.g.signatureEndingRegexp, '')
+			}
+
+			// FIXME: We use the same regexp to clean both the wikitext and the render. With the current
+			// default config value the side effects seem to be negligable, but who knows...
+			if (cd.config.signaturePrefixRegexp) {
+				text = text.replace(cd.config.signaturePrefixRegexp, '')
+			}
+		}
+
+		return text
 	}
 
 	/**

@@ -152,10 +152,10 @@ class CommentLinksAutocomplete extends BaseAutocomplete {
 			const timestamp = comment.timestamp
 
 			// Generate comment snippet
-			let snippet
+			let snippet = comment.getTextForAutocomplete()
 			const snippetMaxLength = 80
-			if (comment.getText().length > snippetMaxLength) {
-				snippet = comment.getText().slice(0, snippetMaxLength)
+			if (snippet.length > snippetMaxLength) {
+				snippet = snippet.slice(0, snippetMaxLength)
 				const spacePos = snippet.lastIndexOf(cd.mws('word-separator', { language: 'content' }))
 				if (spacePos !== -1) {
 					snippet = snippet.slice(0, spacePos)
@@ -164,8 +164,6 @@ class CommentLinksAutocomplete extends BaseAutocomplete {
 					}
 					snippet += cd.s('ellipsis')
 				}
-			} else {
-				snippet = comment.getText()
 			}
 
 			// Build display key

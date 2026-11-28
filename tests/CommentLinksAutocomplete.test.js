@@ -1,22 +1,21 @@
-import { describe, expect, it, vi } from 'vitest'
+import $ from 'jquery'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-const cdMock = vi.hoisted(() => ({
-	g: { msInMin: 60_000, phpCharToUpper: {} },
-	debug: { logWarn: () => {} },
-	s: (/** @type {string} */ key, /** @type {string[]} */ ...args) =>
-		key === 'ellipsis' ? '…' : [key, ...args].join('|'),
-	mws: (/** @type {string} */ key) =>
-		/** @type {{ [key: string]: string }} */ ({
-			'word-separator': ' ',
-			'colon-separator': ': ',
-			'comma-separator': ', ',
-		})[key],
-}))
-
-vi.mock('../src/loader/cd', () => ({ default: cdMock }))
-vi.mock('../src/shared/cd', () => ({ default: cdMock }))
-
+import Comment from '../src/Comment'
 import CommentLinksAutocomplete from '../src/CommentLinksAutocomplete'
+import cd from '../src/loader/cd'
+
+import { initCommonsGlobals } from './utils-wikiGlobals'
+
+beforeAll(() => {
+	initCommonsGlobals()
+	cd.s = (key, ...args) => key === 'ellipsis' ? '…' : [key, ...args].join('|')
+	cd.mws = (key) => mw.msg('(content)' + key)
+})
+
+afterEach(() => {
+	vi.unstubAllGlobals()
+})
 
 /**
  * @param {{ urlFragment?: string, author?: string, timestamp?: string, text?: string }} options
@@ -26,7 +25,7 @@ const createComment = ({ urlFragment = 'c-Author-20250101000000', author = 'Auth
 	getUrlFragment: () => urlFragment,
 	author: { getName: () => author },
 	timestamp,
-	getText: () => text,
+	getTextForAutocomplete: () => text,
 })
 
 /**
@@ -62,6 +61,22 @@ describe('CommentLinksAutocomplete entries', () => {
 			urlFragment: 'Some section',
 			headline: 'Some section',
 		})
+	})
+
+	it('matches across line breaks and blocks in comment snippets without including signatures', async () => {
+		vi.stubGlobal('$', $)
+		const comment = Object.assign(Object.create(Comment.prototype), {
+			getUrlFragment: () => 'c-Author-20250101000000',
+			author: { getName: () => 'Author' },
+			$elements: $('<div><p>First <b>line</b><br>second</p>' +
+				'<p>third<span hidden>hidden</span><span class="cd-signature">signature</span></p></div>'),
+		})
+		const callback = vi.fn()
+		await create({ comments: [comment] }).getValues('line second third', callback)
+
+		expect(callback).toHaveBeenCalledWith([
+			expect.objectContaining({ label: 'Author: First line second third' }),
+		])
 	})
 
 	const word = 'word '
