@@ -279,7 +279,7 @@ function disableFullReloadPlugin() {
 
 			return code.replace(
 				/location\.reload\(\)/g,
-				'console.log("[CD Dev] Full reload suppressed.")',
+				'console[window.convenientDiscussions?.g?.debug ? "log" : "info"]("[CD Dev] Full reload suppressed.")',
 			)
 		},
 	}

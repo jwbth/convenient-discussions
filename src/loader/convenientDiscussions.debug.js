@@ -139,7 +139,7 @@ class Debug {
 			this.stopTimer(label)
 		}
 		if (timer.total !== undefined) {
-			console.log(`Convenient Discussions: ${label}: ${timer.total.toFixed(1)}`)
+			this.log(`Convenient Discussions: ${label}: ${timer.total.toFixed(1)}`)
 			this.resetTimer(label)
 		}
 	}
@@ -167,12 +167,12 @@ class Debug {
 		})
 
 		if (this.array.length) {
-			console.log(`array:`, this.array)
+			this.log(`array:`, this.array)
 			this.array = []
 		}
 
 		if (Object.keys(this.object).length) {
-			console.log(`object:`, this.object)
+			this.log(`object:`, this.object)
 			this.object = {}
 		}
 	}
@@ -183,7 +183,7 @@ class Debug {
 	 * @param {string} label
 	 */
 	logAndResetCounter(label) {
-		console.log(`counter ${label}: ${this.counters[label]}`)
+		this.log(`counter ${label}: ${this.counters[label]}`)
 		this.resetCounter(label)
 	}
 
@@ -212,7 +212,7 @@ class Debug {
 			return
 		}
 		const average = (timer.allRunsTotal / timer.runCount).toFixed(3)
-		console.log(`${label}: ${average} average for ${timer.runCount} runs`)
+		this.log(`${label}: ${average} average for ${timer.runCount} runs`)
 	}
 
 	/**
@@ -262,16 +262,25 @@ class Debug {
 	}
 
 	/**
+	 * Log diagnostic output without a prefix.
+	 *
+	 * @param {...any} args
+	 */
+	log(...args) {
+		console[cd.g.debug ? 'log' : 'debug'](...args)
+	}
+
+	/**
 	 * Log a debug message with "Convenient Discussions:" prefix.
 	 *
 	 * @param {string | any} message
-	 * @param {...any} args Additional arguments to pass to console.log.
+	 * @param {...any} args Additional arguments to log.
 	 */
 	logDebug(message, ...args) {
 		if (typeof message === 'string') {
-			console.log(`Convenient Discussions: ${message}`, ...args)
+			this.log(`Convenient Discussions: ${message}`, ...args)
 		} else {
-			console.log('Convenient Discussions:', message, ...args)
+			this.log('Convenient Discussions:', message, ...args)
 		}
 	}
 }

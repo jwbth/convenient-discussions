@@ -264,13 +264,6 @@ function restoreFunc(code) {
 function onMessageFromWindow(event) {
 	const message = event.data
 
-	if (isFirstRun) {
-		console.log(
-			"Convenient Discussions' web worker has been successfully loaded. Click the link with the file name and line number to open the source code in your debug tool.",
-		)
-		isFirstRun = false
-	}
-
 	if (message.task === 'setAlarm') {
 		setAlarm(message.interval)
 	}
@@ -285,6 +278,13 @@ function onMessageFromWindow(event) {
 
 		cd.g = message.g
 		cd.config = message.config
+
+		if (isFirstRun) {
+			cd.debug.log(
+				"Convenient Discussions' web worker has been successfully loaded. Click the link with the file name and line number to open the source code in your debug tool.",
+			)
+			isFirstRun = false
+		}
 
 		cd.config.rejectNode = /** @type {(typeof cd)['config']['rejectNode']} */ (
 			restoreFunc(cd.config.rejectNode?.toString())
