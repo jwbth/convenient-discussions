@@ -68,3 +68,44 @@ test.describe('Thread Collapsing', () => {
 		await expect(expandNote).toBeHidden()
 	})
 })
+
+test('should scroll to the clicked thread after collapsing all threads at its level', async ({
+	page,
+}) => {
+	test.setTimeout(60_000)
+	await setupConvenientDiscussions(page, {
+		url: TEST_PAGES.JWBTH_TEST,
+		settings: { collapseThreads: false },
+	})
+
+	const thread = await page.evaluateHandle(() => {
+		const comment = window.convenientDiscussions.comments.find(
+			({ id }) => id === '202509141456_Test_account_8',
+		)
+
+		/** @type {{
+			clickArea: HTMLElement,
+			expandNote?: HTMLElement,
+			handleClickAreaClick: (event: MouseEvent) => void,
+		}} */
+		const thread = /** @type {any} */ (comment?.thread)
+
+		return thread
+	})
+
+	await thread.evaluate(({ clickArea, handleClickAreaClick }) => {
+		clickArea.scrollIntoView({ block: 'center' })
+		clickArea.classList.add('cd-thread-clickArea-hovered')
+		handleClickAreaClick(new MouseEvent('click', { altKey: true, shiftKey: true }))
+	})
+	expect(await thread.evaluate(({ expandNote }) => Boolean(expandNote))).toBe(true)
+	await expect
+		.poll(() =>
+			thread.evaluate(({ expandNote }) => {
+				const rect = expandNote?.getBoundingClientRect()
+
+				return Boolean(rect && rect.top >= 0 && rect.bottom <= window.innerHeight)
+			}),
+		)
+		.toBe(true)
+})

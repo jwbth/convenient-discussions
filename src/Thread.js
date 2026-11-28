@@ -963,8 +963,7 @@ class Thread extends mixIntoObject(
 	}
 
 	/**
-	 * Expand or collapse all threads on the page. On expand, scroll to the root comment of this
-	 * thread.
+	 * Toggle threads across the page and keep this thread in view.
 	 */
 	toggleAllOflevel() {
 		if (this.isCollapsed()) {
@@ -973,6 +972,8 @@ class Thread extends mixIntoObject(
 		} else {
 			commentManager.collapseAllThreadsOfLevel(this.rootComment.level)
 			Thread.emit('toggle')
+			// The browser can adjust the scroll position while the collapsed layout settles.
+			this.$expandNote?.cdScrollIntoView('top', false)
 		}
 	}
 
