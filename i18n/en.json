@@ -410,7 +410,7 @@
 	"sd-notifycollapsedthreads": "Notify about comments in collapsed threads",
 	"sd-commentdisplay": "Comment display",
 	"sd-commentdisplay-radio-spacious": "Spacious",
-	"sd-commentdisplay-radio-spacious-help": "Author and timestamp at top, action buttons at bottom",
+	"sd-commentdisplay-radio-spacious-help": "Author and timestamp at top without custom signature formatting, action buttons at bottom",
 	"sd-commentdisplay-radio-compact": "Compact",
 	"sd-commentdisplay-radio-compact-help": "Traditional layout with overlay menu for actions",
 	"sd-showcontribslink": "Show a contributions link after the user name in comments",
