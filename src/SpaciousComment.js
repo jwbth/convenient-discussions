@@ -186,8 +186,7 @@ class SpaciousComment extends Comment {
 		this.headerElement = /** @type {HTMLElement} */ (headerWrapper.firstChild)
 		// eslint-disable-next-line no-one-time-vars/no-one-time-vars
 		const authorWrapper = /** @type {HTMLElement} */ (this.headerElement.firstChild)
-		const userInfoCardButton = /** @type {HTMLAnchorElement} */ (authorWrapper.firstChild)
-		const authorLink = /** @type {HTMLAnchorElement} */ (userInfoCardButton.nextElementSibling)
+		const authorLink = /** @type {HTMLAnchorElement} */ (authorWrapper.firstChild)
 		const authorLinksWrapper = /** @type {HTMLElement} */ (authorLink.nextElementSibling)
 		const bdiElement = /** @type {HTMLElement} */ (authorLink.firstChild)
 		const authorTalkLink = /** @type {HTMLAnchorElement} */ (authorLinksWrapper.firstElementChild)
@@ -203,7 +202,15 @@ class SpaciousComment extends Comment {
 			}
 		}
 
-		this.updateUserInfoCardButton(userInfoCardButton)
+		const userInfoCardSelector = `[data-mw-comment-sig] > .${SpaciousComment.userInfoCardButtonClass}`
+		const precedingNode = this.signatureElement.previousSibling
+		const userInfoCardButton =
+			this.signatureElement.querySelector(userInfoCardSelector) ||
+			(precedingNode instanceof Element &&
+				precedingNode.querySelector(`:scope${userInfoCardSelector}`))
+		if (userInfoCardButton) {
+			authorLink.before(userInfoCardButton)
+		}
 
 		const pagesToCheckExistence = []
 		// Temporary account signatures link to contributions. Keep that link and any widget CheckUser
@@ -331,32 +338,6 @@ class SpaciousComment extends Comment {
 			cd.s('comment-author-tooltip-signature-prefix') +
 			cd.mws('colon-separator') +
 			this.cleanSignatureText
-	}
-
-	/**
-	 * Update the user info card button for spacious comment headers.
-	 *
-	 * @param {HTMLAnchorElement} userInfoCardButton
-	 * @protected
-	 */
-	updateUserInfoCardButton(userInfoCardButton) {
-		if (mw.user.options.get('checkuser-userinfocard-enable') && this.author.isRegistered()) {
-			userInfoCardButton.dataset.username = this.author.getName()
-			const icon = /** @type {HTMLElement} */ (userInfoCardButton.firstChild)
-			if (
-				this.authorLink?.classList.contains('user-blocked-indef') ||
-				this.authorTalkLink?.classList.contains('user-blocked-indef') ||
-				this.contribsNotForeignLink?.classList.contains('user-blocked-indef')
-			) {
-				icon.classList.remove('ext-checkuser-userinfocard-button__icon--userAvatar')
-				icon.classList.add('ext-checkuser-userinfocard-button__icon--userBlocked')
-			} else if (this.author.isTemporary()) {
-				icon.classList.remove('ext-checkuser-userinfocard-button__icon--userAvatar')
-				icon.classList.add('ext-checkuser-userinfocard-button__icon--userTemporary')
-			}
-		} else {
-			userInfoCardButton.remove()
-		}
 	}
 
 	/**
@@ -579,9 +560,6 @@ class SpaciousComment extends Comment {
 		const authorWrapper = document.createElement('div')
 		authorWrapper.className = 'cd-comment-author-wrapper'
 
-		// Add user info card button
-		authorWrapper.append(SpaciousComment.createUserInfoCardButton())
-
 		const authorLink = document.createElement('a')
 		authorLink.className = 'cd-comment-author mw-userlink'
 		authorWrapper.append(authorLink)
@@ -645,31 +623,6 @@ class SpaciousComment extends Comment {
 		SpaciousCommentActions.initPrototypes()
 
 		this.prototypesInitted = true
-	}
-
-	/**
-	 * Create the user info card button element.
-	 *
-	 * @returns {HTMLAnchorElement} The created button element
-	 */
-	static createUserInfoCardButton() {
-		const button = document.createElement('a')
-
-		// Set attributes
-		button.role = 'button'
-		button.setAttribute('tabindex', '0')
-		button.setAttribute('aria-label', cd.mws('checkuser-userinfocard-toggle-button-aria-label'))
-		button.setAttribute('aria-haspopover', 'dialog')
-		button.className =
-			`${SpaciousComment.userInfoCardButtonClass} cdx-button cdx-button--action-default cdx-button--weight-quiet cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--icon-only cd-comment-author-userInfoCard-button`
-
-		// Create and append the icon span
-		const iconSpan = document.createElement('span')
-		iconSpan.className =
-			'cdx-button__icon ext-checkuser-userinfocard-button__icon ext-checkuser-userinfocard-button__icon--userAvatar'
-		button.append(iconSpan)
-
-		return button
 	}
 }
 

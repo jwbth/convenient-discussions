@@ -131,6 +131,9 @@ export default class CommentWorker extends CommentSkeleton {
 		this.elements.forEach((element) => {
 			this.processSvgElements(element)
 			this.processTimestampElements(element)
+			element.getElementsByAttribute(/^data-mw-comment-sig$/).forEach((marker) => {
+				marker.removeAttribute('data-mw-comment-sig')
+			})
 			this.updateCompareProperties(element, this.getElementHtmlToCompare(element))
 		})
 
@@ -369,7 +372,10 @@ export default class CommentWorker extends CommentSkeleton {
 	static removeDataAndParsoidAttributes = (element) => {
 		Object.keys(element.attribs).forEach((name) => {
 			if (
-				name.startsWith('data-') ||
+				(name.startsWith('data-') &&
+					name !== 'data-mw-comment-sig' &&
+					!(name === 'data-username' &&
+						element.classList.contains(CommentSkeleton.userInfoCardButtonClass))) ||
 				name === 'about' ||
 				(name === 'id' && /^mw.{2,3}$/.test(element.attribs[name]))
 			) {

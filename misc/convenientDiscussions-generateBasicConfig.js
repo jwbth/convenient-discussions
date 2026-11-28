@@ -122,7 +122,6 @@ mw.loader.using(['mediawiki.util', 'mediawiki.ForeignApi', 'mediawiki.Title']).t
 		'discussiontools-newtopicssubscription-notify-unsubscribed-title',
 		'discussiontools-newtopicssubscription-notify-unsubscribed-body',
 		'thanks-confirmation2',
-		'checkuser-userinfocard-toggle-button-aria-label',
 	]
 
 	for (let i = 0; i < messageNames.length; i += 50) {

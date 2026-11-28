@@ -86,8 +86,6 @@ export default /** @type {Partial<typeof import('../default').default>} */ ({
 		'discussiontools-newtopicssubscription-notify-unsubscribed-body':
 			'Deixará de receber notificações quando forem iniciados tópicos novos nesta página.',
 		'thanks-confirmation2': '{{GENDER:$1|Enviar}} um agradecimento que será público?',
-		'checkuser-userinfocard-toggle-button-aria-label':
-			'Abrir ficha de informação do {{GENDER:$1|utilizador}}',
 	},
 	specialPageAliases: {
 		Contributions: ['Contribuições', 'Contribuições', 'Contributions'],

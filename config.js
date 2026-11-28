@@ -68,8 +68,6 @@ export default {
 				editGadgetsDefinition: true,
 				modules: [
 					// 'ext.CodeMirror.WikiEditor',
-					'ext.checkUser.styles',
-					'ext.checkUser.userInfoCard',
 					'ext.confirmEdit.CaptchaWidget',
 					'jquery.client',
 					'jquery.ui',

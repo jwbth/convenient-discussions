@@ -126,6 +126,32 @@ test('the author tooltip excludes the CheckUser button and configured decoration
 	expect(comment.signatureElement.textContent).toContain('Show IP')
 })
 
+test.each(['before', 'inside'])('moves the original UserInfoCard button from %s the signature', (position) => {
+	const comment = createComment()
+	const marker = document.createElement('span')
+	marker.setAttribute('data-mw-comment-sig', 'c-example')
+	const button = document.createElement('button')
+	button.className = SpaciousComment.userInfoCardButtonClass
+	button.dataset.username = authorName
+	const openCard = vi.fn()
+	button.addEventListener('click', openCard)
+	marker.append(button)
+	if (position === 'before') {
+		comment.signatureElement.before(marker)
+	} else {
+		comment.signatureElement.prepend(marker)
+		comment.extraSignatures = /** @type {any} */ ([{}])
+	}
+
+	comment.replaceSignatureWithHeader()
+
+	expect(comment.authorLink.previousElementSibling).toBe(button)
+	expect(document.getElementsByClassName(SpaciousComment.userInfoCardButtonClass)).toHaveLength(1)
+	expect(marker.contains(button)).toBe(false)
+	button.click()
+	expect(openCard).toHaveBeenCalledOnce()
+})
+
 test.each([false, true])('the CheckUser button follows the header author link (extra signatures: %s)', (hasExtraSignatures) => {
 	const comment = createComment()
 	const originalAuthorLink = comment.authorLink
@@ -138,6 +164,7 @@ test.each([false, true])('the CheckUser button follows the header author link (e
 	comment.replaceSignatureWithHeader()
 
 	const headerButton = comment.authorLink.nextElementSibling
+	expect(comment.headerElement.getElementsByClassName(SpaciousComment.userInfoCardButtonClass)).toHaveLength(0)
 	expect(headerButton?.outerHTML).toBe(revealIpButtonHtml)
 	expect(comment.headerElement.contains(headerButton)).toBe(true)
 	expect(headerButton.nextElementSibling.className).toBe('cd-comment-author-links')

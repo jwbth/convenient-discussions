@@ -162,9 +162,6 @@ class Loader {
 	maybeLoadTalkPageModules() {
 		if (this.shouldInitTalkPage()) {
 			const modules = [
-				...(mw.loader.getState('ext.checkUser.userInfoCard')
-					? ['ext.checkUser.styles', 'ext.checkUser.userInfoCard']
-					: []),
 				'jquery.client',
 				'jquery.ui',
 				'mediawiki.Title',
@@ -551,7 +548,6 @@ class Loader {
 							'discussiontools-newtopicssubscription-notify-unsubscribed-title',
 							'discussiontools-newtopicssubscription-notify-unsubscribed-body',
 							'thanks-confirmation2',
-							'checkuser-userinfocard-toggle-button-aria-label',
 						]
 					: [],
 			)
