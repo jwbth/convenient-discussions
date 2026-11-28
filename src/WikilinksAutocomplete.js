@@ -765,7 +765,9 @@ class WikilinksAutocomplete extends BaseAutocomplete {
 			if (typeof entry === 'string') {
 				const title = CrossSiteMwTitle.newFromText(entry)
 				if (!title) return []
-				wikilinkEntry = { title, pageName: entry, label: entry }
+				const colonPrefix = entry.startsWith(':')
+				const pageName = colonPrefix ? entry.slice(1) : entry
+				wikilinkEntry = { title, pageName, colonPrefix, label: entry }
 			} else {
 				wikilinkEntry = entry
 			}

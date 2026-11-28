@@ -446,6 +446,18 @@ describe('keepAsEnd', () => {
 })
 
 describe('getOptionsFromEntries', () => {
+	it('keeps one leading colon when choosing the typed Category title', async () => {
+		const text = ':category:test test test'
+		respondWithPages([])
+		const showOptions = vi.fn()
+
+		await autocomplete.getValues(text, showOptions)
+
+		const [options] = showOptions.mock.calls.at(-1) ?? []
+		expect(options).toHaveLength(1)
+		expect(insert(options[0].entry)).toBe('[[' + text + ']]')
+	})
+
 	it('deduplicates by label and turns plain strings into entries', () => {
 		const entry = { title: title('Foo'), pageName: 'Foo', label: 'Foo' }
 		const options = autocomplete.getOptionsFromEntries([entry, 'Foo', 'bar', undefined])
