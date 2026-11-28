@@ -17,7 +17,9 @@ test('copies the reply-to template in the current author sort order', async ({ c
 			.evaluateAll((items) => items.map((item) => item.firstChild?.textContent?.trim()))
 		expect(usernames.length).toBeGreaterThan(1)
 
-		await popup.getByRole('button', { name: 'Copy reply template' }).click()
+		await popup.getByRole('button', {
+			name: 'Copy wikitext that notifies all listed users when posted',
+		}).click()
 		const clipboard = await page.evaluate(() => navigator.clipboard.readText())
 		expect(clipboard).toBe(`{{Ping|${usernames.join('|')}}}`)
 		copied.add(clipboard)

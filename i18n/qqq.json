@@ -93,7 +93,7 @@
 	"section-authors-sort-name": "This should be short. If \"username\" is long in the language, use \"user\" instead.\n\n----\nLabel of the button in the button select in section's author list popup. It sorts the author list by username.",
 	"section-authors-sort-count": "Label of the button in the button select in section's author list popup. It sorts the author list by number of comments.",
 	"section-authors-sort-date": "Label of the button in the button select in section's author list popup. It sorts the author list by date of comments (from newest to oldest).",
-	"section-authors-copy": "Button in the section authors popup that copies wikitext for mentioning the listed users with the wiki's reply-to template.",
+	"section-authors-copy": "Tooltip and accessible label for the button in the section authors popup that copies wikitext. Posting the wikitext notifies all listed users.",
 	"section-authors-copy-success": "Notification shown after the wikitext for mentioning the section authors is copied to the clipboard.",
 	"section-authors-copy-error": "Error notification shown when copying the wikitext for mentioning the section authors fails.",
 	"cld-title-comment": "The title of the \"Copy link\" dialog for comments.",

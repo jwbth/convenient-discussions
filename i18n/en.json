@@ -87,7 +87,7 @@
 	"section-authors-sort-name": "By username",
 	"section-authors-sort-count": "By comment count",
 	"section-authors-sort-date": "By latest date",
-	"section-authors-copy": "Copy reply template",
+	"section-authors-copy": "Copy wikitext that notifies all listed users when posted",
 	"section-authors-copy-success": "Copied the reply template to the clipboard.",
 	"section-authors-copy-error": "Couldn’t copy the reply template.",
 

@@ -101,7 +101,7 @@
 	"section-authors-sort-name": "По имени",
 	"section-authors-sort-count": "По количеству сообщений",
 	"section-authors-sort-date": "По последней дате",
-	"section-authors-copy": "Скопировать шаблон ответа",
+	"section-authors-copy": "Скопировать вики-текст, который при публикации уведомит всех пользователей из списка",
 	"section-authors-copy-success": "Шаблон ответа скопирован в буфер обмена.",
 	"section-authors-copy-error": "Не удалось скопировать шаблон ответа.",
 	"cld-title-comment": "Скопировать ссылку на сообщение",
