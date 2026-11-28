@@ -1,3 +1,5 @@
+import { cdxIconFeedback } from '@wikimedia/codex-icons'
+
 import Button from './Button'
 import Comment from './Comment'
 import CommentForm from './CommentForm'
@@ -19,7 +21,7 @@ import { encodeWikilink, getReplyToWikitext } from './shared/utils-wikitext'
 import toc from './toc'
 import { handleApiReject } from './utils-api'
 import { formatDate } from './utils-date'
-import { copyText, getRangeContents, isItemProbablyEditableAtAll } from './utils-window'
+import { copyText, createIcon, getRangeContents, isItemProbablyEditableAtAll } from './utils-window'
 
 /**
  * A section in the browser context (as opposed to the worker context, see {@link SectionWorker}).
@@ -857,11 +859,6 @@ class Section extends SectionSkeleton {
 			],
 			classes: ['cd-popup-authors-sort'],
 		})
-		sortSelect.on('choose', (item) => {
-			authorsSort = /** @type {PanelName} */ (item.getData())
-			stack.setItem(getPanelByName(authorsSort))
-			cd.settings.saveSettingOnTheFly('authorsSort', authorsSort)
-		})
 
 		// Create the panels
 
@@ -923,13 +920,16 @@ class Section extends SectionSkeleton {
 			items: [namePanel, countPanel, datePanel],
 			expanded: false,
 		})
-		stack.setItem(getPanelByName(authorsSort))
 
+		const copyLabel = cd.s('section-authors-copy')
 		const copyButton = new OO.ui.ButtonWidget({
-			classes: ['cd-popup-authors-copy'],
-			icon: 'articles',
-			label: cd.s('section-authors-copy'),
+			classes: ['cd-popup-authors-copy', 'cd-icon'],
+			framed: false,
+			label: copyLabel,
+			invisibleLabel: true,
+			title: copyLabel,
 		})
+		copyButton.$button.append(createIcon(cdxIconFeedback, 16).attr('aria-hidden', 'true'))
 		copyButton.on('click', () => {
 			const usernames = authorsBySort[authorsSort].map((datum) => datum.name)
 			const wikitext = getReplyToWikitext(
@@ -943,7 +943,19 @@ class Section extends SectionSkeleton {
 			})
 		})
 
-		return $().add(sortSelect.$element).add(stack.$element).add(copyButton.$element)
+		const showSelectedPanel = () => {
+			const panel = getPanelByName(authorsSort)
+			panel.$element.find('.cd-hlist > li:last-child').append(copyButton.$element)
+			stack.setItem(panel)
+		}
+		sortSelect.on('choose', (item) => {
+			authorsSort = /** @type {PanelName} */ (item.getData())
+			showSelectedPanel()
+			cd.settings.saveSettingOnTheFly('authorsSort', authorsSort)
+		})
+		showSelectedPanel()
+
+		return $().add(sortSelect.$element).add(stack.$element)
 	}
 
 	/**

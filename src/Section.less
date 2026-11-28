@@ -148,8 +148,21 @@ ol .cd-section-button {
 		margin: 0.5em 0;
 	}
 
-	&-copy {
-		margin-block-start: 0.75em;
+	.cd-hlist {
+		display: flow-root;
+		direction: var(--cd-direction-content);
+	}
+
+	& &-copy {
+		float: inline-end;
+		margin-inline: 0.5em 0;
+
+		> .oo-ui-buttonElement-button {
+			display: grid;
+			place-items: center;
+			min-inline-size: 32px;
+			padding: 0;
+		}
 	}
 }
 
