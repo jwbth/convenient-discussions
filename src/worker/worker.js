@@ -265,7 +265,7 @@ function onMessageFromWindow(event) {
 	const message = event.data
 
 	if (isFirstRun) {
-		console.debug(
+		console.log(
 			"Convenient Discussions' web worker has been successfully loaded. Click the link with the file name and line number to open the source code in your debug tool.",
 		)
 		isFirstRun = false

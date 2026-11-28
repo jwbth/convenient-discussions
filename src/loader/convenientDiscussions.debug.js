@@ -139,7 +139,7 @@ class Debug {
 			this.stopTimer(label)
 		}
 		if (timer.total !== undefined) {
-			console.debug(`Convenient Discussions: ${label}: ${timer.total.toFixed(1)}`)
+			console.log(`Convenient Discussions: ${label}: ${timer.total.toFixed(1)}`)
 			this.resetTimer(label)
 		}
 	}
@@ -167,12 +167,12 @@ class Debug {
 		})
 
 		if (this.array.length) {
-			console.debug(`array:`, this.array)
+			console.log(`array:`, this.array)
 			this.array = []
 		}
 
 		if (Object.keys(this.object).length) {
-			console.debug(`object:`, this.object)
+			console.log(`object:`, this.object)
 			this.object = {}
 		}
 	}
@@ -183,7 +183,7 @@ class Debug {
 	 * @param {string} label
 	 */
 	logAndResetCounter(label) {
-		console.debug(`counter ${label}: ${this.counters[label]}`)
+		console.log(`counter ${label}: ${this.counters[label]}`)
 		this.resetCounter(label)
 	}
 
@@ -212,7 +212,7 @@ class Debug {
 			return
 		}
 		const average = (timer.allRunsTotal / timer.runCount).toFixed(3)
-		console.debug(`${label}: ${average} average for ${timer.runCount} runs`)
+		console.log(`${label}: ${average} average for ${timer.runCount} runs`)
 	}
 
 	/**
@@ -265,13 +265,13 @@ class Debug {
 	 * Log a debug message with "Convenient Discussions:" prefix.
 	 *
 	 * @param {string | any} message
-	 * @param {...any} args Additional arguments to pass to console.debug.
+	 * @param {...any} args Additional arguments to pass to console.log.
 	 */
 	logDebug(message, ...args) {
 		if (typeof message === 'string') {
-			console.debug(`Convenient Discussions: ${message}`, ...args)
+			console.log(`Convenient Discussions: ${message}`, ...args)
 		} else {
-			console.debug('Convenient Discussions:', message, ...args)
+			console.log('Convenient Discussions:', message, ...args)
 		}
 	}
 }
