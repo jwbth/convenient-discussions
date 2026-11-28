@@ -58,6 +58,9 @@ class AutocompleteManager {
 	 */
 	elements = []
 
+	/** @type {WeakSet<HTMLElement>} @private */
+	nativeAutocompleteElements = new WeakSet()
+
 	/**
 	 * Create an autocomplete manager instance. An instance is a set of settings and inputs to which
 	 * these settings apply.
@@ -137,11 +140,12 @@ class AutocompleteManager {
 	 */
 	init() {
 		this.elements = this.inputs.flatMap((input) => {
+			const $element = input.getEditableElement()
 			if (cd.settings.get('useNativeAutocomplete') && input.isCodeMirrorActive()) {
-				return []
+				if (!this.autocompleteInstances.has('mentions')) return []
+				this.nativeAutocompleteElements.add($element[0])
 			}
 
-			const $element = input.getEditableElement()
 			this.tribute.attach($element[0])
 			$element
 				.trigger('autocomplete-attached', { autocompleteManager: this })
@@ -166,6 +170,7 @@ class AutocompleteManager {
 	 */
 	terminate() {
 		this.elements.forEach((element) => {
+			this.nativeAutocompleteElements.delete(element)
 			this.tribute.detach(element)
 			$(element).trigger('autocomplete-detached.cd', { autocompleteManager: this })
 		})
@@ -180,12 +185,14 @@ class AutocompleteManager {
 	getCollections() {
 		const collections = []
 
-		for (const instance of this.autocompleteInstances.values()) {
+		for (const [type, instance] of this.autocompleteInstances) {
 			collections.push(
 				/** @type {import('./tribute/Tribute').TributeCollection<import('./BaseAutocomplete').Option>} */ ({
 					lookup: 'label',
 					label: instance.getLabel(),
 					trigger: instance.getTrigger(),
+					isEnabled: (element) =>
+						type === 'mentions' || !this.nativeAutocompleteElements.has(element),
 					searchOpts: { skip: true },
 					selectTemplate: this.onOptionChoose,
 					values: async (/** @type {string} */ text, /** @type {ProcessOptions} */ callback) => {
@@ -202,12 +209,13 @@ class AutocompleteManager {
 	}
 
 	/**
-	 * Get all the triggers for all the autocomplete types registered for this instance.
+	 * Get the triggers enabled on an editable element.
 	 *
+	 * @param {HTMLElement} element
 	 * @returns {string[]}
 	 */
-	getTriggers() {
-		return Array.from(this.autocompleteInstances.values()).map((instance) => instance.getTrigger())
+	getTriggers(element) {
+		return this.tribute.triggers(element)
 	}
 
 	/**

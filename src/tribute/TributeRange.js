@@ -172,6 +172,7 @@ class TributeRange {
 			let mostRecentTriggerCharPos = -1
 			let mostRecentTriggerCharLength = 0
 			let triggerChar
+			let triggerEnabled
 
 			this.tribute.collection.forEach((config) => {
 				let c = config.trigger
@@ -189,6 +190,7 @@ class TributeRange {
 					mostRecentTriggerCharPos = idx
 					mostRecentTriggerCharLength = c.length
 					triggerChar = c
+					triggerEnabled = !config.isEnabled || config.isEnabled(selected)
 					requireLeadingSpace = config.requireLeadingSpace
 				}
 			})
@@ -238,7 +240,7 @@ class TributeRange {
 				- there is a selection.
 			*/
 			if (
-				mostRecentTriggerCharPos === -1 ||
+				!triggerEnabled ||
 				(originalCurrentTriggerSnippet && !originalCurrentTriggerSnippet[0].trim()) ||
 				originalCurrentTriggerSnippet.includes('\n') ||
 				selected.selectionStart !== selected.selectionEnd ||

@@ -345,7 +345,7 @@ class TextInputWidgetMixin {
 		let savedStart = start
 		if (selectedText) {
 			const triggerBefore = this.autocompleteManager
-				?.getTriggers()
+				?.getTriggers(this.getEditableElement()[0])
 				.sort((a, b) => b.length - a.length)
 				.find(
 					(trigger) =>
@@ -388,7 +388,7 @@ class TextInputWidgetMixin {
 		}
 
 		return Boolean(
-			this.autocompleteManager?.getTriggers().some((trigger) => {
+			this.autocompleteManager?.getTriggers(this.getEditableElement()[0]).some((trigger) => {
 				let offset = 0
 
 				return ranges.every((range, index) => {

@@ -68,6 +68,7 @@ import tributeCss from './tribute.less?inline'
  *   Template for displaying item in menu
  * @property {boolean} [requireLeadingSpace] Specify whether a space is required before the trigger
  *   string
+ * @property {(element: HTMLElement) => boolean} [isEnabled] Whether the collection can open on an element
  * @property {(item: TributeSearchResults<Value> | undefined, event: KeyboardEvent | MouseEvent,
  *   context: TriggerContext) => import('../TextInputWidgetMixin').TextReplacement[]} selectTemplate
  *   Function called on select that returns the replacements to apply to the field
@@ -219,6 +220,7 @@ class Tribute {
 				fillAttr: item.fillAttr || fillAttr,
 				values: item.values,
 				requireLeadingSpace: item.requireLeadingSpace,
+				isEnabled: item.isEnabled,
 				searchOpts: item.searchOpts || searchOpts,
 				menuItemLimit: item.menuItemLimit || menuItemLimit,
 				menuShowMinLength: item.menuShowMinLength || menuShowMinLength,
@@ -270,12 +272,13 @@ class Tribute {
 	}
 
 	/**
+	 * @param {HTMLElement} element
 	 * @returns {string[]}
 	 */
-	triggers() {
-		return this.collection.map((config) => {
-			return config.trigger
-		})
+	triggers(element) {
+		return this.collection
+			.filter(({ isEnabled }) => !isEnabled || isEnabled(element))
+			.map(({ trigger }) => trigger)
 	}
 
 	/**
