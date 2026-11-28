@@ -357,6 +357,15 @@ describe('posting, then editing without changes', () => {
 })
 
 describe('editing without changes', () => {
+	test.each([0, 1])('keeps a paragraph before syntax highlighting at level %i', (level) => {
+		const code = 'Text.{{pb}}{{Hidden}}More.{{pb}}<syntaxhighlight>a\nb</syntaxhighlight>'
+		const input = code.replaceAll('{{pb}}', '\n\n')
+		const source = level === 0 ? locateOpening(code) : locateReply(code)
+
+		expect(source.toInputValue()).toBe(input)
+		expect(editUnchanged(source)).toBe(originalCode(level === 0 ? input : code, level))
+	})
+
 	test.each([
 		[0, 'Para 1.\n\nPara 2.'],
 		[0, 'Text.\n{{quote|Q.}}\nText.'],

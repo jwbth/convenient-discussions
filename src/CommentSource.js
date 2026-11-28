@@ -686,13 +686,10 @@ class CommentSource {
 						/** @type {ReplaceCallback} */ (_s, m1) => m1 + '<br>',
 					)
 
-					// Two templates in a row is likely a paragraph template + another template. FIXME: This
-					// is a workaround; may need to look specifically for paragraph templates and mark them as
-					// such. Don't match if there are 3+ templates in a row (e.g. paragraph template → another
-					// template → paragraph template, like in
-					// https://en.wikipedia.org/wiki/Special:GoToComment/c-Aaron_Liu-20250403194400-AMCPhoenix-20250304083600).
+					// A paragraph template can leave another template alone on a line in the input.
+					// Posting would drop the line break, so preserve the original <br> explicitly.
 					.replace(
-						/((?:\u0001\d+_template.*?\u0002){2} *)(?=\u0001(?!\d+_template))/g,
+						/((?:\u0001\d+_template[^\u0002]*\u0002){2} *)(?=\u0001\n)/g,
 						/** @type {ReplaceCallback} */ (s, m1) =>
 							cd.config.paragraphTemplates.length ? m1 + '<br>' : s,
 					)
