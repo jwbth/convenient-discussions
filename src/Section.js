@@ -15,11 +15,11 @@ import readStatus from './readStatus'
 import CdError from './shared/CdError'
 import SectionSkeleton from './shared/SectionSkeleton'
 import { defined, underlinesToSpaces, unique } from './shared/utils-general'
-import { encodeWikilink } from './shared/utils-wikitext'
+import { encodeWikilink, getReplyToWikitext } from './shared/utils-wikitext'
 import toc from './toc'
 import { handleApiReject } from './utils-api'
 import { formatDate } from './utils-date'
-import { getRangeContents, isItemProbablyEditableAtAll } from './utils-window'
+import { copyText, getRangeContents, isItemProbablyEditableAtAll } from './utils-window'
 
 /**
  * A section in the browser context (as opposed to the worker context, see {@link SectionWorker}).
@@ -769,7 +769,7 @@ class Section extends SectionSkeleton {
 	createAuthorsPopupContent() {
 		// Collect the data needed to display the content
 
-		const authorsSortSetting = cd.settings.get('authorsSort')
+		let authorsSort = cd.settings.get('authorsSort')
 		const data = this.comments
 			.map((comment) => comment.author)
 			.filter(unique)
@@ -817,6 +817,17 @@ class Section extends SectionSkeleton {
 				}
 			})
 
+		const byName = data.sort((datum1, datum2) => (datum2.name > datum1.name ? -1 : 1))
+		const byCount = [...byName].sort((datum1, datum2) => datum2.count - datum1.count)
+		const byDate = [...byCount].sort(
+			(datum1, datum2) =>
+				(datum2.newestCommentDate?.getTime() || 0) - (datum1.newestCommentDate?.getTime() || 0),
+		)
+		const authorsBySort = { name: byName, count: byCount, date: byDate }
+		if (!Object.hasOwn(authorsBySort, authorsSort)) {
+			authorsSort = 'date'
+		}
+
 		// Create the select
 
 		/**
@@ -831,24 +842,25 @@ class Section extends SectionSkeleton {
 				new OO.ui.ButtonOptionWidget({
 					data: 'name',
 					label: cd.s('section-authors-sort-name'),
-					selected: authorsSortSetting === 'name',
+					selected: authorsSort === 'name',
 				}),
 				new OO.ui.ButtonOptionWidget({
 					data: 'count',
 					label: cd.s('section-authors-sort-count'),
-					selected: authorsSortSetting === 'count',
+					selected: authorsSort === 'count',
 				}),
 				new OO.ui.ButtonOptionWidget({
 					data: 'date',
 					label: cd.s('section-authors-sort-date'),
-					selected: authorsSortSetting === 'date',
+					selected: authorsSort === 'date',
 				}),
 			],
 			classes: ['cd-popup-authors-sort'],
 		})
 		sortSelect.on('choose', (item) => {
-			stack.setItem(getPanelByName(/** @type {PanelName} */ (item.getData())))
-			cd.settings.saveSettingOnTheFly('authorsSort', item.getData())
+			authorsSort = /** @type {PanelName} */ (item.getData())
+			stack.setItem(getPanelByName(authorsSort))
+			cd.settings.saveSettingOnTheFly('authorsSort', authorsSort)
 		})
 
 		// Create the panels
@@ -858,61 +870,51 @@ class Section extends SectionSkeleton {
 
 		const namePanel = new OO.ui.PanelLayout({
 			$content: wrapInHlist(
-				data
-					.sort((datum1, datum2) => (datum2.name > datum1.name ? -1 : 1))
-					.map((datum) => $('<li>').append(datum.$authorLink.clone(true))),
+				authorsBySort.name.map((datum) => $('<li>').append(datum.$authorLink.clone(true))),
 			),
 			padded: false,
 			expanded: false,
 		})
 		const countPanel = new OO.ui.PanelLayout({
 			$content: wrapInHlist(
-				data
-					.sort((datum1, datum2) => datum2.count - datum1.count)
-					.map((datum) =>
-						$('<li>').append(
-							datum.$authorLink.clone(true),
-							cd.mws('word-separator') + cd.mws('parentheses', datum.count),
-						),
+				authorsBySort.count.map((datum) =>
+					$('<li>').append(
+						datum.$authorLink.clone(true),
+						cd.mws('word-separator') + cd.mws('parentheses', datum.count),
 					),
+				),
 			),
 			padded: false,
 			expanded: false,
 		})
 		const datePanel = new OO.ui.PanelLayout({
 			$content: wrapInHlist(
-				data
-					.sort(
-						(datum1, datum2) =>
-							(datum2.newestCommentDate?.getTime() || 0) -
-							(datum1.newestCommentDate?.getTime() || 0),
-					)
-					.map((datum) => {
-						/** @type {(Text | string | JQuery)[]} */
-						const contents = [document.createTextNode(datum.name)]
-						if (datum.newestCommentDate) {
-							const id = datum.newestComment.getUrlFragment()
-							contents.push(
-								cd.mws('word-separator'),
-								cd.mws('parentheses-start'),
-								$('<a>')
-									.text(formatDate(datum.newestCommentDate))
-									.attr('href', `#${id || ''}`)
+				authorsBySort.date.map((datum) => {
+					/** @type {(Text | string | JQuery)[]} */
+					const contents = [document.createTextNode(datum.name)]
+					if (datum.newestCommentDate) {
+						const id = datum.newestComment.getUrlFragment()
+						contents.push(
+							cd.mws('word-separator'),
+							cd.mws('parentheses-start'),
+							$('<a>')
+								.text(formatDate(datum.newestCommentDate))
+								.attr('href', `#${id || ''}`)
 
-									// Without the event handler, there will be a problem jumping to the comment when
-									// the URL already has its ID.
-									.on('click', (event) => {
-										if (event.altKey) return
+								// Without the event handler, there will be a problem jumping to the comment when
+								// the URL already has its ID.
+								.on('click', (event) => {
+									if (event.altKey) return
 
-										event.preventDefault()
-										datum.newestComment.scrollTo({ pushState: true })
-									}),
-								cd.mws('parentheses-end'),
-							)
-						}
+									event.preventDefault()
+									datum.newestComment.scrollTo({ pushState: true })
+								}),
+							cd.mws('parentheses-end'),
+						)
+					}
 
-						return $('<li>').append(...contents)
-					}),
+					return $('<li>').append(...contents)
+				}),
 			),
 			padded: false,
 			expanded: false,
@@ -921,9 +923,27 @@ class Section extends SectionSkeleton {
 			items: [namePanel, countPanel, datePanel],
 			expanded: false,
 		})
-		stack.setItem(getPanelByName(authorsSortSetting))
+		stack.setItem(getPanelByName(authorsSort))
 
-		return $().add(sortSelect.$element).add(stack.$element)
+		const copyButton = new OO.ui.ButtonWidget({
+			classes: ['cd-popup-authors-copy'],
+			icon: 'articles',
+			label: cd.s('section-authors-copy'),
+		})
+		copyButton.on('click', () => {
+			const usernames = authorsBySort[authorsSort].map((datum) => datum.name)
+			const wikitext = getReplyToWikitext(
+				usernames,
+				cd.config.replyToTemplate,
+				cd.config.replyToTemplateMaxUsers,
+			)
+			copyText(wikitext, {
+				success: cd.s('section-authors-copy-success'),
+				fail: cd.s('section-authors-copy-error'),
+			})
+		})
+
+		return $().add(sortSelect.$element).add(stack.$element).add(copyButton.$element)
 	}
 
 	/**

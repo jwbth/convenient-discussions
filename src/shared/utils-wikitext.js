@@ -290,6 +290,25 @@ export function escapeEqualsInTemplate(text) {
 }
 
 /**
+ * Format usernames in reply-to template calls, respecting the template's recipient limit.
+ *
+ * @param {string[]} usernames
+ * @param {string} template
+ * @param {number} maxUsers
+ * @returns {string}
+ */
+export function getReplyToWikitext(usernames, template, maxUsers) {
+	const batchSize = Math.max(1, Math.floor(maxUsers) || usernames.length)
+	const calls = []
+	for (let start = 0; start < usernames.length; start += batchSize) {
+		const parameters = usernames.slice(start, start + batchSize).map(escapeEqualsInTemplate)
+		calls.push(`{{${template}|${parameters.join('|')}}}`)
+	}
+
+	return calls.join(' ')
+}
+
+/**
  * Encode a link label for use in wikilinks by escaping special characters.
  *
  * @param {string} label

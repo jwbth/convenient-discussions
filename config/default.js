@@ -410,6 +410,18 @@ const defaultConfig = {
 	hookToFireWithAuthorWrappers: 'wikipage.content',
 
 	/**
+	 * Name of the template used to mention section authors, without the namespace or braces.
+	 *
+	 * @see https://www.wikidata.org/wiki/Q14635514
+	 */
+	replyToTemplate: 'Ping',
+
+	/**
+	 * Maximum number of usernames accepted in one call to the reply-to template.
+	 */
+	replyToTemplateMaxUsers: 50,
+
+	/**
 	 * Names of the templates that are analogs of
 	 * {@link https://en.wikipedia.org/wiki/Template:Unsigned},
 	 * {@link https://en.wikipedia.org/wiki/Template:Unsigned_IP}. Please include aliases.

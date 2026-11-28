@@ -95,6 +95,8 @@ export default /** @type {Partial<typeof import('../default').default>} */ ({
 	thumbAliases: ['мини', 'миниатюра'],
 	timezone: 'Europe/Paris',
 	useGlobalPreferences: true,
+	replyToTemplate: 'Notif',
+
 	unsignedTemplates: [
 		'Non signé',
 		'Cns',

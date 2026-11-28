@@ -94,6 +94,8 @@ export default {
 	thumbAliases: ['サムネイル'],
 	timezone: 'UTC',
 	useGlobalPreferences: true,
+	replyToTemplateMaxUsers: 7,
+
 	unsignedTemplates: [
 		'Unsigned',
 		'無署名',
