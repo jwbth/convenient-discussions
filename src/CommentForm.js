@@ -563,6 +563,14 @@ class CommentForm extends EventEmitter {
 	captchaMessage
 
 	/**
+	 * Pending eligibility check for rendering hCaptcha when the form opens.
+	 *
+	 * @type {Promise<void> | undefined}
+	 * @private
+	 */
+	initialCaptchaSetupPromise
+
+	/**
 	 * Promise for the currently running `captchaWidget.renderCaptcha()` call, if any.
 	 *
 	 * @type {Promise<void> | undefined}
@@ -816,6 +824,7 @@ class CommentForm extends EventEmitter {
 	 */
 	setup(initialState = {}) {
 		this.adjustLabels()
+		this.initialCaptchaSetupPromise = this.setupInitialCaptcha()
 
 		if (!cd.user.isRegistered() && !cd.user.isTemporary()) {
 			this.showMessage(cd.sParse('error-anoneditwatning'), {
@@ -2974,6 +2983,8 @@ class CommentForm extends EventEmitter {
 	 * @private
 	 */
 	async getCaptchaSubmitParams() {
+		await this.initialCaptchaSetupPromise
+
 		if (!this.captchaMessage?.$element[0].isConnected) {
 			if (this.captchaMessage) this.clearCaptcha()
 
@@ -3082,6 +3093,7 @@ class CommentForm extends EventEmitter {
 			await widget.renderCaptcha()
 			if (this.captchaWidget !== widget || this.torndown) return
 
+			this.captchaMessage.$element.show()
 			this.setupCaptchaInputField()
 		})()
 		this.captchaRenderPromise = renderPromise
@@ -3177,13 +3189,39 @@ class CommentForm extends EventEmitter {
 	}
 
 	/**
+	 * Render hCaptcha before submission if ConfirmEdit requires it for this user.
+	 *
+	 * @private
+	 */
+	async setupInitialCaptcha() {
+		if (!('confirmEdit' in mw.libs) || !('CaptchaWidget' in mw.libs.confirmEdit)) return
+
+		const type = mw.libs.confirmEdit.CaptchaWidget.static.captchaNeededForEdit()
+		if (type !== 'hcaptcha') return
+
+		let rights = cd.user.getRights()
+		if (!rights) {
+			try {
+				rights = await mw.user.getRights()
+			} catch {
+				return
+			}
+		}
+		if (rights.includes('autoconfirmed') || this.torndown || !this.$messageArea[0].isConnected) return
+
+		this.$messageArea.append(this.setupCaptcha(undefined, type).hide())
+		this.renderCaptchaWidget()
+	}
+
+	/**
 	 * Set up captcha widget and return a message widget.
 	 *
-	 * @param {mw.libs.confirmEdit.CaptchaData} captchaData Captcha data from the API response.
+	 * @param {mw.libs.confirmEdit.CaptchaData} [captchaData] Captcha data from the API response.
+	 * @param {string} [type] Captcha type when rendering before submission.
 	 * @returns {JQuery} Message widget element.
 	 * @private
 	 */
-	setupCaptcha(captchaData) {
+	setupCaptcha(captchaData, type) {
 		if (this.captchaMessage) this.clearCaptcha()
 
 		let $label
@@ -3192,6 +3230,7 @@ class CommentForm extends EventEmitter {
 			this.captchaWidget = new mw.libs.confirmEdit.CaptchaWidget({
 				container: $label[0],
 				interfaceName: 'convenientDiscussions',
+				type,
 			})
 		} else {
 			this.captchaInput = new mw.libs.confirmEdit.CaptchaInputWidget(captchaData)

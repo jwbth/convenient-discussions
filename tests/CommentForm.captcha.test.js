@@ -35,7 +35,7 @@ vi.mock('../src/loader/cd', () => ({
 			substAliases: [],
 			tagName: 'convenient-discussions',
 		},
-		user: { isRegistered: () => true },
+		user: { isRegistered: () => true, getRights: vi.fn() },
 		debug: { logWarn: vi.fn() },
 		utils: {
 			skin$: () => ({ length: 0 }),
@@ -77,6 +77,8 @@ function captchaError(captcha = missingToken) {
 }
 
 class MockCaptchaWidget {
+	static static = { captchaNeededForEdit: vi.fn() }
+
 	/** @param {{ container: HTMLElement, type?: string }} config */
 	constructor(config) {
 		this.config = config
@@ -137,6 +139,9 @@ async function createForm(api = 'edit') {
 	const $messageArea = $('<div>').appendTo(document.body)
 	Object.assign(form, {
 		$messageArea,
+		adjustLabels() {},
+		onboardToMultipleForms() {},
+		onboardToUpload() {},
 		commentInput: { getValue: () => 'A comment' },
 		summaryInput: { getValue: () => 'Reply' },
 		addEventListeners() {},
@@ -162,11 +167,14 @@ describe('CommentForm CAPTCHA handling', () => {
 	const edit = vi.mocked(cd.page.edit)
 
 	beforeEach(() => {
+		MockCaptchaWidget.static.captchaNeededForEdit.mockReset()
+		vi.mocked(cd.user.getRights).mockReturnValue([])
 		vi.stubGlobal('$', $)
 		vi.stubGlobal('mw', {
 			...mw,
 			hook: () => ({ fire() {} }),
 			loader: { ...mw.loader, using: vi.fn() },
+			user: { ...mw.user, getRights: vi.fn() },
 			libs: {
 				confirmEdit: {
 					CaptchaWidget: class extends MockCaptchaWidget {
@@ -202,6 +210,34 @@ describe('CommentForm CAPTCHA handling', () => {
 	afterEach(() => {
 		document.body.replaceChildren()
 		vi.unstubAllGlobals()
+	})
+
+	it('renders hCaptcha when the form opens and includes its token in the first edit', async () => {
+		MockCaptchaWidget.static.captchaNeededForEdit.mockReturnValue('hcaptcha')
+		edit.mockResolvedValueOnce(timestamp)
+		const { form, messages } = await createForm()
+
+		form.setup({ originalComment: '', focus: false })
+		await vi.waitFor(() => expect(messages.querySelector('iframe')).toBeTruthy())
+		await form.submit()
+
+		expect(edit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(token))
+	})
+
+	it.each([
+		{ type: 'hcaptcha', rights: ['autoconfirmed'] },
+		{ type: 'fancycaptcha', rights: [] },
+	])('skips initial CAPTCHA for $type with rights $rights', async ({ type, rights }) => {
+		MockCaptchaWidget.static.captchaNeededForEdit.mockReturnValue(type)
+		vi.mocked(cd.user.getRights).mockReturnValue(rights)
+		edit.mockResolvedValueOnce(timestamp)
+		const { form, messages } = await createForm()
+
+		form.setup({ originalComment: '', focus: false })
+		await form.submit()
+
+		expect(messages.querySelector('.cd-message-captcha')).toBeNull()
+		expect(edit.mock.lastCall?.[0]).not.toHaveProperty('captchaword')
 	})
 
 	it('keeps the hCaptcha iframe mounted while clearing other messages on submit', async () => {
