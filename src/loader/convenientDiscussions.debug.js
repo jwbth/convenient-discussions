@@ -127,35 +127,24 @@ class Debug {
 	}
 
 	/**
-	 * Log and reset the specified timer.
-	 *
-	 * @param {string} label
-	 */
-	logAndResetTimer(label) {
-		const timer = this.timers[label]
-		if (!timer) return
-
-		if (timer.startTimestamp !== undefined) {
-			this.stopTimer(label)
-		}
-		if (timer.total !== undefined) {
-			this.log(`Convenient Discussions: ${label}: ${timer.total.toFixed(1)}`)
-			this.resetTimer(label)
-		}
-	}
-
-	/**
 	 * Log and reset all timers, as well as counters and other collected values.
 	 *
 	 * @param {boolean} [sort] Whether to sort timers and counters alphabetically.
+	 * @param {string[]} [summary] Summary lines to include before the collected values.
 	 */
-	logAndResetEverything(sort = false) {
+	logAndResetEverything(sort = false, summary = []) {
+		const lines = [...summary]
 		const timerLabels = Object.keys(this.timers)
 		if (sort) {
 			timerLabels.sort()
 		}
 		timerLabels.forEach((label) => {
-			this.logAndResetTimer(label)
+			this.stopTimer(label)
+			const total = this.getTimerTotal(label)
+			if (total !== undefined) {
+				lines.push(`${label}: ${total.toFixed(1)}`)
+				this.resetTimer(label)
+			}
 		})
 
 		const counterLabels = typedKeysOf(this.counters)
@@ -163,28 +152,24 @@ class Debug {
 			counterLabels.sort()
 		}
 		counterLabels.forEach((label) => {
-			this.logAndResetCounter(label)
+			lines.push(`counter ${label}: ${this.counters[label]}`)
+			this.resetCounter(label)
 		})
 
+		const args = []
 		if (this.array.length) {
-			this.log(`array:`, this.array)
+			args.push('array:', this.array)
 			this.array = []
 		}
 
 		if (Object.keys(this.object).length) {
-			this.log(`object:`, this.object)
+			args.push('object:', this.object)
 			this.object = {}
 		}
-	}
 
-	/**
-	 * Log and reset the specified timer.
-	 *
-	 * @param {string} label
-	 */
-	logAndResetCounter(label) {
-		this.log(`counter ${label}: ${this.counters[label]}`)
-		this.resetCounter(label)
+		if (lines.length || args.length) {
+			this.logDebug(['', ...lines].join('\n'), ...args)
+		}
 	}
 
 	/**

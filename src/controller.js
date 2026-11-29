@@ -1974,10 +1974,10 @@ class Controller extends EventEmitter {
 			/** @type {number} */ (cd.debug.getTimerTotal('final rendering'))
 		const timePerComment = (totalTimeOnComments / commentManager.getCount()).toFixed(2)
 
-		cd.debug.logAndResetTimer('total time')
-		cd.debug.logDebug(`number of comments: ${commentManager.getCount()}`)
-		cd.debug.logDebug(`per comment: ${timePerComment}`)
-		cd.debug.logAndResetEverything()
+		cd.debug.logAndResetEverything(false, [
+			`number of comments: ${commentManager.getCount()}`,
+			`per comment: ${timePerComment}`,
+		])
 	}
 
 	/**
