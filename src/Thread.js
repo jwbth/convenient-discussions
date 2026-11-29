@@ -1644,18 +1644,17 @@ class Thread extends mixIntoObject(
 			controller.rootElement.prepend(this.threadLinesContainer)
 		}
 
-		// We could choose not to update lines on initialization as it is a relatively costly operation
-		// that can be delayed, but not sure it makes any difference at which point the page is blocked
-		// for interactions.
-		this.updateLines()
-
 		if (autocollapse && cd.settings.get('collapseThreads')) {
+			// Autocollapse schedules the line update through the toggle event. Measuring before it
+			// would force layout for threads that may be hidden by the time the page is painted.
 			this.autocollapseThreads()
 			mw.hook('convenientDiscussions.mutedUsers').add(() => {
 				if (cd.settings.get('collapseThreadsByMutees')) {
 					this.collapseThreadsByMutees()
 				}
 			})
+		} else {
+			window.requestAnimationFrame(this.updateLines)
 		}
 		this.isInited = true
 		this.emit('init')
