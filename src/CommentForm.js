@@ -563,14 +563,6 @@ class CommentForm extends EventEmitter {
 	captchaMessage
 
 	/**
-	 * Pending eligibility check for rendering hCaptcha when the form opens.
-	 *
-	 * @type {Promise<void> | undefined}
-	 * @private
-	 */
-	initialCaptchaSetupPromise
-
-	/**
 	 * Promise for the currently running `captchaWidget.renderCaptcha()` call, if any.
 	 *
 	 * @type {Promise<void> | undefined}
@@ -824,7 +816,7 @@ class CommentForm extends EventEmitter {
 	 */
 	setup(initialState = {}) {
 		this.adjustLabels()
-		this.initialCaptchaSetupPromise = this.setupInitialCaptcha()
+		this.setupInitialCaptcha()
 
 		if (!cd.user.isRegistered() && !cd.user.isTemporary()) {
 			this.showMessage(cd.sParse('error-anoneditwatning'), {
@@ -2983,8 +2975,6 @@ class CommentForm extends EventEmitter {
 	 * @private
 	 */
 	async getCaptchaSubmitParams() {
-		await this.initialCaptchaSetupPromise
-
 		if (!this.captchaMessage?.$element[0].isConnected) {
 			if (this.captchaMessage) this.clearCaptcha()
 
@@ -3193,21 +3183,11 @@ class CommentForm extends EventEmitter {
 	 *
 	 * @private
 	 */
-	async setupInitialCaptcha() {
+	setupInitialCaptcha() {
 		if (!('confirmEdit' in mw.libs) || !('CaptchaWidget' in mw.libs.confirmEdit)) return
 
 		const type = mw.libs.confirmEdit.CaptchaWidget.static.captchaNeededForEdit()
 		if (type !== 'hcaptcha') return
-
-		let rights = cd.user.getRights()
-		if (!rights) {
-			try {
-				rights = await mw.user.getRights()
-			} catch {
-				return
-			}
-		}
-		if (rights.includes('autoconfirmed') || this.torndown || !this.$messageArea[0].isConnected) return
 
 		this.$messageArea.append(this.setupCaptcha(undefined, type).hide())
 		this.renderCaptchaWidget()

@@ -35,7 +35,7 @@ vi.mock('../src/loader/cd', () => ({
 			substAliases: [],
 			tagName: 'convenient-discussions',
 		},
-		user: { isRegistered: () => true, getRights: vi.fn() },
+		user: { isRegistered: () => true },
 		debug: { logWarn: vi.fn() },
 		utils: {
 			skin$: () => ({ length: 0 }),
@@ -168,13 +168,11 @@ describe('CommentForm CAPTCHA handling', () => {
 
 	beforeEach(() => {
 		MockCaptchaWidget.static.captchaNeededForEdit.mockReset()
-		vi.mocked(cd.user.getRights).mockReturnValue([])
 		vi.stubGlobal('$', $)
 		vi.stubGlobal('mw', {
 			...mw,
 			hook: () => ({ fire() {} }),
 			loader: { ...mw.loader, using: vi.fn() },
-			user: { ...mw.user, getRights: vi.fn() },
 			libs: {
 				confirmEdit: {
 					CaptchaWidget: class extends MockCaptchaWidget {
@@ -224,12 +222,8 @@ describe('CommentForm CAPTCHA handling', () => {
 		expect(edit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(token))
 	})
 
-	it.each([
-		{ type: 'hcaptcha', rights: ['autoconfirmed'] },
-		{ type: 'fancycaptcha', rights: [] },
-	])('skips initial CAPTCHA for $type with rights $rights', async ({ type, rights }) => {
+	it.each([false, 'fancycaptcha'])('skips initial CAPTCHA when ConfirmEdit returns %s', async (type) => {
 		MockCaptchaWidget.static.captchaNeededForEdit.mockReturnValue(type)
-		vi.mocked(cd.user.getRights).mockReturnValue(rights)
 		edit.mockResolvedValueOnce(timestamp)
 		const { form, messages } = await createForm()
 
