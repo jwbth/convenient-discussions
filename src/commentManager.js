@@ -290,10 +290,11 @@ export class CommentManager extends EventEmitter {
 	 */
 	configureAndAddLayers(condition) {
 		const comments = this.items.filter(condition)
+		if (!comments.length) return
 
-		const floatingRects = comments.length
-			? controller.getFloatingElements().map(getExtendedRect)
-			: undefined
+		// Inserting a container invalidates layout. Insert them before measuring the comments.
+		comments.forEach((comment) => comment.getLayersContainer())
+		const floatingRects = controller.getFloatingElements().map(getExtendedRect)
 		comments.forEach((comment) => {
 			comment.updateLayers({
 				add: false,

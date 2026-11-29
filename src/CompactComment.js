@@ -37,14 +37,15 @@ class CompactComment extends Comment {
 	/**
 	 * Create the comment's underlay and overlay with contents.
 	 *
+	 * @param {import('./Comment').ConfigureLayersOptions} [options]
 	 * @fires commentLayersCreated
 	 * @protected
 	 * @override
 	 */
-	createLayers() {
+	createLayers(options) {
 		// Create compact layers
 		this.layers = new CompactCommentLayers(this)
-		this.layers.create()
+		this.layers.create(options)
 
 		// Create compact actions
 		this.actions = new CompactCommentActions(this)

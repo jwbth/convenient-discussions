@@ -106,8 +106,10 @@ class CommentLayers {
 
 	/**
 	 * Create the layer elements (underlay, overlay, line, marker).
+	 *
+	 * @param {import('./Comment').ConfigureLayersOptions} [options]
 	 */
-	create() {
+	create(options) {
 		// Create underlay (same for all comment types)
 		this.underlay = CommentLayers.prototypes.get('underlay')
 		commentManager.underlays.push(this.underlay)
@@ -121,7 +123,7 @@ class CommentLayers {
 
 		this.updateStyles(true)
 		if (!this.offset) {
-			this.computeAndSaveOffset()
+			this.computeAndSaveOffset(options)
 		}
 
 		// Create jQuery wrappers
@@ -260,7 +262,7 @@ class CommentLayers {
 	/**
 	 * Calculate the underlay and overlay offset and set it to the `layersOffset` property.
 	 *
-	 * @param {object} [options]
+	 * @param {import('./Comment').ConfigureLayersOptions} [options]
 	 * @returns {boolean | undefined} Was the comment displaced. `undefined` if it is invisible.
 	 */
 	computeAndSaveOffset(options = {}) {

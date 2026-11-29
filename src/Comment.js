@@ -1516,12 +1516,16 @@ class Comment extends mixIntoClass(
 					(style.backgroundImage !== 'none' && !offsetParent)
 				) {
 					offsetParent = node
-					offsetParent.classList.add('cd-commentLayersContainer-parent-relative')
+					if (!classList.has('cd-commentLayersContainer-parent-relative')) {
+						offsetParent.classList.add('cd-commentLayersContainer-parent-relative')
+					}
 				}
 				if (offsetParent) break
 			}
 			offsetParent ??= document.body
-			offsetParent.classList.add('cd-commentLayersContainer-parent')
+			if (!offsetParent.classList.contains('cd-commentLayersContainer-parent')) {
+				offsetParent.classList.add('cd-commentLayersContainer-parent')
+			}
 			let container = /** @type {HTMLElement} */ (offsetParent.firstElementChild)
 			if (!container.classList.contains('cd-commentLayersContainer')) {
 				container = document.createElement('div')
@@ -1621,7 +1625,7 @@ class Comment extends mixIntoClass(
 
 		// If layers don't exist, create them
 		if (!this.layers) {
-			this.createLayers()
+			this.createLayers(options)
 			if (options.add) {
 				this.addLayers()
 			}
@@ -1644,11 +1648,12 @@ class Comment extends mixIntoClass(
 	 * Create the comment's underlay and overlay with contents. This method should be implemented by
 	 * subclasses to create their specific layers and actions.
 	 *
+	 * @param {ConfigureLayersOptions} [_options]
 	 * @fires commentLayersCreated
 	 * @abstract
 	 * @protected
 	 */
-	createLayers() {
+	createLayers(_options) {
 		throw new Error('createLayers must be implemented by subclasses')
 	}
 

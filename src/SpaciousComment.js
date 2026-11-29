@@ -87,14 +87,15 @@ class SpaciousComment extends Comment {
 	/**
 	 * Create the comment's underlay and overlay with contents.
 	 *
+	 * @param {import('./Comment').ConfigureLayersOptions} [options]
 	 * @fires commentLayersCreated
 	 * @protected
 	 * @override
 	 */
-	createLayers() {
+	createLayers(options) {
 		// Create spacious layers
 		this.layers = new SpaciousCommentLayers(this)
-		this.layers.create()
+		this.layers.create(options)
 
 		/**
 		 * An underlay and overlay have been created for a comment.
