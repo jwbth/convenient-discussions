@@ -70,7 +70,7 @@ test.each([
 		if (insertionTime === 'before parsing') addButtons()
 
 		const parser = new Parser(/** @type {any} */ ({ rootElement: parserOutput }))
-		parser.noSignatureElements = []
+		parser.noSignatureElements = new Set()
 		Parser.punctuationRegexp = /[.!?]/
 		const signature = (/** @type {any} */ (parser)).getSignatureFromTimestamp({
 			element: content.querySelector('.ext-discussiontools-init-timestamplink'),

@@ -72,7 +72,7 @@ class Parser {
 	/** @type {RegExp} */
 	static punctuationRegexp
 
-	/** @type {AnyElement[]} */
+	/** @type {Set<AnyElement>} */
 	noSignatureElements
 
 	/**
@@ -125,10 +125,26 @@ class Parser {
 
 		const classSelector = cd.g.noSignatureClasses.map((name) => `.${name}`).join(', ')
 
-		this.noSignatureElements = [
-			...this.context.rootElement.querySelectorAll(`${tagSelector}, ${classSelector}`),
-		]
+		this.noSignatureElements = new Set(
+			/** @type {Iterable<AnyElement>} */ (
+				this.context.rootElement.querySelectorAll(`${tagSelector}, ${classSelector}`)
+			),
+		)
 		this.nonCommentElements = [...this.context.rootElement.querySelectorAll(classSelector)]
+	}
+
+	/**
+	 * Check a node and its ancestors against the elements excluded from signature parsing.
+	 *
+	 * @param {NodeLike} node
+	 * @returns {boolean}
+	 */
+	isInNoSignatureElement(node) {
+		for (let el = isElement(node) ? node : node.parentElement; el; el = el.parentElement) {
+			if (this.noSignatureElements.has(el)) return true
+		}
+
+		return false
 	}
 
 	/**
@@ -277,7 +293,7 @@ class Parser {
 		this.handleFactotumOutdents(text, node)
 
 		const parsedTimestamp = parseTimestamp(text)
-		if (!parsedTimestamp || this.noSignatureElements.some((el) => Parser.contains(el, node))) {
+		if (!parsedTimestamp || this.isInNoSignatureElement(node)) {
 			return
 		}
 
@@ -454,7 +470,7 @@ class Parser {
 							// Invisible pings, like
 							// https://he.wikipedia.org/w/index.php?title=שיחה:שפת_אמת&oldid=38365117#c-אייל-20240205174400-אייל-20240205172600
 							(/display: *none/.test(node.getAttribute('style') || '') ||
-								this.noSignatureElements.includes(node))))) ||
+								this.noSignatureElements.has(node))))) ||
 				(isElement(node) &&
 					(node.classList.contains('cd-timestamp') ||
 						node.classList.contains('cd-signature') ||
@@ -710,7 +726,7 @@ class Parser {
 			.filter(
 				(element) =>
 					element.getAttribute('id') !== 'mw-toc-heading' &&
-					!this.noSignatureElements.some((noSigEl) => Parser.contains(noSigEl, element)),
+					!this.isInNoSignatureElement(element),
 			)
 			.map((element) => ({
 				type: 'heading',

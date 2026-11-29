@@ -1074,7 +1074,7 @@ class CommentSkeleton {
 					!hasCurrentSignature &&
 					!isInline(node) &&
 					cd.g.signatureEndingRegexp?.test(node.textContent) &&
-					!this.parser.noSignatureElements.some((el) => this.parser.constructor.contains(el, node))
+					!this.parser.isInNoSignatureElement(node)
 				) {
 					break
 				}

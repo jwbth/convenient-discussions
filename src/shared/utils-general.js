@@ -614,11 +614,18 @@ export function isDomHandlerElement(node) {
  * @returns {boolean}
  */
 export function isMetadataNode(node) {
-	return (
-		isElement(node) &&
-		(['STYLE', 'LINK', 'META'].includes(node.tagName) ||
-			(node.childNodes.length > 0 && [...node.childNodes].every(isMetadataNode)))
-	)
+	if (!isElement(node)) return false
+	const { tagName } = node
+	if (tagName === 'STYLE' || tagName === 'LINK' || tagName === 'META') return true
+
+	let child = node.firstChild
+	if (!child) return false
+	do {
+		if (!isMetadataNode(child)) return false
+		child = child.nextSibling
+	} while (child)
+
+	return true
 }
 
 /**
