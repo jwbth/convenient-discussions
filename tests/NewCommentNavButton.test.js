@@ -43,14 +43,14 @@ test('a press released before the long-press threshold uses ordinary navigation'
 	expect(element.classList.contains('cd-navPanel-longPress')).toBe(false)
 })
 
-test('a long press previews and activates the alternate action once, on release', () => {
+test('a long press activates the alternate action once at the threshold', () => {
 	const navigate = vi.fn()
 	const { element } = new NewCommentNavButton('next', navigate)
 	element.dispatchEvent(pointer('pointerdown'))
 	vi.advanceTimersByTime(cd.g.longPressDuration)
 
 	expect(element.classList.contains('cd-navPanel-longPress')).toBe(true)
-	expect(navigate).not.toHaveBeenCalled()
+	expect(navigate.mock.calls).toEqual([[true]])
 
 	element.dispatchEvent(pointer('pointerup'))
 	element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
@@ -60,13 +60,14 @@ test('a long press previews and activates the alternate action once, on release'
 })
 
 test.each(['pointercancel', 'pointerleave'])(
-	'a long press interrupted by %s does not jump',
+	'a press interrupted by %s before the threshold does not jump',
 	(type) => {
 		const navigate = vi.fn()
 		const { element } = new NewCommentNavButton('previous', navigate)
 		element.dispatchEvent(pointer('pointerdown'))
-		vi.advanceTimersByTime(cd.g.longPressDuration)
+		vi.advanceTimersByTime(cd.g.longPressDuration - 1)
 		element.dispatchEvent(pointer(type))
+		vi.advanceTimersByTime(1)
 		element.dispatchEvent(pointer('pointerup'))
 		element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
 

@@ -63,15 +63,14 @@ export default class NewCommentNavButton extends Button {
 			this.pointerId = event.pointerId
 			this.suppressClick = false
 			this.pressTimeout = window.setTimeout(() => {
+				this.suppressClick = true
 				element.classList.add('cd-navPanel-longPress')
+				navigate(true)
 			}, cd.g.longPressDuration)
 		})
 		element.addEventListener('pointerup', (event) => {
 			if (event.pointerId !== this.pointerId) return
-			const longPress = element.classList.contains('cd-navPanel-longPress')
-			this.cancelPress()
-			this.suppressClick = longPress
-			if (longPress) navigate(true)
+			this.cancelPress(this.suppressClick)
 		})
 		const cancelPointer = (/** @type {PointerEvent} */ event) => {
 			if (event.pointerId === this.pointerId) this.cancelPress()
@@ -91,13 +90,15 @@ export default class NewCommentNavButton extends Button {
 	}
 
 	/**
-	 * Stop a pending press and ignore any click that ends it.
+	 * End the active press.
+	 *
+	 * @param {boolean} [suppressClick] Whether to ignore the click that ends the press.
 	 */
-	cancelPress() {
+	cancelPress(suppressClick = true) {
 		if (this.pointerId === undefined) return
 		clearTimeout(this.pressTimeout)
 		this.pointerId = undefined
-		this.suppressClick = true
+		this.suppressClick = suppressClick
 		this.element.classList.remove('cd-navPanel-longPress')
 	}
 }
