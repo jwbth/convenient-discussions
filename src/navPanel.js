@@ -14,12 +14,23 @@ import { formatDate } from './utils-date'
 import { isCmdModifierPressed, keyCombination } from './utils-keyboard'
 import { createIcon, isInputFocused, mergeJquery, wrapHtml } from './utils-window'
 
-const markAsReadIcon = `
-	${cdxIconReload}
-	<g transform="translate(7.35 5.85) rotate(26) scale(.42)"
-		stroke="currentColor" stroke-width="2.75" stroke-linejoin="round">
+const markAsReadCheck = `
+	<g transform="translate(.2 7.74) scale(.65)" stroke-linejoin="round">
 		${cdxIconCheck}
 	</g>
+`
+
+const markAsReadMaskId = 'cd-navPanel-markAsReadKnockout'
+const markAsReadIcon = `
+	<defs>
+		<mask id="${markAsReadMaskId}" maskUnits="userSpaceOnUse"
+			x="0" y="0" width="20" height="20" mask-type="luminance">
+			<rect width="20" height="20" fill="white" />
+			<g fill="black" stroke="black" stroke-width="6.4">${markAsReadCheck}</g>
+		</mask>
+	</defs>
+	<g mask="url(#${markAsReadMaskId})">${cdxIconReload}</g>
+	<g stroke="currentColor" stroke-width="1.05">${markAsReadCheck}</g>
 `
 
 /**
