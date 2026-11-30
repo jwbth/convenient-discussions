@@ -319,6 +319,10 @@ class NavPanel {
 	/** @private */
 	maybeOnboardToNewCommentJump() {
 		if (!this.state || this.newCommentJumpPopup || cd.settings.get('newCommentJump-onboarded')) return
+		// Keep OOUI's positioning container in the same viewport coordinates as the button.
+		const $overlay = $('<div>')
+			.addClass('cd-navPanel-jumpOnboardingOverlay noprint')
+			.appendTo(document.body)
 		const dismiss = new OO.ui.ButtonWidget({
 			label: cd.s('educationpopup-dismiss'),
 			flags: ['progressive', 'primary'],
@@ -340,14 +344,14 @@ class NavPanel {
 			head: true,
 			hideCloseButton: true,
 			$floatableContainer: $(this.state.previousButton.element),
-			$container: $(document.body),
+			$container: $overlay,
 			// The fixed panel can extend a border width outside the viewport.
 			hideWhenOutOfView: false,
 			autoFlip: false,
 			padded: true,
-			classes: ['cd-popup-onboarding', 'cd-navPanel-jumpOnboarding', 'noprint'],
+			classes: ['cd-popup-onboarding', 'cd-navPanel-jumpOnboarding'],
 		})
-		$(document.body).append(this.newCommentJumpPopup.$element)
+		$overlay.append(this.newCommentJumpPopup.$element)
 		this.positionNewCommentJumpPopup()
 		this.newCommentJumpPopup.toggle(true)
 		controller
@@ -380,7 +384,7 @@ class NavPanel {
 			.off('resize', this.positionNewCommentJumpPopup)
 			.off('startReboot', this.hideNewCommentJumpPopup)
 		this.newCommentJumpPopup.toggle(false)
-		this.newCommentJumpPopup.$element.remove()
+		this.newCommentJumpPopup.$element.parent().remove()
 		this.newCommentJumpPopup = undefined
 	}
 

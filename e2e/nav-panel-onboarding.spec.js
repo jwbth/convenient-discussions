@@ -1,0 +1,36 @@
+// @ts-check
+import { expect, test } from '@playwright/test'
+
+import { setupConvenientDiscussions } from './helpers/test-utils.js'
+
+test('new comment onboarding stays beside its button while scrolling', async ({ page }) => {
+	await setupConvenientDiscussions(page, { settings: { 'newCommentJump-onboarded': false } })
+	await page.evaluate(async () => {
+		const moduleUrl = performance
+			.getEntriesByType('resource')
+			.find(({ name }) => new URL(name).pathname === '/src/readStatus.js')?.name
+		if (!moduleUrl) throw new Error('Could not find the loaded read status module')
+
+		/** @type {typeof import('../src/readStatus.js')} */
+		const { default: readStatus } = await import(moduleUrl)
+		const comment = /** @type {import('../src/Comment.js').default | undefined} */ (
+			/** @type {unknown} */ (window.convenientDiscussions.comments?.[0])
+		)
+		comment?.addFlag('new', false)
+		readStatus.announceVisitStart()
+		window.scrollTo({ top: 0, behavior: 'instant' })
+	})
+
+	const popup = page.locator('.cd-navPanel-jumpOnboarding .oo-ui-popupWidget-popup')
+	await expect(popup).toBeInViewport()
+	const before = await popup.evaluate((element) => element.getBoundingClientRect().top)
+	await page.evaluate(async () => {
+		window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+	})
+
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+	await expect(popup).toBeInViewport()
+	const after = await popup.evaluate((element) => element.getBoundingClientRect().top)
+	expect(after).toBeCloseTo(before, 0)
+})
