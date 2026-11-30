@@ -309,6 +309,8 @@
 	"navpanel-refresh": "Обновить страницу",
 	"navpanel-previous": "Перейти к предыдущему новому сообщению",
 	"navpanel-next": "Перейти к следующему новому сообщению",
+	"navpanel-jump-popup-title": "Новая функция",
+	"navpanel-jump-popup-text": "<p>Чтобы <strong>перейти к последнему новому сообщению</strong>, <em>нажмите и удерживайте</em> стрелку вниз, а чтобы перейти к первому — стрелку вверх. Можно также нажать на нужную стрелку, удерживая Shift, или воспользоваться сочетаниями Shift+$1 и Shift+$2.</p>",
 	"navpanel-firstunseen": "Перейти к первому непрочитанному сообщению",
 	"navpanel-firstunseen-hidden-title": "Сообщение находится в свёрнутой ветке",
 	"navpanel-firstunseen-hidden": "Прокручено к ветке.\n<ul>\n<li class=\"cd-notification-expandThread\">[[$1|Развернуть ветку и перейти к сообщению]]</li>\n<li class=\"cd-notification-markThreadAsRead\">[[$2|Отметить ветку как прочитанную и перейти к следующему непрочитанному сообщению]]</li>\n</ul>",
