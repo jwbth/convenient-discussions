@@ -39,9 +39,18 @@
 	margin-bottom: 0;
 }
 
-.cd-thread-expandNote-unread {
-	// Paint behind the button so OOUI's translucent hover background layers over the highlight.
-	background-color: var(--cd-comment-new-background-color);
+.cd-thread-expandNote-unread > .cd-button-expandNote {
+	isolation: isolate;
+
+	// Keep OOUI's translucent hover background above the highlight.
+	> .oo-ui-buttonElement-button::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		background-color: var(--cd-comment-new-background-color);
+	}
 }
 
 .cd-thread-navMode-updown,
