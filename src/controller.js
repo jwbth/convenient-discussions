@@ -30,8 +30,13 @@ import {
 import toc from './toc'
 import updateChecker from './updateChecker'
 import { getUserInfo } from './utils-api'
+import { isCmdModifierPressed } from './utils-keyboard'
 import { copyText, isVisible, wrapHtml } from './utils-window'
 import workerCode from './worker/worker?worker&inline-string'
+
+/**
+ * @typedef {Readonly<{shift: boolean, cmd: boolean}>} ModifierState
+ */
 
 /**
  * @typedef {object} EventMap
@@ -39,7 +44,7 @@ import workerCode from './worker/worker?worker&inline-string'
  * @property {[event: MouseEvent | JQuery.MouseMoveEvent | JQuery.MouseOverEvent]} mouseMove
  * @property {[]} resize
  * @property {[event: KeyboardEvent | JQuery.KeyDownEvent]} keyDown
- * @property {[pressed: boolean]} shiftChange
+ * @property {[modifiers: ModifierState]} modifierChange
  * @property {[]} viewportMove
  * @property {[]} horizontalScroll
  * @property {[fragment: string]} popState
@@ -227,12 +232,10 @@ class Controller extends EventEmitter {
 	commentLayersOptionalBackgroundHighlightingCss
 
 	/**
-	 * Whether the Shift key is currently pressed.
-	 *
-	 * @type {boolean}
+	 * @type {ModifierState}
 	 * @private
 	 */
-	isShiftPressed = false
+	modifiers = { shift: false, cmd: false }
 
 	/**
 	 * Set up the boot manager for use in the current boot process. (Executed at every page load.)
@@ -835,9 +838,7 @@ class Controller extends EventEmitter {
 	 * @private
 	 */
 	handleGlobalKeyDown = (event) => {
-		if (event.key === 'Shift') {
-			this.setShiftPressed(true)
-		}
+		this.updateModifiers(event)
 
 		// CodeMirror events duplicate textarea events, so ignore them
 		if (cd.loader.isPageOverlayOn() || event.target.classList?.contains('cm-content')) return
@@ -852,29 +853,29 @@ class Controller extends EventEmitter {
 	 * @private
 	 */
 	handleGlobalKeyUp = (event) => {
-		if (event.key === 'Shift') {
-			this.setShiftPressed(event.shiftKey)
-		}
+		this.updateModifiers(event)
 	}
 
 	/**
-	 * Handles window `blur` event to reset Shift key state.
+	 * Handles window `blur` event to reset modifier key state.
 	 *
 	 * @private
 	 */
 	handleWindowBlur = () => {
-		this.setShiftPressed(false)
+		this.updateModifiers()
 	}
 
 	/**
-	 * @param {boolean} pressed Whether a Shift key is pressed.
+	 * @param {KeyboardEvent | JQuery.KeyboardEventBase} [event]
 	 * @private
 	 */
-	setShiftPressed(pressed) {
-		if (pressed === this.isShiftPressed) return
+	updateModifiers(event) {
+		const shift = event?.shiftKey ?? false
+		const cmd = event ? isCmdModifierPressed(event) : false
+		if (shift === this.modifiers.shift && cmd === this.modifiers.cmd) return
 
-		this.isShiftPressed = pressed
-		this.emit('shiftChange', pressed)
+		this.modifiers = { shift, cmd }
+		this.emit('modifierChange', this.modifiers)
 	}
 
 	/**
@@ -1415,7 +1416,12 @@ class Controller extends EventEmitter {
 	 * @returns {boolean}
 	 */
 	getIsShiftPressed() {
-		return this.isShiftPressed
+		return this.modifiers.shift
+	}
+
+	/** @returns {ModifierState} */
+	getModifierState() {
+		return this.modifiers
 	}
 
 	/**

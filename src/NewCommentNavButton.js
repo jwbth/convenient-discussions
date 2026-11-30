@@ -1,13 +1,16 @@
-import Button from './Button'
+import NavPanelButton from './NavPanelButton'
 import cd from './loader/cd'
 import { createIcon } from './utils-window'
 
 const chevronPath = 'M1.5 13.25l1.5 1.5 7-7 7 7 1.5-1.5-7.75-7.75h-1.5l-7.75 7.75z'
+const longPressDuration = 1000
+
+export const newCommentNavigationKeyCodes = { previous: 87, next: 83 }
 
 /**
  * A navigation button whose secondary action jumps to the first or last new comment.
  */
-export default class NewCommentNavButton extends Button {
+export default class NewCommentNavButton extends NavPanelButton {
 	/**
 	 * @type {number | undefined}
 	 * @private
@@ -29,11 +32,10 @@ export default class NewCommentNavButton extends Button {
 	 */
 	constructor(direction, navigate) {
 		const previous = direction === 'previous'
-		const shortcut = previous ? 'W' : 'S'
+		const shortcut = String.fromCodePoint(newCommentNavigationKeyCodes[direction])
 		const jumpShortcut = `Shift+${shortcut}`
 		super({
-			tagName: 'div',
-			classes: ['cd-navPanel-button', 'cd-navPanel-newCommentButton', 'cd-icon'],
+			classes: ['cd-navPanel-newCommentButton', 'cd-icon'],
 			id: `cd-navPanel-${direction}Button`,
 			tooltip:
 				cd.s(previous ? 'navpanel-previous' : 'navpanel-next') +
@@ -44,10 +46,13 @@ export default class NewCommentNavButton extends Button {
 		})
 		const { element } = this
 		element.setAttribute('aria-keyshortcuts', `${shortcut} ${jumpShortcut} Shift+Enter Shift+Space`)
-		const $icon = createIcon(`
+		const $icon = createIcon(
+			`
 			<path d="${chevronPath}" />
 			<rect class="cd-navPanel-chevronLine" x="1.5" y="0" width="17" height="2" />
-		`, 16)
+		`,
+			16,
+		)
 		element.append($icon[0])
 
 		this.setAction((event) => {
@@ -66,7 +71,7 @@ export default class NewCommentNavButton extends Button {
 				this.suppressClick = true
 				element.classList.add('cd-navPanel-longPress')
 				navigate(true)
-			}, cd.g.longPressDuration)
+			}, longPressDuration)
 		})
 		element.addEventListener('pointerup', (event) => {
 			if (event.pointerId !== this.pointerId) return

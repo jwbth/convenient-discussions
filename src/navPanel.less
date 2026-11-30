@@ -32,6 +32,20 @@
 		&.cd-navPanel-addedCommentCount {
 			font-weight: bold;
 		}
+
+		> .cd-navPanel-markAsReadIcon {
+			display: none;
+		}
+
+		.cd-navPanel-cmd & {
+			> :not(.cd-navPanel-markAsReadIcon) {
+				display: none;
+			}
+
+			> .cd-navPanel-markAsReadIcon {
+				display: block;
+			}
+		}
 	}
 
 	&-firstUnseenButton {
@@ -63,6 +77,10 @@
 		background-color: var(--background-color-interactive, #eaecf0);
 	}
 
+	&.cd-navPanel-keyboardPressed {
+		background-color: var(--background-color-interactive--active, #c8ccd1);
+	}
+
 	&:not(:first-child) {
 		position: relative;
 		margin-top: 1px;
@@ -81,6 +99,8 @@
 }
 
 .cd-navPanel-newCommentButton {
+	@jumpActionSelectors: ~'.cd-navPanel-shift:hover *, .cd-navPanel-longPress, .cd-navPanel-keyboardShift';
+
 	touch-action: manipulation;
 
 	svg {
@@ -95,20 +115,17 @@
 		display: none;
 	}
 
-	.cd-navPanel-shift &:hover,
-	&.cd-navPanel-longPress {
-		.cd-navPanel-chevronLine {
-			display: block;
-		}
+	&:is(@{jumpActionSelectors}) .cd-navPanel-chevronLine {
+		display: block;
 	}
 
-	&.cd-navPanel-directionUnavailable:not(
-			.cd-navPanel-shift :hover,
-			.cd-navPanel-longPress
-		) {
+	&.cd-navPanel-directionUnavailable:not(@{jumpActionSelectors}) {
 		color: var(--color-disabled, #72777d);
 		cursor: default;
-		background-color: transparent;
+
+		&:not(.cd-navPanel-keyboardPressed) {
+			background-color: transparent;
+		}
 	}
 }
 

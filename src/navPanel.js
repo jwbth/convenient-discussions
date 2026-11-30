@@ -1,8 +1,8 @@
-import { cdxIconOngoingConversation, cdxIconReload } from '@wikimedia/codex-icons'
+import { cdxIconCheck, cdxIconOngoingConversation, cdxIconReload } from '@wikimedia/codex-icons'
 
-import Button from './Button'
 import LiveTimestamp from './LiveTimestamp'
-import NewCommentNavButton from './NewCommentNavButton'
+import NavPanelButton from './NavPanelButton'
+import NewCommentNavButton, { newCommentNavigationKeyCodes } from './NewCommentNavButton'
 import commentFormManager from './commentFormManager'
 import commentManager from './commentManager'
 import controller from './controller'
@@ -12,7 +12,16 @@ import { removeWikiMarkup } from './shared/utils-wikitext'
 import updateChecker from './updateChecker'
 import { formatDate } from './utils-date'
 import { isCmdModifierPressed, keyCombination } from './utils-keyboard'
-import { createIcon, isInputFocused } from './utils-window'
+import { createIcon, isInputFocused, mergeJquery, wrapHtml } from './utils-window'
+
+const markAsReadIcon = `
+	<mask id="cd-navPanel-markAsReadKnockout">
+		<rect width="20" height="20" fill="white" />
+		<circle cx="15.5" cy="15.5" r="5.5" fill="black" />
+	</mask>
+	<g mask="url(#cd-navPanel-markAsReadKnockout)">${cdxIconReload}</g>
+	<g transform="translate(9.5 10) scale(.56)">${cdxIconCheck}</g>
+`
 
 /**
  * Singleton representing the navigation panel.
@@ -29,12 +38,12 @@ class NavPanel {
 	 * Type of a property that keeps the state of a navigation panel button when it is mounted.
 	 *
 	 * @typedef {object} State
-	 * @property {Button} refreshButton
+	 * @property {NavPanelButton} refreshButton
 	 * @property {NewCommentNavButton} previousButton
 	 * @property {NewCommentNavButton} nextButton
 	 * @property {boolean} hasNewComments
-	 * @property {Button} firstUnreadButton
-	 * @property {Button} commentFormButton
+	 * @property {NavPanelButton} firstUnreadButton
+	 * @property {NavPanelButton} commentFormButton
 	 * @property {number} cachedCommentCount
 	 * @property {import('./updateChecker').AddedComments['bySection']} cachedCommentsBySection
 	 */
@@ -46,6 +55,12 @@ class NavPanel {
 	 * @private
 	 */
 	state
+
+	/**
+	 * @type {OO.ui.PopupWidget | undefined}
+	 * @private
+	 */
+	newCommentJumpPopup
 
 	/**
 	 * @type {number | undefined}
@@ -65,33 +80,39 @@ class NavPanel {
 				this.mount()
 				controller.on('viewportMove', this.updateNewCommentButtons)
 				controller.on('viewportMove', this.updateCommentFormButton).on('keyDown', (event) => {
-					if (isInputFocused()) return
+					const { state } = this
+					if (!state || isInputFocused()) return
 
 					// R
 					if (keyCombination(event, 82)) {
+						state.refreshButton.flashKeyboardPress()
 						this.refreshClick()
 					}
 
 					/** @type {'shift'[]} */
 					const navigationModifiers = event.shiftKey ? ['shift'] : []
 					// W or Shift+W
-					if (keyCombination(event, 87, navigationModifiers)) {
-						commentManager.goToPreviousNewComment(event.shiftKey)
+					if (keyCombination(event, newCommentNavigationKeyCodes.previous, navigationModifiers)) {
+						state.previousButton.flashKeyboardPress(event.shiftKey)
+						this.goToNewComment('previous', event.shiftKey)
 					}
 
 					// S or Shift+S
-					if (keyCombination(event, 83, navigationModifiers)) {
-						commentManager.goToNextNewComment(event.shiftKey)
+					if (keyCombination(event, newCommentNavigationKeyCodes.next, navigationModifiers)) {
+						state.nextButton.flashKeyboardPress(event.shiftKey)
+						this.goToNewComment('next', event.shiftKey)
 					}
 
 					// F
 					if (keyCombination(event, 70)) {
+						state.firstUnreadButton.flashKeyboardPress()
 						commentManager.goToFirstUnreadComment()
 					}
 
 					// C
 					if (keyCombination(event, 67)) {
 						event.preventDefault()
+						state.commentFormButton.flashKeyboardPress()
 						commentFormManager.goToNextCommentForm(true)
 					}
 				})
@@ -128,9 +149,8 @@ class NavPanel {
 
 		this.state = /** @type {State} */ ({ hasNewComments: false })
 
-		this.state.refreshButton = new Button({
-			tagName: 'div',
-			classes: ['cd-navPanel-button'],
+		this.state.refreshButton = new NavPanelButton({
+			classes: ['cd-icon'],
 			id: 'cd-navPanel-refreshButton',
 			action: (event) => {
 				this.refreshClick(isCmdModifierPressed(event))
@@ -139,18 +159,16 @@ class NavPanel {
 		this.updateRefreshButton(0)
 
 		this.state.previousButton = new NewCommentNavButton('previous', (extreme) => {
-			commentManager.goToPreviousNewComment(extreme)
+			this.goToNewComment('previous', extreme)
 		}).hide()
 		this.state.nextButton = new NewCommentNavButton('next', (extreme) => {
-			commentManager.goToNextNewComment(extreme)
+			this.goToNewComment('next', extreme)
 		}).hide()
-		controller.on('shiftChange', this.updateNewCommentButtonShiftState)
-		this.updateNewCommentButtonShiftState(controller.getIsShiftPressed())
+		controller.on('modifierChange', this.updateModifierState)
+		this.updateModifierState(controller.getModifierState())
 		window.addEventListener('blur', this.cancelNewCommentButtonPresses)
 
-		this.state.firstUnreadButton = new Button({
-			tagName: 'div',
-			classes: ['cd-navPanel-button'],
+		this.state.firstUnreadButton = new NavPanelButton({
 			id: 'cd-navPanel-firstUnseenButton',
 			tooltip: cd.s('navpanel-firstunseen') + cd.mws('word-separator') + cd.mws('parentheses', 'F'),
 			action: () => {
@@ -158,9 +176,8 @@ class NavPanel {
 			},
 		}).hide()
 
-		this.state.commentFormButton = new Button({
-			tagName: 'div',
-			classes: ['cd-navPanel-button', 'cd-icon'],
+		this.state.commentFormButton = new NavPanelButton({
+			classes: ['cd-icon'],
 			id: 'cd-navPanel-commentFormButton',
 			tooltip: cd.s('navpanel-commentform') + cd.mws('word-separator') + cd.mws('parentheses', 'C'),
 			action: () => {
@@ -188,20 +205,21 @@ class NavPanel {
 
 		controller
 			.off('viewportMove', this.updateNewCommentButtons)
-			.off('shiftChange', this.updateNewCommentButtonShiftState)
+			.off('modifierChange', this.updateModifierState)
 		window.removeEventListener('blur', this.cancelNewCommentButtonPresses)
 		this.cancelNewCommentButtonPresses()
+		this.hideNewCommentJumpPopup()
 		this.$element.remove()
 		const thisTyped = /** @type {{ $element: undefined }} */ (this)
 		thisTyped.$element = undefined
 	}
 
 	/**
-	 * @param {boolean} pressed Whether a Shift key is pressed.
+	 * @param {import('./controller').ModifierState} modifiers
 	 * @private
 	 */
-	updateNewCommentButtonShiftState = (pressed) => {
-		this.$element?.toggleClass('cd-navPanel-shift', pressed)
+	updateModifierState = ({ shift, cmd }) => {
+		this.$element?.toggleClass('cd-navPanel-shift', shift).toggleClass('cd-navPanel-cmd', cmd)
 	}
 
 	/**
@@ -243,6 +261,7 @@ class NavPanel {
 
 		this.updateRefreshButton(0)
 		this.cancelNewCommentButtonPresses()
+		this.hideNewCommentJumpPopup()
 		this.state.hasNewComments = false
 		this.state.previousButton.hide()
 		this.state.nextButton.hide()
@@ -272,7 +291,7 @@ class NavPanel {
 	 * @private
 	 */
 	updateNew = () => {
-		if (!this.state) return
+		if (!this.isMounted() || !this.state) return
 
 		const hasNewComments = commentManager.getAll().some((comment) => comment.hasFlag('new'))
 		this.state.hasNewComments = hasNewComments
@@ -280,9 +299,89 @@ class NavPanel {
 			this.updateNewCommentButtons()
 		} else {
 			this.cancelNewCommentButtonPresses()
+			this.hideNewCommentJumpPopup()
 		}
 		this.state.previousButton.toggle(hasNewComments)
 		this.state.nextButton.toggle(hasNewComments)
+		if (hasNewComments) this.maybeOnboardToNewCommentJump()
+	}
+
+	/**
+	 * @param {'previous' | 'next'} direction
+	 * @param {boolean} extreme Whether to jump to the first or last new comment.
+	 * @private
+	 */
+	goToNewComment(direction, extreme) {
+		const scrolled = commentManager.goToNewCommentInDirection(direction, extreme)
+		if (extreme && scrolled) this.finishNewCommentJumpOnboarding()
+	}
+
+	/** @private */
+	maybeOnboardToNewCommentJump() {
+		if (!this.state || this.newCommentJumpPopup || cd.settings.get('newCommentJump-onboarded')) return
+		const dismiss = new OO.ui.ButtonWidget({
+			label: cd.s('educationpopup-dismiss'),
+			flags: ['progressive', 'primary'],
+		})
+		dismiss.on('click', this.finishNewCommentJumpOnboarding)
+		this.newCommentJumpPopup = new OO.ui.PopupWidget({
+			icon: 'lightbulb',
+			label: cd.s('navpanel-jump-popup-title'),
+			$content: mergeJquery(
+				wrapHtml(
+					cd.sParse(
+						'navpanel-jump-popup-text',
+						String.fromCodePoint(newCommentNavigationKeyCodes.previous),
+						String.fromCodePoint(newCommentNavigationKeyCodes.next),
+					),
+				).children(),
+				$('<p>').append(dismiss.$element),
+			),
+			head: true,
+			hideCloseButton: true,
+			$floatableContainer: $(this.state.previousButton.element),
+			$container: $(document.body),
+			// The fixed panel can extend a border width outside the viewport.
+			hideWhenOutOfView: false,
+			autoFlip: false,
+			padded: true,
+			classes: ['cd-popup-onboarding', 'cd-navPanel-jumpOnboarding', 'noprint'],
+		})
+		$(document.body).append(this.newCommentJumpPopup.$element)
+		this.positionNewCommentJumpPopup()
+		this.newCommentJumpPopup.toggle(true)
+		controller
+			.on('resize', this.positionNewCommentJumpPopup)
+			.on('startReboot', this.hideNewCommentJumpPopup)
+	}
+
+	/** @private */
+	positionNewCommentJumpPopup = () => {
+		const panel = this.$element?.[0]
+		if (!this.newCommentJumpPopup || !panel) return
+		const { left, right } = panel.getBoundingClientRect()
+		const onRight = left + right > window.innerWidth
+		const rtl = getComputedStyle(document.body).direction === 'rtl'
+		this.newCommentJumpPopup.setPosition(onRight === rtl ? 'after' : 'before')
+	}
+
+	/** @private */
+	finishNewCommentJumpOnboarding = () => {
+		this.hideNewCommentJumpPopup()
+		if (!cd.settings.get('newCommentJump-onboarded')) {
+			cd.settings.saveSettingOnTheFly('newCommentJump-onboarded', true)
+		}
+	}
+
+	/** @private */
+	hideNewCommentJumpPopup = () => {
+		if (!this.newCommentJumpPopup) return
+		controller
+			.off('resize', this.positionNewCommentJumpPopup)
+			.off('startReboot', this.hideNewCommentJumpPopup)
+		this.newCommentJumpPopup.toggle(false)
+		this.newCommentJumpPopup.$element.remove()
+		this.newCommentJumpPopup = undefined
 	}
 
 	/**
@@ -335,9 +434,9 @@ class NavPanel {
 
 							.text(`+${commentCount}`)
 					: createIcon(cdxIconReload, 16),
+				createIcon(markAsReadIcon, 16).addClass('cd-navPanel-markAsReadIcon'),
 			)
 			.toggleClass('cd-navPanel-addedCommentCount', Boolean(commentCount))
-			.toggleClass('cd-icon', !commentCount)
 			.toggleClass('cd-navPanel-refreshButton-relevant', areThereRelevant)
 		this.updateRefreshButtonTooltip(commentCount, commentsBySection)
 	}

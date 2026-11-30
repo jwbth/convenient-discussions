@@ -2,7 +2,6 @@ import $ from 'jquery'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import NewCommentNavButton from '../src/NewCommentNavButton'
-import { createBaseGlobals } from '../src/loader/baseGlobals'
 import cd from '../src/loader/cd'
 
 vi.mock('../src/utils-window', () => ({
@@ -12,7 +11,6 @@ vi.mock('../src/utils-window', () => ({
 beforeEach(() => {
 	vi.useFakeTimers()
 	vi.stubGlobal('$', { client: { profile: () => ({ platform: 'win' }) } })
-	Object.assign(cd.g, createBaseGlobals())
 	cd.s = (name) => name
 	cd.mws = (name) => name
 })
@@ -34,7 +32,7 @@ test('a press released before the long-press threshold uses ordinary navigation'
 	const navigate = vi.fn()
 	const { element } = new NewCommentNavButton('previous', navigate)
 	element.dispatchEvent(pointer('pointerdown'))
-	vi.advanceTimersByTime(cd.g.longPressDuration - 1)
+	vi.advanceTimersByTime(999)
 	element.dispatchEvent(pointer('pointerup'))
 	element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
 	vi.advanceTimersByTime(1)
@@ -43,11 +41,11 @@ test('a press released before the long-press threshold uses ordinary navigation'
 	expect(element.classList.contains('cd-navPanel-longPress')).toBe(false)
 })
 
-test('a long press activates the alternate action once at the threshold', () => {
+test('a long press activates the alternate action once at 1000 ms', () => {
 	const navigate = vi.fn()
 	const { element } = new NewCommentNavButton('next', navigate)
 	element.dispatchEvent(pointer('pointerdown'))
-	vi.advanceTimersByTime(cd.g.longPressDuration)
+	vi.advanceTimersByTime(1000)
 
 	expect(element.classList.contains('cd-navPanel-longPress')).toBe(true)
 	expect(navigate.mock.calls).toEqual([[true]])
@@ -65,7 +63,7 @@ test.each(['pointercancel', 'pointerleave'])(
 		const navigate = vi.fn()
 		const { element } = new NewCommentNavButton('previous', navigate)
 		element.dispatchEvent(pointer('pointerdown'))
-		vi.advanceTimersByTime(cd.g.longPressDuration - 1)
+		vi.advanceTimersByTime(999)
 		element.dispatchEvent(pointer(type))
 		vi.advanceTimersByTime(1)
 		element.dispatchEvent(pointer('pointerup'))
@@ -82,4 +80,20 @@ test('Shift+click uses the alternate action', () => {
 	element.dispatchEvent(new MouseEvent('click', { shiftKey: true }))
 
 	expect(navigate.mock.calls).toEqual([[true]])
+})
+
+test('Shift+Enter uses the alternate action and briefly shows its icon', () => {
+	vi.stubGlobal('OO', { ui: { Keys: { ENTER: 13, SPACE: 32 } } })
+	const navigate = vi.fn()
+	const { element } = new NewCommentNavButton('next', navigate)
+	element.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 13, shiftKey: true }))
+
+	expect(navigate.mock.calls).toEqual([[true]])
+	expect(element.classList.contains('cd-navPanel-keyboardPressed')).toBe(true)
+	expect(element.classList.contains('cd-navPanel-keyboardShift')).toBe(true)
+
+	vi.runOnlyPendingTimers()
+
+	expect(element.classList.contains('cd-navPanel-keyboardPressed')).toBe(false)
+	expect(element.classList.contains('cd-navPanel-keyboardShift')).toBe(false)
 })

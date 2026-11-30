@@ -1346,15 +1346,18 @@ export class CommentManager extends EventEmitter {
 	}
 
 	/**
+	 * Scroll to the previous or next new comment, or to the first or last one on the page.
+	 *
 	 * @param {'previous' | 'next'} direction
 	 * @param {boolean} extreme
-	 * @private
+	 * @returns {boolean} Whether a scroll to the target was initiated.
 	 */
 	goToNewCommentInDirection(direction, extreme) {
-		if (controller.isAutoScrolling()) return
+		if (controller.isAutoScrolling()) return false
 
 		const comment = this.getNewCommentTarget(direction, { extreme })
-		comment?.scrollTo({
+		if (!comment) return false
+		comment.scrollTo({
 			expandThreads: extreme,
 			flash: false,
 			callback: () => {
@@ -1364,24 +1367,8 @@ export class CommentManager extends EventEmitter {
 				comment.registerRead(direction === 'previous' ? 'backward' : 'forward', true)
 			},
 		})
-	}
 
-	/**
-	 * Scroll to the previous new comment, or the first one on the page.
-	 *
-	 * @param {boolean} [extreme]
-	 */
-	goToPreviousNewComment(extreme = false) {
-		this.goToNewCommentInDirection('previous', extreme)
-	}
-
-	/**
-	 * Scroll to the next new comment, or the last one on the page.
-	 *
-	 * @param {boolean} [extreme]
-	 */
-	goToNextNewComment(extreme = false) {
-		this.goToNewCommentInDirection('next', extreme)
+		return true
 	}
 
 	/**
