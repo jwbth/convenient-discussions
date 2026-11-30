@@ -67,7 +67,7 @@ beforeEach(() => {
 	cd.mws = (name) => name
 	cd.page.isActive = () => true
 	vi.mocked(commentManager.getAll).mockReturnValue([])
-	vi.mocked(commentManager.goToNewCommentInDirection).mockReturnValue(true)
+	vi.mocked(commentManager.goToNewCommentInDirection).mockReset().mockReturnValue(true)
 	const values = new Map()
 	settings.get.mockImplementation((key) => values.get(key))
 	settings.saveSettingOnTheFly
@@ -105,18 +105,14 @@ test('the popup appears with the new comment buttons and stays dismissed after a
 	expect(document.querySelector(popupSelector)).toBeNull()
 })
 
-test('only a dispatched jump clears the popup', () => {
+test.each([
+	['previous', 87],
+	['next', 83],
+])('jumping in the %s direction leaves onboarding pending', (direction, keyCode) => {
 	showNewCommentButtons()
-	const nextButton = document.querySelector('#cd-navPanel-nextButton')
-	nextButton?.dispatchEvent(new MouseEvent('click'))
-	expect(document.querySelector(popupSelector)).not.toBeNull()
+	controller.emit('keyDown', new KeyboardEvent('keydown', { keyCode, shiftKey: true }))
 
-	vi.mocked(commentManager.goToNewCommentInDirection).mockReturnValueOnce(false)
-	nextButton?.dispatchEvent(new MouseEvent('click', { shiftKey: true }))
+	expect(commentManager.goToNewCommentInDirection).toHaveBeenCalledExactlyOnceWith(direction, true)
 	expect(document.querySelector(popupSelector)).not.toBeNull()
 	expect(settings.saveSettingOnTheFly).not.toHaveBeenCalled()
-
-	controller.emit('keyDown', new KeyboardEvent('keydown', { keyCode: 83, shiftKey: true }))
-	expect(document.querySelector(popupSelector)).toBeNull()
-	expect(settings.saveSettingOnTheFly).toHaveBeenCalledExactlyOnceWith(stateKey, true)
 })

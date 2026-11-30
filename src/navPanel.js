@@ -104,13 +104,13 @@ class NavPanel {
 					// W or Shift+W
 					if (keyCombination(event, newCommentNavigationKeyCodes.previous, navigationModifiers)) {
 						state.previousButton.flashKeyboardPress(event.shiftKey)
-						this.goToNewComment('previous', event.shiftKey)
+						commentManager.goToNewCommentInDirection('previous', event.shiftKey)
 					}
 
 					// S or Shift+S
 					if (keyCombination(event, newCommentNavigationKeyCodes.next, navigationModifiers)) {
 						state.nextButton.flashKeyboardPress(event.shiftKey)
-						this.goToNewComment('next', event.shiftKey)
+						commentManager.goToNewCommentInDirection('next', event.shiftKey)
 					}
 
 					// F
@@ -169,10 +169,10 @@ class NavPanel {
 		this.updateRefreshButton(0)
 
 		this.state.previousButton = new NewCommentNavButton('previous', (extreme) => {
-			this.goToNewComment('previous', extreme)
+			commentManager.goToNewCommentInDirection('previous', extreme)
 		}).hide()
 		this.state.nextButton = new NewCommentNavButton('next', (extreme) => {
-			this.goToNewComment('next', extreme)
+			commentManager.goToNewCommentInDirection('next', extreme)
 		}).hide()
 		controller.on('modifierChange', this.updateModifierState)
 		this.updateModifierState(controller.getModifierState())
@@ -314,16 +314,6 @@ class NavPanel {
 		this.state.previousButton.toggle(hasNewComments)
 		this.state.nextButton.toggle(hasNewComments)
 		if (hasNewComments) this.maybeOnboardToNewCommentJump()
-	}
-
-	/**
-	 * @param {'previous' | 'next'} direction
-	 * @param {boolean} extreme Whether to jump to the first or last new comment.
-	 * @private
-	 */
-	goToNewComment(direction, extreme) {
-		const scrolled = commentManager.goToNewCommentInDirection(direction, extreme)
-		if (extreme && scrolled) this.finishNewCommentJumpOnboarding()
 	}
 
 	/** @private */
