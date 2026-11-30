@@ -15,12 +15,11 @@ import { isCmdModifierPressed, keyCombination } from './utils-keyboard'
 import { createIcon, isInputFocused, mergeJquery, wrapHtml } from './utils-window'
 
 const markAsReadIcon = `
-	<mask id="cd-navPanel-markAsReadKnockout">
-		<rect width="20" height="20" fill="white" />
-		<circle cx="15.5" cy="15.5" r="5.5" fill="black" />
-	</mask>
-	<g mask="url(#cd-navPanel-markAsReadKnockout)">${cdxIconReload}</g>
-	<g transform="translate(9.5 10) scale(.56)">${cdxIconCheck}</g>
+	${cdxIconReload}
+	<g transform="translate(7.35 5.85) rotate(26) scale(.42)"
+		stroke="currentColor" stroke-width="2.75" stroke-linejoin="round">
+		${cdxIconCheck}
+	</g>
 `
 
 /**
