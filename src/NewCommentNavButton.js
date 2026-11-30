@@ -1,8 +1,10 @@
-import { cdxIconCollapse, cdxIconDoubleChevronEnd, cdxIconExpand } from '@wikimedia/codex-icons'
+import { cdxIconCollapse, cdxIconExpand, cdxIconMoveFirst, cdxIconMoveLast } from '@wikimedia/codex-icons'
 
 import Button from './Button'
 import cd from './loader/cd'
 import { createIcon } from './utils-window'
+
+const iconSize = 20
 
 /**
  * A navigation button whose secondary action jumps to the first or last new comment.
@@ -44,10 +46,10 @@ export default class NewCommentNavButton extends Button {
 		const { element } = this
 		element.setAttribute('aria-keyshortcuts', `${shortcut} Shift+Enter Shift+Space`)
 		element.append(
-			createIcon(previous ? cdxIconCollapse : cdxIconExpand, 16).addClass('cd-navPanel-chevron')[0],
-			createIcon(cdxIconDoubleChevronEnd.ltr, 16)
-				.addClass('cd-navPanel-doubleChevron')
-				.css('transform', `rotate(${previous ? -90 : 90}deg)`)[0],
+			createIcon(previous ? cdxIconCollapse : cdxIconExpand, iconSize)
+				.addClass('cd-navPanel-chevron')[0],
+			createIcon((previous ? cdxIconMoveFirst : cdxIconMoveLast).ltr, iconSize)
+				.addClass('cd-navPanel-jumpIcon')[0],
 		)
 
 		this.setAction((event) => {

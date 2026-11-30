@@ -87,23 +87,31 @@
 		pointer-events: none;
 	}
 
-	.cd-navPanel-doubleChevron {
-		display: none;
+	&#cd-navPanel-nextButton {
+		--cd-navPanel-jumpIconDirection: 1;
 	}
 
-	.cd-navPanel-shift:hover &,
+	.cd-navPanel-jumpIcon {
+		display: none;
+		// The Codex line extends beyond the chevron's bounds (3.293–16.707 in the 20 px icon).
+		clip-path: inset(3.293px 0);
+		// Center the Codex chevron over the ordinary icon so it stays in place during the preview.
+		transform: translateY(calc(3px * var(--cd-navPanel-jumpIconDirection, -1))) rotate(90deg);
+	}
+
+	.cd-navPanel-shift &:hover,
 	&.cd-navPanel-longPress {
 		.cd-navPanel-chevron {
 			display: none;
 		}
 
-		.cd-navPanel-doubleChevron {
+		.cd-navPanel-jumpIcon {
 			display: block;
 		}
 	}
 
 	&.cd-navPanel-directionUnavailable:not(
-			.cd-navPanel-shift:hover *,
+			.cd-navPanel-shift :hover,
 			.cd-navPanel-longPress
 		) {
 		color: var(--color-disabled, #72777d);
