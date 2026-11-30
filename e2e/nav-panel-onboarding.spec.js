@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 
 import { setupConvenientDiscussions } from './helpers/test-utils.js'
 
-test('new comment onboarding stays beside its button while scrolling', async ({ page }) => {
+test('new comment onboarding stays beside the next button while scrolling', async ({ page }) => {
 	await setupConvenientDiscussions(page, { settings: { 'newCommentJump-onboarded': false } })
 	await page.evaluate(async () => {
 		const moduleUrl = performance
@@ -33,4 +33,15 @@ test('new comment onboarding stays beside its button while scrolling', async ({ 
 	await expect(popup).toBeInViewport()
 	const after = await popup.evaluate((element) => element.getBoundingClientRect().top)
 	expect(after).toBeCloseTo(before, 0)
+
+	const anchor = page.locator('.cd-navPanel-jumpOnboarding .oo-ui-popupWidget-anchor')
+	const nextButton = page.locator('#cd-navPanel-nextButton')
+	const [anchorY, nextButtonCenterY] = await Promise.all([
+		anchor.evaluate((element) => element.getBoundingClientRect().top),
+		nextButton.evaluate((element) => {
+			const { top, height } = element.getBoundingClientRect()
+			return top + height / 2
+		}),
+	])
+	expect(anchorY).toBeCloseTo(nextButtonCenterY, 0)
 })

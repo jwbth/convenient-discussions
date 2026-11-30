@@ -342,7 +342,7 @@ class NavPanel {
 			),
 			head: true,
 			hideCloseButton: true,
-			$floatableContainer: $(this.state.previousButton.element),
+			$floatableContainer: $(this.state.nextButton.element),
 			$container: $overlay,
 			// The fixed panel can extend a border width outside the viewport.
 			hideWhenOutOfView: false,
