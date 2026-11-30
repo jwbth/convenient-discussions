@@ -72,14 +72,16 @@ class NavPanel {
 						this.refreshClick()
 					}
 
-					// W
-					if (keyCombination(event, 87)) {
-						commentManager.goToPreviousNewComment()
+					/** @type {'shift'[]} */
+					const navigationModifiers = event.shiftKey ? ['shift'] : []
+					// W or Shift+W
+					if (keyCombination(event, 87, navigationModifiers)) {
+						commentManager.goToPreviousNewComment(event.shiftKey)
 					}
 
-					// S
-					if (keyCombination(event, 83)) {
-						commentManager.goToNextNewComment()
+					// S or Shift+S
+					if (keyCombination(event, 83, navigationModifiers)) {
+						commentManager.goToNextNewComment(event.shiftKey)
 					}
 
 					// F

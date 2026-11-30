@@ -30,6 +30,7 @@ export default class NewCommentNavButton extends Button {
 	constructor(direction, navigate) {
 		const previous = direction === 'previous'
 		const shortcut = previous ? 'W' : 'S'
+		const jumpShortcut = `Shift+${shortcut}`
 		super({
 			tagName: 'div',
 			classes: ['cd-navPanel-button', 'cd-navPanel-newCommentButton', 'cd-icon'],
@@ -39,10 +40,10 @@ export default class NewCommentNavButton extends Button {
 				cd.mws('word-separator') +
 				cd.mws('parentheses', shortcut) +
 				'\n' +
-				cd.s(previous ? 'navpanel-jumptofirst' : 'navpanel-jumptolast'),
+				cd.s(previous ? 'navpanel-jumptofirst' : 'navpanel-jumptolast', jumpShortcut),
 		})
 		const { element } = this
-		element.setAttribute('aria-keyshortcuts', `${shortcut} Shift+Enter Shift+Space`)
+		element.setAttribute('aria-keyshortcuts', `${shortcut} ${jumpShortcut} Shift+Enter Shift+Space`)
 		const $icon = createIcon(`
 			<path d="${chevronPath}" />
 			<rect class="cd-navPanel-chevronLine" x="1.5" y="0" width="17" height="2" />
