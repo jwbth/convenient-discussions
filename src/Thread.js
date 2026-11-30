@@ -5,6 +5,7 @@ import PrototypeRegistry from './PrototypeRegistry'
 import commentManager from './commentManager'
 import controller from './controller'
 import cd from './loader/cd'
+import readStatus from './readStatus'
 import CdError from './shared/CdError'
 import ElementsTreeWalker from './shared/ElementsTreeWalker'
 import {
@@ -942,6 +943,19 @@ class Thread extends mixIntoObject(
 
 		this.expandNote = expandNote
 		this.$expandNote = $(expandNote)
+		this.updateExpandNoteHighlight()
+	}
+
+	/**
+	 * Highlight the expand note while the thread contains unread comments.
+	 *
+	 * @private
+	 */
+	updateExpandNoteHighlight() {
+		this.expandNote?.classList.toggle(
+			'cd-thread-expandNote-unread',
+			this.comments.some((comment) => comment.isRead() === false),
+		)
 	}
 
 	/**
@@ -1616,6 +1630,14 @@ class Thread extends mixIntoObject(
 				$(document).off('mousemove.cd', this.updateLines).one('mousemove.cd', this.updateLines)
 			})
 			$(document).on('visibilitychange', this.updateLines)
+			const updateExpandNoteHighlights = () => {
+				commentManager.getAll().forEach((comment) => comment.thread?.updateExpandNoteHighlight())
+			}
+			readStatus.on('readUnread', updateExpandNoteHighlights).on('newOld', (change) => {
+				if (change.type === 'visitStart') {
+					updateExpandNoteHighlights()
+				}
+			})
 			updateChecker
 				// Start and end elements of threads may be replaced, so we need to restart threads.
 				.on('newChanges', () => {

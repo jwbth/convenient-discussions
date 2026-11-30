@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test'
 
+import { devPort } from '../dev-port.js'
 import {
 	setupConvenientDiscussions,
 	TEST_PAGES,
@@ -67,6 +68,52 @@ test.describe('Thread Collapsing', () => {
 		// The expand note should be gone.
 		await expect(expandNote).toBeHidden()
 	})
+})
+
+test('highlights a collapsed thread while it contains unread comments', async ({ page }) => {
+	test.setTimeout(60_000)
+	await setupConvenientDiscussions(page, {
+		url: TEST_PAGES.JWBTH_TEST,
+		settings: { collapseThreads: false, countEditsAsNewComments: true },
+	})
+
+	const threadState = await page.evaluateHandle(async (readStatusUrl) => {
+		const { default: readStatus } = await import(readStatusUrl)
+		const root = window.convenientDiscussions.comments.find(
+			({ id }) => id === '202509141456_Test_account_8',
+		)
+		const thread = /** @type {{
+			comments: {addFlag: (flag: string) => void}[],
+			expandNote?: HTMLElement,
+			collapse: (auto: boolean) => void,
+			expand: (auto: boolean) => void,
+		}} */ (root?.thread)
+		if (!thread?.comments[1]) throw new Error('Test thread with a reply is missing')
+
+		return { reply: thread.comments[1], thread, readStatus }
+	}, `http://localhost:${devPort}/src/readStatus.js`)
+
+	const unreadClass = 'cd-thread-expandNote-unread'
+	const isHighlighted = () =>
+		threadState.evaluate(
+			({ thread }, className) => thread.expandNote?.classList.contains(className),
+			unreadClass,
+		)
+
+	await threadState.evaluate(({ reply, thread, readStatus }) => {
+		readStatus.markAsRead(thread.comments)
+		thread.collapse(true)
+		readStatus.markAsChanged(reply)
+	})
+	expect(await isHighlighted()).toBe(true)
+
+	await threadState.evaluate(({ reply, thread, readStatus }) => {
+		thread.expand(true)
+		reply.addFlag('new')
+		readStatus.registerInView(reply)
+		thread.collapse(true)
+	})
+	expect(await isHighlighted()).toBe(false)
 })
 
 test('should scroll to the clicked thread after collapsing all threads at its level', async ({
