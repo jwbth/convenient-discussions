@@ -391,7 +391,7 @@
 	"sd-notifycollapsedthreads": "通知在折疊討論串裡的意見",
 	"sd-commentdisplay": "評論顯示",
 	"sd-commentdisplay-radio-spacious": "寬鬆",
-	"sd-commentdisplay-radio-spacious-help": "頂部顯示作者和時間戳、底部顯示操作按鈕",
+	"sd-commentdisplay-radio-spacious-help": "頂部顯示作者和時間戳記，不採用自訂的簽名格式；底部顯示操作按鈕",
 	"sd-commentdisplay-radio-compact": "緊湊",
 	"sd-commentdisplay-radio-compact-help": "傳統佈局，帶有針對操作的疊加選單",
 	"sd-showcontribslink": "在意見裡的使用者名稱後方顯示貢獻連結",
