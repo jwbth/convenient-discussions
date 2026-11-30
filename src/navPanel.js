@@ -318,7 +318,8 @@ class NavPanel {
 
 	/** @private */
 	maybeOnboardToNewCommentJump() {
-		if (!this.state || this.newCommentJumpPopup || cd.settings.get('newCommentJump-onboarded')) return
+		if (!this.state || this.newCommentJumpPopup || cd.settings.get('newCommentJump-onboarded'))
+			return
 		// Keep OOUI's positioning container in the same viewport coordinates as the button.
 		const $overlay = $('<div>')
 			.addClass('cd-navPanel-jumpOnboardingOverlay noprint')
@@ -329,7 +330,7 @@ class NavPanel {
 		})
 		dismiss.on('click', this.finishNewCommentJumpOnboarding)
 		this.newCommentJumpPopup = new OO.ui.PopupWidget({
-			icon: 'lightbulb',
+			icon: 'newspaper',
 			label: cd.s('navpanel-jump-popup-title'),
 			$content: mergeJquery(
 				wrapHtml(
