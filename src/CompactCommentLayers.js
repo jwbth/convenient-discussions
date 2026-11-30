@@ -1,4 +1,5 @@
 import CommentLayers from './CommentLayers.js'
+import cd from './loader/cd'
 
 /**
  * Specialized layer management for compact comments. Handles compact-specific layer positioning and
@@ -133,7 +134,7 @@ class CompactCommentLayers extends CommentLayers {
 		// Ignore everything other than left button clicks.
 		if (event.button !== 0) return
 
-		this.hideMenuTimeout = setTimeout(this.hideMenu, 1200)
+		this.hideMenuTimeout = setTimeout(this.hideMenu, cd.g.longPressDuration)
 	}
 
 	/**

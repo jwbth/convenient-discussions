@@ -429,12 +429,10 @@ export class CommentManager extends EventEmitter {
 	/**
 	 * Find any one comment inside the viewport.
 	 *
-	 * @param {'forward' | 'backward'} [findClosestDirection] If there is no comment in the viewport,
-	 *   find the closest comment in the specified direction.
 	 * @returns {C | undefined}
 	 * @private
 	 */
-	findOneInViewport(findClosestDirection) {
+	findOneInViewport() {
 		// Reset the roughOffset property. It is used only within this method.
 		this.items.forEach((comment) => {
 			comment.roughOffset = undefined
@@ -484,19 +482,6 @@ export class CommentManager extends EventEmitter {
 		let comment = searchArea.top
 		let foundComment
 
-		const findClosest = (
-			/** @type {'forward' | 'backward' | undefined} */ direction,
-			/** @type {typeof searchArea} */ currentSearchArea,
-			reverse = false,
-		) =>
-			direction
-				? findVisible(
-						direction,
-						currentSearchArea[(direction === 'forward' ? reverse : !reverse) ? 'top' : 'bottom']
-							.index,
-					)
-				: undefined
-
 		// Here, we don't iterate over this.items as it may look like. We perform a so-called
 		// interpolation search: narrow the search region by getting a proportion of the distance
 		// between far away comments and the viewport and calculating the ID of the next comment based
@@ -515,7 +500,6 @@ export class CommentManager extends EventEmitter {
 					if (commentCandidate) {
 						comment = commentCandidate
 					} else {
-						foundComment = findClosest(findClosestDirection, searchArea)
 						break
 					}
 				}
@@ -534,14 +518,12 @@ export class CommentManager extends EventEmitter {
 					// The top edge of the viewport is below the last comment.
 					(comment === lastVisibleComment && viewportTop > comment.roughOffset.top))
 			) {
-				foundComment = findClosest(findClosestDirection, searchArea, true)
 				break
 			}
 
 			// Should usually be the case only if there is one comment on the page. But the proportion
 			// below fails in rare cases too (see the console.warn call).
 			if (searchArea.top === searchArea.bottom) {
-				foundComment = findClosest(findClosestDirection, searchArea)
 				break
 			}
 
@@ -556,7 +538,6 @@ export class CommentManager extends EventEmitter {
 
 				// There's not a single comment in the viewport.
 				if (searchArea.bottom.index - searchArea.top.index <= 1) {
-					foundComment = findClosest(findClosestDirection, searchArea)
 					break
 				}
 
@@ -1297,47 +1278,110 @@ export class CommentManager extends EventEmitter {
 	}
 
 	/**
-	 * Generic function for {@link module:navPanel.goToPreviousNewComment} and
-	 * {@link module:navPanel.goToNextNewComment}.
+	 * Find the previous and next new comment relative to the viewport.
 	 *
-	 * @param {'forward' | 'backward' | undefined} direction
+	 * @returns {{ previous: C | undefined, next: C | undefined }}
+	 */
+	getNewCommentTargets() {
+		const anchor = this.findOneInViewport()
+
+		return {
+			previous: this.findNewCommentOutsideViewport('previous', anchor),
+			next: this.findNewCommentOutsideViewport('next', anchor),
+		}
+	}
+
+	/**
+	 * Find the new comment to scroll to in the given direction.
+	 *
+	 * @param {'previous' | 'next'} direction
+	 * @param {object} [options]
+	 * @param {boolean} [options.extreme] Search from the beginning or end of the page.
+	 * @returns {C | undefined}
+	 */
+	getNewCommentTarget(direction, { extreme = false } = {}) {
+		if (extreme) {
+			const isNew = (/** @type {C} */ comment) => comment.hasFlag('new')
+
+			return direction === 'previous'
+				? this.items.find(isNew)
+				: this.items[this.items.findLastIndex(isNew)]
+		}
+
+		return this.findNewCommentOutsideViewport(direction, this.findOneInViewport())
+	}
+
+	/**
+	 * @param {'previous' | 'next'} direction
+	 * @param {C | undefined} anchor
+	 * @returns {C | undefined}
 	 * @private
 	 */
-	goToNewCommentInDirection(direction) {
+	findNewCommentOutsideViewport(direction, anchor) {
+		const previous = direction === 'previous'
+		const step = previous ? -1 : 1
+		const { top: viewportTop, bottom: viewportBottom } = controller.getViewportBounds()
+		let collapsedTarget
+		for (
+			let i = anchor?.index ?? (previous ? this.items.length - 1 : 0);
+			i >= 0 && i < this.items.length;
+			i += step
+		) {
+			const comment = this.items[i]
+			if (!comment.hasFlag('new')) continue
+
+			const collapsed = comment.isCollapsed()
+			if (collapsed && collapsedTarget) continue
+
+			const bounds = comment.getNavigationBounds()
+			if (!bounds || !(previous ? bounds.bottom <= viewportTop : bounds.top >= viewportBottom)) {
+				continue
+			}
+
+			if (!collapsed) return comment
+			collapsedTarget = comment
+		}
+
+		return collapsedTarget
+	}
+
+	/**
+	 * @param {'previous' | 'next'} direction
+	 * @param {boolean} extreme
+	 * @private
+	 */
+	goToNewCommentInDirection(direction, extreme) {
 		if (controller.isAutoScrolling()) return
 
-		const commentInViewport = this.findOneInViewport(direction)
-		if (!commentInViewport) return
-
-		const candidates = reorderArray(
-			this.getAll(),
-			commentInViewport.index,
-			direction === 'backward',
-		).filter((comment) => comment.hasFlag('new') && !comment.isInViewport())
-		const comment = candidates.find((c) => c.isInViewport() === false) || candidates.at(0)
+		const comment = this.getNewCommentTarget(direction, { extreme })
 		comment?.scrollTo({
+			expandThreads: extreme,
 			flash: false,
 			callback: () => {
 				// The default controller.handleViewportMove() callback is executed in $#cdScrollTo, but
 				// that happens after a 300ms timeout, so we have a chance to have our callback executed
 				// first.
-				comment.registerRead(direction, true)
+				comment.registerRead(direction === 'previous' ? 'backward' : 'forward', true)
 			},
 		})
 	}
 
 	/**
-	 * Scroll to the previous new comment.
+	 * Scroll to the previous new comment, or the first one on the page.
+	 *
+	 * @param {boolean} [extreme]
 	 */
-	goToPreviousNewComment() {
-		this.goToNewCommentInDirection('backward')
+	goToPreviousNewComment(extreme = false) {
+		this.goToNewCommentInDirection('previous', extreme)
 	}
 
 	/**
-	 * Scroll to the next new comment.
+	 * Scroll to the next new comment, or the last one on the page.
+	 *
+	 * @param {boolean} [extreme]
 	 */
-	goToNextNewComment() {
-		this.goToNewCommentInDirection('forward')
+	goToNextNewComment(extreme = false) {
+		this.goToNewCommentInDirection('next', extreme)
 	}
 
 	/**

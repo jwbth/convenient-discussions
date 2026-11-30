@@ -39,6 +39,7 @@ import workerCode from './worker/worker?worker&inline-string'
  * @property {[event: MouseEvent | JQuery.MouseMoveEvent | JQuery.MouseOverEvent]} mouseMove
  * @property {[]} resize
  * @property {[event: KeyboardEvent | JQuery.KeyDownEvent]} keyDown
+ * @property {[pressed: boolean]} shiftChange
  * @property {[]} viewportMove
  * @property {[]} horizontalScroll
  * @property {[fragment: string]} popState
@@ -834,12 +835,12 @@ class Controller extends EventEmitter {
 	 * @private
 	 */
 	handleGlobalKeyDown = (event) => {
+		if (event.key === 'Shift') {
+			this.setShiftPressed(true)
+		}
+
 		// CodeMirror events duplicate textarea events, so ignore them
 		if (cd.loader.isPageOverlayOn() || event.target.classList?.contains('cm-content')) return
-
-		if (event.key === 'Shift') {
-			this.isShiftPressed = true
-		}
 
 		this.emit('keyDown', event)
 	}
@@ -852,7 +853,7 @@ class Controller extends EventEmitter {
 	 */
 	handleGlobalKeyUp = (event) => {
 		if (event.key === 'Shift') {
-			this.isShiftPressed = false
+			this.setShiftPressed(event.shiftKey)
 		}
 	}
 
@@ -862,7 +863,18 @@ class Controller extends EventEmitter {
 	 * @private
 	 */
 	handleWindowBlur = () => {
-		this.isShiftPressed = false
+		this.setShiftPressed(false)
+	}
+
+	/**
+	 * @param {boolean} pressed Whether a Shift key is pressed.
+	 * @private
+	 */
+	setShiftPressed(pressed) {
+		if (pressed === this.isShiftPressed) return
+
+		this.isShiftPressed = pressed
+		this.emit('shiftChange', pressed)
 	}
 
 	/**
@@ -1870,6 +1882,21 @@ class Controller extends EventEmitter {
 		}
 
 		return this.bodyScrollPaddingTop || 0
+	}
+
+	/**
+	 * Get the vertical viewport edges in document coordinates, leaving out the sticky header.
+	 *
+	 * @returns {{ top: number, bottom: number }}
+	 */
+	getViewportBounds() {
+		const scrollY = window.scrollY
+
+		// Round to account for subpixel differences between scrolling and element positioning.
+		return {
+			top: Math.floor(scrollY + this.getBodyScrollPaddingTop()),
+			bottom: Math.ceil(scrollY + window.innerHeight),
+		}
 	}
 
 	/**

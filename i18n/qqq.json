@@ -300,6 +300,8 @@
 	"navpanel-refresh": "Text of the tooltip for the \"Refresh\" button in the navigation panel.",
 	"navpanel-previous": "Text of the tooltip for the button in the navigation panel that scrolls the page to the previous new comment.",
 	"navpanel-next": "Text of the tooltip for the button in the navigation panel that scrolls the page to the next new comment.",
+	"navpanel-jumptofirst": "Tooltip line explaining the shortcut for jumping to the first new comment with the previous-comment button.",
+	"navpanel-jumptolast": "Tooltip line explaining the shortcut for jumping to the last new comment with the next-comment button.",
 	"navpanel-firstunseen": "Text of the tooltip for the button in the navigation panel that scrolls the page to the first unseen comment.",
 	"navpanel-firstunseen-hidden-title": "Title of the notification that appears when the user tries to scroll to a comment, but it is hidden inside a collapsed thread.\n\nSee also the text: {{msg-wm|Convenient-discussions-navpanel-firstunseen-hidden}}",
 	"navpanel-firstunseen-hidden": "Text of the notification that appears when the user tries to scroll to a comment, but it is hidden inside a collapsed thread.\n\n$1: ignore this.\n$2: ignore this.\n\nSee also the title: {{msg-wm|Convenient-discussions-navpanel-firstunseen-hidden-title}}",

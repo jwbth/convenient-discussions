@@ -50,6 +50,13 @@ export function createBaseGlobals() {
 		msInDay: /** @type {const} */ (86_400_000),
 
 		/**
+		 * Time in milliseconds before a press triggers a secondary button action.
+		 *
+		 * @memberof convenientDiscussions.g
+		 */
+		longPressDuration: 1200,
+
+		/**
 		 * Popular elements that can be met in page content and don't have the `display: inline` property
 		 * in the default browser styles.
 		 *

@@ -3119,15 +3119,27 @@ class Comment extends mixIntoClass(
 			return
 		}
 
-		const scrollY = window.scrollY
-
-		// Round to fight subpixel differences, as in jqueryExtensions#cdIsInViewport()
-		const viewportTop = Math.floor(scrollY + controller.getBodyScrollPaddingTop())
-		const viewportBottom = Math.ceil(scrollY + window.innerHeight)
+		const { top: viewportTop, bottom: viewportBottom } = controller.getViewportBounds()
 
 		return partially
 			? offset.bottomForVisibility > viewportTop && offset.top < viewportBottom
 			: offset.top >= viewportTop && offset.bottomForVisibility <= viewportBottom
+	}
+
+	/**
+	 * Get the vertical bounds of the comment or the expand note that navigation scrolls to.
+	 *
+	 * @returns {{ top: number, bottom: number } | undefined}
+	 */
+	getNavigationBounds() {
+		if (!this.isCollapsed()) return this.getAndOrSaveOffset()
+
+		const rect = this.getVisibleExpandNote()?.[0]?.getBoundingClientRect()
+		const scrollY = window.scrollY
+
+		if (rect?.height) {
+			return { top: scrollY + rect.top, bottom: scrollY + rect.bottom }
+		}
 	}
 
 	/**

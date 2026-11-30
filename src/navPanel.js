@@ -2,6 +2,7 @@ import { cdxIconOngoingConversation, cdxIconReload } from '@wikimedia/codex-icon
 
 import Button from './Button'
 import LiveTimestamp from './LiveTimestamp'
+import NewCommentNavButton from './NewCommentNavButton'
 import commentFormManager from './commentFormManager'
 import commentManager from './commentManager'
 import controller from './controller'
@@ -29,8 +30,9 @@ class NavPanel {
 	 *
 	 * @typedef {object} State
 	 * @property {Button} refreshButton
-	 * @property {Button} previousButton
-	 * @property {Button} nextButton
+	 * @property {NewCommentNavButton} previousButton
+	 * @property {NewCommentNavButton} nextButton
+	 * @property {boolean} hasNewComments
 	 * @property {Button} firstUnreadButton
 	 * @property {Button} commentFormButton
 	 * @property {number} cachedCommentCount
@@ -61,6 +63,7 @@ class NavPanel {
 				this.reset()
 			} else {
 				this.mount()
+				controller.on('viewportMove', this.updateNewCommentButtons)
 				controller.on('viewportMove', this.updateCommentFormButton).on('keyDown', (event) => {
 					if (isInputFocused()) return
 
@@ -121,7 +124,7 @@ class NavPanel {
 	mount() {
 		this.$element = $('<div>').attr('id', 'cd-navPanel').addClass('noprint').appendTo(document.body)
 
-		this.state = /** @type {State} */ ({})
+		this.state = /** @type {State} */ ({ hasNewComments: false })
 
 		this.state.refreshButton = new Button({
 			tagName: 'div',
@@ -133,35 +136,15 @@ class NavPanel {
 		})
 		this.updateRefreshButton(0)
 
-		this.state.previousButton = new Button({
-			tagName: 'div',
-			classes: ['cd-navPanel-button', 'cd-icon'],
-			id: 'cd-navPanel-previousButton',
-			tooltip: cd.s('navpanel-previous') + cd.mws('word-separator') + cd.mws('parentheses', 'W'),
-			action: () => {
-				commentManager.goToPreviousNewComment()
-			},
+		this.state.previousButton = new NewCommentNavButton('previous', (extreme) => {
+			commentManager.goToPreviousNewComment(extreme)
 		}).hide()
-		$(this.state.previousButton.element).append(
-			cd.utils
-				.createSvg(16, 16, 20, 20)
-				.html(`<path d="M1.5 13.25l1.5 1.5 7-7 7 7 1.5-1.5-7.75-7.75h-1.5l-7.75 7.75z" />`),
-		)
-
-		this.state.nextButton = new Button({
-			tagName: 'div',
-			classes: ['cd-navPanel-button', 'cd-icon'],
-			id: 'cd-navPanel-nextButton',
-			tooltip: cd.s('navpanel-next') + cd.mws('word-separator') + cd.mws('parentheses', 'S'),
-			action: () => {
-				commentManager.goToNextNewComment()
-			},
+		this.state.nextButton = new NewCommentNavButton('next', (extreme) => {
+			commentManager.goToNextNewComment(extreme)
 		}).hide()
-		$(this.state.nextButton.element).append(
-			cd.utils
-				.createSvg(16, 16, 20, 20)
-				.html(`<path d="M18.5 6.75l-1.5-1.5-7 7-7-7-1.5 1.5 7.75 7.75h1.5l7.75-7.75z" />`),
-		)
+		controller.on('shiftChange', this.updateNewCommentButtonShiftState)
+		this.updateNewCommentButtonShiftState(controller.getIsShiftPressed())
+		window.addEventListener('blur', this.cancelNewCommentButtonPresses)
 
 		this.state.firstUnreadButton = new Button({
 			tagName: 'div',
@@ -201,9 +184,39 @@ class NavPanel {
 	unmount() {
 		if (!this.isMounted()) return
 
+		controller
+			.off('viewportMove', this.updateNewCommentButtons)
+			.off('shiftChange', this.updateNewCommentButtonShiftState)
+		window.removeEventListener('blur', this.cancelNewCommentButtonPresses)
+		this.cancelNewCommentButtonPresses()
 		this.$element.remove()
 		const thisTyped = /** @type {{ $element: undefined }} */ (this)
 		thisTyped.$element = undefined
+	}
+
+	/**
+	 * @param {boolean} pressed Whether a Shift key is pressed.
+	 * @private
+	 */
+	updateNewCommentButtonShiftState = (pressed) => {
+		this.$element?.toggleClass('cd-navPanel-shift', pressed)
+	}
+
+	/**
+	 * Keep the button interactive for the shortcut when ordinary navigation is unavailable.
+	 *
+	 * @param {NewCommentNavButton} button
+	 * @param {boolean} available
+	 * @private
+	 */
+	updateNewCommentButton(button, available) {
+		button.element.classList.toggle('cd-navPanel-directionUnavailable', !available)
+	}
+
+	/** @private */
+	cancelNewCommentButtonPresses = () => {
+		this.state?.previousButton.cancelPress()
+		this.state?.nextButton.cancelPress()
 	}
 
 	/**
@@ -227,6 +240,8 @@ class NavPanel {
 		if (!this.state) return
 
 		this.updateRefreshButton(0)
+		this.cancelNewCommentButtonPresses()
+		this.state.hasNewComments = false
 		this.state.previousButton.hide()
 		this.state.nextButton.hide()
 		this.state.firstUnreadButton.hide()
@@ -242,10 +257,9 @@ class NavPanel {
 	fill = () => {
 		if (!this.state) return
 
-		if (commentManager.getAll().some((comment) => comment.hasFlag('new'))) {
+		this.updateNew()
+		if (this.state.hasNewComments) {
 			this.updateRefreshButtonTooltip(0)
-			this.state.previousButton.show()
-			this.state.nextButton.show()
 		}
 		this.updateFirstUnreadButton()
 	}
@@ -258,10 +272,28 @@ class NavPanel {
 	updateNew = () => {
 		if (!this.state) return
 
-		if (!commentManager.getAll().some((comment) => comment.hasFlag('new'))) {
-			this.state.previousButton.hide()
-			this.state.nextButton.hide()
+		const hasNewComments = commentManager.getAll().some((comment) => comment.hasFlag('new'))
+		this.state.hasNewComments = hasNewComments
+		if (hasNewComments) {
+			this.updateNewCommentButtons()
+		} else {
+			this.cancelNewCommentButtonPresses()
 		}
+		this.state.previousButton.toggle(hasNewComments)
+		this.state.nextButton.toggle(hasNewComments)
+	}
+
+	/**
+	 * Update which directions have a new comment beyond the viewport.
+	 *
+	 * @private
+	 */
+	updateNewCommentButtons = () => {
+		if (!this.isMounted() || !this.state?.hasNewComments) return
+
+		const { previous, next } = commentManager.getNewCommentTargets()
+		this.updateNewCommentButton(this.state.previousButton, Boolean(previous))
+		this.updateNewCommentButton(this.state.nextButton, Boolean(next))
 	}
 
 	/**

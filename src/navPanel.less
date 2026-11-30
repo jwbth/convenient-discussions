@@ -80,6 +80,38 @@
 	}
 }
 
+.cd-navPanel-newCommentButton {
+	touch-action: manipulation;
+
+	svg {
+		pointer-events: none;
+	}
+
+	.cd-navPanel-doubleChevron {
+		display: none;
+	}
+
+	.cd-navPanel-shift:hover &,
+	&.cd-navPanel-longPress {
+		.cd-navPanel-chevron {
+			display: none;
+		}
+
+		.cd-navPanel-doubleChevron {
+			display: block;
+		}
+	}
+
+	&.cd-navPanel-directionUnavailable:not(
+			.cd-navPanel-shift:hover *,
+			.cd-navPanel-longPress
+		) {
+		color: var(--color-disabled, #72777d);
+		cursor: default;
+		background-color: transparent;
+	}
+}
+
 .cd-navPanel-refreshButton-relevant {
 	color: #7d00cc;
 }
