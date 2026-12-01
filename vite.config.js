@@ -15,6 +15,7 @@ import { treeShakeImportsPlugin } from './vite-plugin-tree-shake-imports.js'
 const cdConfig = nonNullableConfig
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const startupEntry = 'src/loader/startup.js'
 
 /**
  * Custom plugin to prepend opening nowiki tag to the bundle, updating the source map to keep it
@@ -308,7 +309,7 @@ function elementPickerPlugin() {
 	}
 	if (!fs.existsSync(`${sharedDir}/element-picker.ts`)) return []
 
-	const entry = normalizePath(path.resolve(__dirname, 'src/loader/startup.js'))
+	const entry = normalizePath(path.resolve(__dirname, startupEntry))
 
 	return [
 		{
@@ -589,6 +590,10 @@ export default defineConfig(({ mode, command }) => {
 		define: defines,
 		// Disable public directory to avoid conflicts with outDir
 		publicDir: false,
+		optimizeDeps: {
+			// The wiki loads the startup module directly, with no HTML entry for Vite to scan.
+			entries: [startupEntry],
+		},
 		build: {
 			// Output directory
 			outDir: 'dist',
@@ -614,11 +619,11 @@ export default defineConfig(({ mode, command }) => {
 			rollupOptions: {
 				input: buildMode.isSingle
 					? {
-							[bundleFilename]: path.resolve(__dirname, 'src/loader/startup.js'),
+							[bundleFilename]: path.resolve(__dirname, startupEntry),
 						}
 					: process.env.VITE_BUILD_PART === 'loader'
 						? {
-								[bundleFilename]: path.resolve(__dirname, 'src/loader/startup.js'),
+								[bundleFilename]: path.resolve(__dirname, startupEntry),
 							}
 						: process.env.VITE_BUILD_PART === 'styles'
 							? {
