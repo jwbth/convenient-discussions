@@ -38,8 +38,8 @@ a:not([href]) {
 .cd-setting-highlight {
 	@highlight-color: var(--background-color-progressive-subtle, #eaf3ff);
 	background-color: @highlight-color;
-	border-radius: 4px;
-	box-shadow: 0 0 0 4px @highlight-color;
+	border-radius: var(--border-radius-base, 2px);
+	box-shadow: 0 0 0 0.5em @highlight-color;
 }
 
 .oo-ui-windowManager-modal > .oo-ui-dialog {
@@ -100,6 +100,11 @@ a:not([href]) {
 	.oo-ui-fieldLayout-header
 	> .oo-ui-labelElement-label:first-child {
 	display: inline-block;
+
+	// Let the search arrow share the label's last line when it fits.
+	&:has(+ .cd-settings-search-jump) {
+		display: inline;
+	}
 }
 
 .cd-input-monospace {
