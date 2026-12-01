@@ -9,7 +9,10 @@ import readStatus from '../src/readStatus'
 
 const stateKey = 'newCommentJump-onboarded'
 const popupSelector = '.cd-navPanel-jumpOnboarding'
-const settings = { get: vi.fn(), saveSettingOnTheFly: vi.fn() }
+const settings = Object.assign(new OO.EventEmitter(), {
+	get: vi.fn(),
+	saveSettingOnTheFly: vi.fn(),
+})
 
 vi.mock('../src/LiveTimestamp', () => ({ default: new OO.EventEmitter() }))
 vi.mock('../src/commentFormManager', () => ({ default: new OO.EventEmitter() }))
@@ -151,23 +154,21 @@ test.each([false, true])(
 	},
 )
 
-test('the settings reboot adds dedicated jump buttons around the previous and next buttons', () => {
+test('changing the setting toggles dedicated jump buttons without a reboot', () => {
 	showNewCommentButtons()
 	const first = document.getElementById('cd-navPanel-jumpToFirstButton')
 	const last = document.getElementById('cd-navPanel-jumpToLastButton')
 	expect(first).toHaveProperty('style.display', 'none')
 	expect(last).toHaveProperty('style.display', 'none')
 
-	settings.get.mockImplementation((key) => key === 'firstLastNewCommentButtons')
-	navPanel.setup()
-	showNewCommentButtons()
-	expect(document.querySelector(popupSelector)).toBeNull()
-	expect(settings.saveSettingOnTheFly).not.toHaveBeenCalled()
 	const [newComment] = commentManager.getAll()
 	vi.mocked(commentManager.getNewCommentTarget).mockImplementation((direction) =>
 		direction === 'previous' ? newComment : undefined,
 	)
-	showNewCommentButtons()
+	settings.get.mockImplementation((key) => key === 'firstLastNewCommentButtons')
+	settings.emit('set', settings)
+	expect(document.querySelector(popupSelector)).toBeNull()
+	expect(settings.saveSettingOnTheFly).not.toHaveBeenCalled()
 
 	const visibleButtons = [
 		...document.querySelectorAll('.cd-navPanel-newCommentButton, .cd-navPanel-jumpButton'),
@@ -188,8 +189,7 @@ test('the settings reboot adds dedicated jump buttons around the previous and ne
 	expect(commentManager.goToNewCommentInDirection).toHaveBeenCalledExactlyOnceWith('previous', true)
 
 	settings.get.mockReturnValue(false)
-	navPanel.setup()
-	showNewCommentButtons()
+	settings.emit('set', settings)
 	expect(document.querySelector(popupSelector)).not.toBeNull()
 	expect(first).toHaveProperty('style.display', 'none')
 	expect(last).toHaveProperty('style.display', 'none')

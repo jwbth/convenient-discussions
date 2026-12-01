@@ -463,7 +463,6 @@ class Settings extends EventEmitter {
 						type: this.scheme.controlTypes.firstLastNewCommentButtons,
 						label: cd.s('sd-firstlastnewcommentbuttons'),
 						classes: ['cd-setting-firstLastNewCommentButtons'],
-						requiresReboot: true,
 					},
 					{
 						name: 'countEditsAsNewComments',

@@ -242,6 +242,7 @@ class NavPanel {
 			this.state.firstUnreadButton.element,
 			this.state.commentFormButton.element,
 		)
+		cd.settings.on('set', this.updateNew)
 	}
 
 	/**
@@ -252,6 +253,7 @@ class NavPanel {
 	unmount() {
 		if (!this.isMounted()) return
 
+		cd.settings.off('set', this.updateNew)
 		controller
 			.off('viewportMove', this.updateNewCommentButtons)
 			.off('modifierChange', this.updateModifierState)
@@ -326,7 +328,7 @@ class NavPanel {
 	}
 
 	/**
-	 * Update the navigation panel when the new flag is removed from comments.
+	 * Update the new-comment buttons for the current comments and settings.
 	 *
 	 * @private
 	 */
