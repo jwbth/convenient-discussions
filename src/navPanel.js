@@ -50,6 +50,10 @@ function createNewCommentJumpButton(direction) {
 			commentManager.goToNewCommentInDirection(direction, true)
 		},
 	}).hide()
+	button.element.setAttribute(
+		'aria-keyshortcuts',
+		`Shift+${String.fromCodePoint(newCommentNavigationKeyCodes[direction])}`,
+	)
 	$(button.element).append(createNewCommentNavigationIcon())
 
 	return button
@@ -125,15 +129,25 @@ class NavPanel {
 
 					/** @type {'shift'[]} */
 					const navigationModifiers = event.shiftKey ? ['shift'] : []
+					const useSeparateButton = event.shiftKey &&
+						cd.settings.get('separateNewCommentJumpButtons')
 					// W or Shift+W
 					if (keyCombination(event, newCommentNavigationKeyCodes.previous, navigationModifiers)) {
-						state.previousButton.flashKeyboardPress(event.shiftKey)
+						if (useSeparateButton) {
+							state.jumpToFirstButton.flashKeyboardPress()
+						} else {
+							state.previousButton.flashKeyboardPress(event.shiftKey)
+						}
 						commentManager.goToNewCommentInDirection('previous', event.shiftKey)
 					}
 
 					// S or Shift+S
 					if (keyCombination(event, newCommentNavigationKeyCodes.next, navigationModifiers)) {
-						state.nextButton.flashKeyboardPress(event.shiftKey)
+						if (useSeparateButton) {
+							state.jumpToLastButton.flashKeyboardPress()
+						} else {
+							state.nextButton.flashKeyboardPress(event.shiftKey)
+						}
 						commentManager.goToNewCommentInDirection('next', event.shiftKey)
 					}
 
@@ -324,14 +338,16 @@ class NavPanel {
 
 		const hasNewComments = commentManager.getAll().some((comment) => comment.hasFlag('new'))
 		this.state.hasNewComments = hasNewComments
+		const showJumpButtons = hasNewComments && cd.settings.get('separateNewCommentJumpButtons')
 		if (hasNewComments) {
+			this.state.previousButton.setCombinedJump(!showJumpButtons)
+			this.state.nextButton.setCombinedJump(!showJumpButtons)
 			this.updateNewCommentButtons()
 		} else {
 			this.cancelNewCommentButtonPresses()
 		}
 		this.state.previousButton.toggle(hasNewComments)
 		this.state.nextButton.toggle(hasNewComments)
-		const showJumpButtons = hasNewComments && cd.settings.get('separateNewCommentJumpButtons')
 		this.state.jumpToFirstButton.toggle(showJumpButtons)
 		this.state.jumpToLastButton.toggle(showJumpButtons)
 		if (hasNewComments && !showJumpButtons) {

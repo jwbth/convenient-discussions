@@ -126,7 +126,7 @@
 }
 
 .cd-navPanel-newCommentButton {
-	@jumpActionSelectors: ~'.cd-navPanel-shift:hover *, .cd-navPanel-longPress, .cd-navPanel-keyboardShift';
+	@jumpActionSelectors: ~'.cd-navPanel-combinedJump:is(.cd-navPanel-shift:hover *, .cd-navPanel-longPress, .cd-navPanel-keyboardShift)';
 
 	touch-action: manipulation;
 

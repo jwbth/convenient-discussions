@@ -23,7 +23,7 @@ export function createNewCommentNavigationIcon() {
 }
 
 /**
- * A navigation button whose secondary action jumps to the first or last new comment.
+ * A navigation button that can also go to the first or last new comment.
  */
 export default class NewCommentNavButton extends NavPanelButton {
 	/**
@@ -41,26 +41,21 @@ export default class NewCommentNavButton extends NavPanelButton {
 	/** @private */
 	suppressClick = false
 
+	/** @type {boolean | undefined} */
+	#combinedJump
+
 	/**
 	 * @param {'previous' | 'next'} direction
 	 * @param {(extreme: boolean) => void} navigate
 	 */
 	constructor(direction, navigate) {
-		const previous = direction === 'previous'
-		const shortcut = String.fromCodePoint(newCommentNavigationKeyCodes[direction])
-		const jumpShortcut = `Shift+${shortcut}`
 		super({
 			classes: ['cd-navPanel-newCommentButton', 'cd-icon'],
 			id: `cd-navPanel-${direction}Button`,
-			tooltip:
-				cd.s(previous ? 'navpanel-previous' : 'navpanel-next') +
-				cd.mws('word-separator') +
-				cd.mws('parentheses', shortcut) +
-				'\n' +
-				cd.s(previous ? 'navpanel-jumptofirst' : 'navpanel-jumptolast', jumpShortcut),
 		})
+		this.direction = direction
+		this.setCombinedJump(true)
 		const { element } = this
-		element.setAttribute('aria-keyshortcuts', `${shortcut} ${jumpShortcut} Shift+Enter Shift+Space`)
 		element.append(createNewCommentNavigationIcon()[0])
 
 		this.setAction((event) => {
@@ -69,9 +64,10 @@ export default class NewCommentNavButton extends NavPanelButton {
 
 				return
 			}
-			navigate(event.shiftKey)
+			navigate(Boolean(this.#combinedJump && event.shiftKey))
 		})
 		element.addEventListener('pointerdown', (event) => {
+			if (!this.#combinedJump) return
 			if (!event.isPrimary || event.button !== 0 || this.pointerId !== undefined) return
 			this.pointerId = event.pointerId
 			this.suppressClick = false
@@ -102,6 +98,33 @@ export default class NewCommentNavButton extends NavPanelButton {
 		})
 	}
 
+	/** @param {boolean} enabled */
+	setCombinedJump(enabled) {
+		if (this.#combinedJump === enabled) return
+		this.#combinedJump = enabled
+		this.cancelPress(false)
+		this.suppressClick = false
+		this.element.classList.toggle('cd-navPanel-combinedJump', enabled)
+
+		const previous = this.direction === 'previous'
+		const shortcut = String.fromCodePoint(newCommentNavigationKeyCodes[this.direction])
+		const jumpShortcut = `Shift+${shortcut}`
+		const tooltip =
+			cd.s(previous ? 'navpanel-previous' : 'navpanel-next') +
+			cd.mws('word-separator') +
+			cd.mws('parentheses', shortcut)
+		this.setTooltip(
+			enabled
+				? tooltip + '\n' +
+					cd.s(previous ? 'navpanel-jumptofirst' : 'navpanel-jumptolast', jumpShortcut)
+				: tooltip,
+		)
+		this.element.setAttribute(
+			'aria-keyshortcuts',
+			enabled ? `${shortcut} ${jumpShortcut} Shift+Enter Shift+Space` : shortcut,
+		)
+	}
+
 	/**
 	 * @param {boolean} directionAvailable
 	 * @param {boolean} jumpAvailable
@@ -109,7 +132,7 @@ export default class NewCommentNavButton extends NavPanelButton {
 	setAvailability(directionAvailable, jumpAvailable) {
 		this.element.classList.toggle('cd-navPanel-directionUnavailable', !directionAvailable)
 		this.element.classList.toggle('cd-navPanel-jumpUnavailable', !jumpAvailable)
-		this.setDisabled(!directionAvailable && !jumpAvailable)
+		this.setDisabled(!directionAvailable && !(this.#combinedJump && jumpAvailable))
 	}
 
 	/**

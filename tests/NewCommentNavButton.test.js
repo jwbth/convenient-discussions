@@ -82,6 +82,24 @@ test('Shift+click uses the alternate action', () => {
 	expect(navigate.mock.calls).toEqual([[true]])
 })
 
+test('with separate buttons, Shift+click and a long press use ordinary navigation on release', () => {
+	const navigate = vi.fn()
+	const button = new NewCommentNavButton('next', navigate)
+	button.setCombinedJump(false)
+	const { element } = button
+
+	element.dispatchEvent(new MouseEvent('click', { shiftKey: true }))
+	expect(navigate.mock.calls).toEqual([[false]])
+
+	element.dispatchEvent(pointer('pointerdown'))
+	vi.advanceTimersByTime(1000)
+	expect(navigate).toHaveBeenCalledTimes(1)
+	element.dispatchEvent(pointer('pointerup'))
+	element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
+
+	expect(navigate.mock.calls).toEqual([[false], [false]])
+})
+
 test('Shift+Enter uses the alternate action and briefly shows its icon', () => {
 	vi.stubGlobal('OO', { ui: { Keys: { ENTER: 13, SPACE: 32 } } })
 	const navigate = vi.fn()

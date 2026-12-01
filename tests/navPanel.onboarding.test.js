@@ -150,6 +150,7 @@ test('the settings reboot adds dedicated jump buttons around the previous and ne
 	])
 	expect(first?.ariaDisabled).toBe('false')
 	expect(last?.ariaDisabled).toBe('true')
+	expect(document.getElementById('cd-navPanel-previousButton')?.ariaDisabled).toBe('true')
 	first?.click()
 	last?.click()
 	expect(commentManager.goToNewCommentInDirection).toHaveBeenCalledExactlyOnceWith('previous', true)
