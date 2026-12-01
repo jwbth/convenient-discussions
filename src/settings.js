@@ -351,8 +351,8 @@ class Settings extends EventEmitter {
 
 		this.scheme.ui = [
 			{
-				name: 'talkPage',
-				label: cd.s('sd-page-talkpage'),
+				name: 'comment',
+				label: cd.s('sd-page-comment'),
 				controls: [
 					{
 						name: 'commentDisplay',
@@ -381,16 +381,22 @@ class Settings extends EventEmitter {
 						requiresReboot: true,
 					},
 					{
-						name: 'confirmThanks',
-						type: this.scheme.controlTypes.confirmThanks,
-						label: cd.s('sd-confirmthanks'),
-					},
-					{
 						name: 'allowEditOthersComments',
 						type: this.scheme.controlTypes.allowEditOthersComments,
 						label: cd.s('sd-alloweditotherscomments'),
 						requiresReboot: true,
 					},
+					{
+						name: 'useBackgroundHighlighting',
+						type: this.scheme.controlTypes.useBackgroundHighlighting,
+						label: cd.s('sd-usebackgroundhighlighting'),
+					},
+				],
+			},
+			{
+				name: 'talkPage',
+				label: cd.s('sd-page-talkpage'),
+				controls: [
 					{
 						name: 'enableThreads',
 						type: this.scheme.controlTypes.enableThreads,
@@ -432,11 +438,6 @@ class Settings extends EventEmitter {
 						requiresReboot: true,
 					},
 					{
-						name: 'useBackgroundHighlighting',
-						type: this.scheme.controlTypes.useBackgroundHighlighting,
-						label: cd.s('sd-usebackgroundhighlighting'),
-					},
-					{
 						name: 'highlightNewInterval',
 						type: this.scheme.controlTypes.highlightNewInterval,
 						min: 0,
@@ -447,18 +448,6 @@ class Settings extends EventEmitter {
 						requiresReboot: true,
 					},
 					{
-						name: 'improvePerformance',
-						type: this.scheme.controlTypes.improvePerformance,
-						label: cd.s('sd-improveperformance'),
-						help: cd.s('sd-improveperformance-help'),
-					},
-				],
-			},
-			{
-				name: 'navigationPanel',
-				label: cd.s('sd-page-navigationpanel'),
-				controls: [
-					{
 						name: 'firstLastNewCommentButtons',
 						type: this.scheme.controlTypes.firstLastNewCommentButtons,
 						label: cd.s('sd-firstlastnewcommentbuttons'),
@@ -468,6 +457,17 @@ class Settings extends EventEmitter {
 						name: 'countEditsAsNewComments',
 						type: this.scheme.controlTypes.countEditsAsNewComments,
 						label: cd.s('sd-counteditsasnewcomments'),
+					},
+					{
+						name: 'confirmThanks',
+						type: this.scheme.controlTypes.confirmThanks,
+						label: cd.s('sd-confirmthanks'),
+					},
+					{
+						name: 'improvePerformance',
+						type: this.scheme.controlTypes.improvePerformance,
+						label: cd.s('sd-improveperformance'),
+						help: cd.s('sd-improveperformance-help'),
 					},
 				],
 			},
@@ -1089,7 +1089,7 @@ class Settings extends EventEmitter {
 										this.showDialogOnButtonClick(button, 'talkPage')
 									},
 									'cd-notification-settings-compactComments': (_event, button) => {
-										this.showDialogOnButtonClick(button, 'talkPage', '.cd-setting-commentDisplay')
+										this.showDialogOnButtonClick(button, 'comment', '.cd-setting-commentDisplay')
 									},
 								},
 							}).children(),

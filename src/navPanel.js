@@ -387,7 +387,7 @@ class NavPanel {
 							'cd-notification-settings-firstLastNewCommentButtons': (_event, button) => {
 								cd.settings.showDialogOnButtonClick(
 									button,
-									'navigationPanel',
+									'talkPage',
 									'.cd-setting-firstLastNewCommentButtons input',
 								)
 							},
