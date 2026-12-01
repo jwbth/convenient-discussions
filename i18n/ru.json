@@ -314,7 +314,7 @@
 	"navpanel-jumpfirst": "Перейти к первому новому сообщению",
 	"navpanel-jumplast": "Перейти к последнему новому сообщению",
 	"navpanel-jump-popup-title": "Новая функция",
-	"navpanel-jump-popup-text": "<p>Выполните <em>долгий клик</em> по стрелке вниз, чтобы <strong>перейти к последнему новому сообщению</strong>, или по стрелке вверх, чтобы перейти к первому. В качестве альтернативы используйте Shift+клик или Shift+$1 и Shift+$2.</p>\n\n<p>Можно также <span class=\"cd-notification-settings-separateNewCommentJumpButtons\">[[$3|включить отдельные кнопки для этих действий]]</span>.</p>",
+	"navpanel-jump-popup-text": "<p>Выполните <em>долгий клик</em> по стрелке вниз, чтобы <strong>перейти к последнему новому сообщению</strong>, или по стрелке вверх, чтобы перейти к первому. В качестве альтернативы используйте Shift+клик или Shift+$1 и Shift+$2.</p>\n\n<p>Вы также можете <span class=\"cd-notification-settings-separateNewCommentJumpButtons\">[[$3|включить отдельные кнопки для этих действий]]</span>.</p>",
 	"navpanel-firstunseen": "Перейти к первому непрочитанному сообщению",
 	"navpanel-firstunseen-hidden-title": "Сообщение находится в свёрнутой ветке",
 	"navpanel-firstunseen-hidden": "Прокручено к ветке.\n<ul>\n<li class=\"cd-notification-expandThread\">[[$1|Развернуть ветку и перейти к сообщению]]</li>\n<li class=\"cd-notification-markThreadAsRead\">[[$2|Отметить ветку как прочитанную и перейти к следующему непрочитанному сообщению]]</li>\n</ul>",
