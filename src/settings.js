@@ -459,16 +459,16 @@ class Settings extends EventEmitter {
 				label: cd.s('sd-page-navigationpanel'),
 				controls: [
 					{
-						name: 'countEditsAsNewComments',
-						type: this.scheme.controlTypes.countEditsAsNewComments,
-						label: cd.s('sd-counteditsasnewcomments'),
-					},
-					{
 						name: 'firstLastNewCommentButtons',
 						type: this.scheme.controlTypes.firstLastNewCommentButtons,
 						label: cd.s('sd-firstlastnewcommentbuttons'),
 						classes: ['cd-setting-firstLastNewCommentButtons'],
 						requiresReboot: true,
+					},
+					{
+						name: 'countEditsAsNewComments',
+						type: this.scheme.controlTypes.countEditsAsNewComments,
+						label: cd.s('sd-counteditsasnewcomments'),
 					},
 				],
 			},
