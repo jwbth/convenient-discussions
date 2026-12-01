@@ -447,6 +447,18 @@ class Settings extends EventEmitter {
 						requiresReboot: true,
 					},
 					{
+						name: 'improvePerformance',
+						type: this.scheme.controlTypes.improvePerformance,
+						label: cd.s('sd-improveperformance'),
+						help: cd.s('sd-improveperformance-help'),
+					},
+				],
+			},
+			{
+				name: 'navigationPanel',
+				label: cd.s('sd-page-navigationpanel'),
+				controls: [
+					{
 						name: 'countEditsAsNewComments',
 						type: this.scheme.controlTypes.countEditsAsNewComments,
 						label: cd.s('sd-counteditsasnewcomments'),
@@ -457,12 +469,6 @@ class Settings extends EventEmitter {
 						label: cd.s('sd-separatenewcommentjumpbuttons'),
 						classes: ['cd-setting-separateNewCommentJumpButtons'],
 						requiresReboot: true,
-					},
-					{
-						name: 'improvePerformance',
-						type: this.scheme.controlTypes.improvePerformance,
-						label: cd.s('sd-improveperformance'),
-						help: cd.s('sd-improveperformance-help'),
 					},
 				],
 			},

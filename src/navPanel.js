@@ -386,7 +386,7 @@ class NavPanel {
 							'cd-notification-settings-separateNewCommentJumpButtons': (_event, button) => {
 								cd.settings.showDialogOnButtonClick(
 									button,
-									'talkPage',
+									'navigationPanel',
 									'.cd-setting-separateNewCommentJumpButtons input',
 								)
 							},

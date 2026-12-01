@@ -348,6 +348,7 @@
 	"sd-search-placeholder": "Placeholder and accessible label of the search box in the settings dialog. Searches settings by the text displayed in their labels, options, and help.",
 	"sd-search-noresults": "Message displayed in the settings dialog when no settings match the search query.",
 	"sd-page-talkpage": "Settings group name in the script settings dialog.",
+	"sd-page-navigationpanel": "Name of the settings page for the navigation panel.",
 	"sd-page-commentform": "Settings group name in the script settings dialog.",
 	"sd-page-timestamps": "Settings group name in the script settings dialog.",
 	"sd-page-notifications": "Settings group name in the script settings dialog.",
