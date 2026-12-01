@@ -337,7 +337,9 @@ class NavPanel {
 
 		const hasNewComments = commentManager.getAll().some((comment) => comment.hasFlag('new'))
 		this.state.hasNewComments = hasNewComments
-		const showJumpButtons = hasNewComments && cd.settings.get('firstLastNewCommentButtons')
+		const separateButtons = cd.settings.get('firstLastNewCommentButtons')
+		this.$element.toggleClass('cd-navPanel-separateButtons', separateButtons)
+		const showJumpButtons = hasNewComments && separateButtons
 		if (hasNewComments) {
 			this.state.previousButton.setCombinedJump(!showJumpButtons)
 			this.state.nextButton.setCombinedJump(!showJumpButtons)
