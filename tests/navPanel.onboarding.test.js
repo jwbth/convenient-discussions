@@ -129,6 +129,8 @@ test('the settings reboot adds dedicated jump buttons around the previous and ne
 	settings.get.mockImplementation((key) => key === 'separateNewCommentJumpButtons')
 	navPanel.setup()
 	showNewCommentButtons()
+	expect(document.querySelector(popupSelector)).toBeNull()
+	expect(settings.saveSettingOnTheFly).not.toHaveBeenCalled()
 	const [newComment] = commentManager.getAll()
 	vi.mocked(commentManager.getNewCommentTarget).mockImplementation((direction) =>
 		direction === 'previous' ? newComment : undefined,
@@ -155,6 +157,7 @@ test('the settings reboot adds dedicated jump buttons around the previous and ne
 	settings.get.mockReturnValue(false)
 	navPanel.setup()
 	showNewCommentButtons()
+	expect(document.querySelector(popupSelector)).not.toBeNull()
 	expect(first).toHaveProperty('style.display', 'none')
 	expect(last).toHaveProperty('style.display', 'none')
 })

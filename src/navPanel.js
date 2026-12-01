@@ -328,14 +328,17 @@ class NavPanel {
 			this.updateNewCommentButtons()
 		} else {
 			this.cancelNewCommentButtonPresses()
-			this.hideNewCommentJumpPopup()
 		}
 		this.state.previousButton.toggle(hasNewComments)
 		this.state.nextButton.toggle(hasNewComments)
 		const showJumpButtons = hasNewComments && cd.settings.get('separateNewCommentJumpButtons')
 		this.state.jumpToFirstButton.toggle(showJumpButtons)
 		this.state.jumpToLastButton.toggle(showJumpButtons)
-		if (hasNewComments) this.maybeOnboardToNewCommentJump()
+		if (hasNewComments && !showJumpButtons) {
+			this.maybeOnboardToNewCommentJump()
+		} else {
+			this.hideNewCommentJumpPopup()
+		}
 	}
 
 	/** @private */
