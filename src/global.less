@@ -35,6 +35,10 @@ a:not([href]) {
 	margin-inline-start: calc((1.428571em + 6px) * 2);
 }
 
+.cd-setting-highlight {
+	background-color: var(--background-color-progressive-subtle, #eaf3ff);
+}
+
 .oo-ui-windowManager-modal > .oo-ui-dialog {
 	// Make the value in other skins the same as in Vector. The default 5 is too low and causes modal
 	// windows to be obstructed by interface elements created by CD.
@@ -60,6 +64,26 @@ a:not([href]) {
 .cd-settings-search {
 	margin: 0.5em;
 	width: auto;
+}
+
+.cd-settings-searchResults > h3 {
+	margin-block: 1em 0.25em;
+
+	&:first-child,
+	& + .oo-ui-fieldLayout {
+		margin-block-start: 0;
+	}
+}
+
+.cd-settings-search-jump.oo-ui-buttonWidget {
+	vertical-align: middle;
+
+	> .oo-ui-buttonElement-button {
+		display: inline-flex;
+		align-items: center;
+		min-height: 24px;
+		padding: 0 4px;
+	}
 }
 
 .cd-dialog-settings .oo-ui-outlineSelectWidget {

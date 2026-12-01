@@ -370,7 +370,6 @@ class Settings extends EventEmitter {
 								help: cd.s('sd-commentdisplay-radio-compact-help'),
 							},
 						],
-						classes: ['cd-setting-commentDisplay'],
 						requiresReboot: true,
 					},
 					{
@@ -1089,7 +1088,7 @@ class Settings extends EventEmitter {
 										this.showDialogOnButtonClick(button, 'talkPage')
 									},
 									'cd-notification-settings-compactComments': (_event, button) => {
-										this.showDialogOnButtonClick(button, 'comment', '.cd-setting-commentDisplay')
+										this.showDialogOnButtonClick(button, 'comment', '[data-cd-setting="commentDisplay"]')
 									},
 								},
 							}).children(),

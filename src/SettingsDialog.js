@@ -1,3 +1,5 @@
+import { cdxIconArrowNext } from '@wikimedia/codex-icons'
+
 import LocalStorageItem from './LocalStorageItem'
 import ProcessDialog from './ProcessDialog'
 import commentFormManager from './commentFormManager'
@@ -16,6 +18,7 @@ import {
 	createTextControl,
 } from './utils-oojs'
 import { es6ClassToOoJsClass } from './utils-oojs-class'
+import { createIcon } from './utils-window'
 
 // eslint-disable-next-line jsdoc/require-jsdoc
 export default function getSettingsDialogClass() {
@@ -234,16 +237,50 @@ export default function getSettingsDialogClass() {
 				this.renderControls(this.loadedSettings)
 
 				this.stack.setItem(this.settingsPanel)
-				this.bookletLayout.setPage(this.initialPageName || cd.settings.scheme.ui[0].name)
-				if (this.focusSelector) {
-					this.$body.find(this.focusSelector).trigger('focus')
-				}
+				this.goToSetting(this.initialPageName || undefined, this.focusSelector)
 				this.actions.setAbilities({ close: true })
 
 				this.popPending()
 
 				controller.addPreventUnloadCondition('dialog', () => this.isUnsaved())
 			})
+		}
+
+		/**
+		 * Show a settings page and focus and highlight the linked setting, if any.
+		 *
+		 * @param {string} [pageName]
+		 * @param {string} [focusSelector]
+		 * @protected
+		 */
+		goToSetting(pageName = cd.settings.scheme.ui[0].name, focusSelector) {
+			if (this.searchInput.getValue()) {
+				this.pageBeforeSearch = pageName
+				this.searchInput.setValue('')
+			}
+			this.bookletLayout.setPage(pageName)
+			this.$body.find('.cd-setting-highlight').removeClass('cd-setting-highlight')
+			if (!focusSelector) return
+
+			const $target = this.bookletLayout.getPage(pageName)?.$element.find(focusSelector).first()
+			if (!$target?.length) return
+
+			const $field = $target.closest('.oo-ui-fieldLayout')
+			if (!$field.length) {
+				$target.trigger('focus')
+
+				return
+			}
+			$field.addClass('cd-setting-highlight')
+			const $focusable = !$target.is($field) && OO.ui.isFocusableElement($target)
+				? $target
+				: OO.ui.findFocusable($field.find('.oo-ui-fieldLayout-field'))
+			if ($focusable.length) {
+				$focusable.trigger('focus')
+			} else {
+				$field.attr('tabindex', '-1').trigger('focus')
+			}
+			$field[0].scrollIntoView({ block: 'nearest' })
 		}
 
 		/**
@@ -410,7 +447,7 @@ export default function getSettingsDialogClass() {
 						}
 					}
 
-					return this.controls[name].field.$element
+					return this.controls[name].field.$element.attr('data-cd-setting', name)
 				})
 
 				// eslint-disable-next-line jsdoc/require-jsdoc
@@ -489,6 +526,7 @@ export default function getSettingsDialogClass() {
 			const query = this.searchInput.getValue().trim()
 			this.searchHighlightElements.forEach(removeHighlights)
 			this.searchHighlightElements = []
+			this.searchResultsPanel.$element.find('.cd-settings-search-jump').remove()
 			if (query && !this.pageBeforeSearch) {
 				this.pageBeforeSearch = this.bookletLayout.getCurrentPageName() || cd.settings.scheme.ui[0].name
 			}
@@ -535,7 +573,24 @@ export default function getSettingsDialogClass() {
 
 						return pageMatches || Boolean(matches.length)
 					})
-					.map(({ name }) => this.controls[name].field.$element)
+					.map(({ name }) => {
+						const { field, input } = this.controls[name]
+						const settingLabel = field.$label.text()
+						const label = settingLabel ? cd.s('sd-search-jump', settingLabel) : cd.s('sd-search-jump-unlabeled')
+						const button = new OO.ui.ButtonWidget({
+							classes: ['cd-settings-search-jump', 'cd-icon'],
+							framed: false,
+							label,
+							invisibleLabel: true,
+							title: label,
+						})
+						button.$button.append(createIcon(cdxIconArrowNext, 16).attr('aria-hidden', 'true'))
+						button.on('click', () => this.goToSetting(pageData.name, `[data-cd-setting="${name}"]`))
+						const $anchor = settingLabel ? field.$label : input.$element
+						$anchor.after(button.$element)
+
+						return field.$element
+					})
 				if ($fields.length) {
 					this.searchResultsPanel.$element.append($heading, $fields)
 				}

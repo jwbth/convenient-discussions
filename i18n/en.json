@@ -370,6 +370,8 @@
 	"sd-reload": "Reload",
 	"sd-search-placeholder": "Search settings",
 	"sd-search-noresults": "No settings match",
+	"sd-search-jump": "Go to the setting “$1”",
+	"sd-search-jump-unlabeled": "Go to setting",
 	"sd-page-comment": "Comment",
 	"sd-page-talkpage": "Talk page",
 	"sd-page-commentform": "Comment form",
