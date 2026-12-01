@@ -66,6 +66,14 @@ class Thread extends mixIntoObject(
 	expandNote
 
 	/**
+	 * Button that expands the collapsed thread.
+	 *
+	 * @type {Button | undefined}
+	 * @private
+	 */
+	expandButton
+
+	/**
 	 * `<ul>` element that contains the expand note.
 	 *
 	 * @private
@@ -887,7 +895,6 @@ class Thread extends mixIntoObject(
 	addExpandNote(loadUserGendersPromise) {
 		const element = Thread.prototypes.get('expandButton')
 		const button = new Button({
-			tooltip: cd.s('thread-expand-tooltip'),
 			action: this.onToggleClick,
 			element,
 			buttonElement: /** @type {HTMLElement} */ (element.firstChild),
@@ -942,19 +949,23 @@ class Thread extends mixIntoObject(
 		}
 
 		this.expandNote = expandNote
+		this.expandButton = button
 		this.$expandNote = $(expandNote)
-		this.updateExpandNoteHighlight()
+		this.updateExpandNoteUnreadState()
 	}
 
 	/**
-	 * Highlight the expand note while the thread contains unread comments.
+	 * Reflect the thread's unread status in the expand note's highlight and tooltip.
 	 *
 	 * @private
 	 */
-	updateExpandNoteHighlight() {
-		this.expandNote?.classList.toggle(
-			'cd-thread-expandNote-unread',
-			this.comments.some((comment) => comment.isRead() === false),
+	updateExpandNoteUnreadState() {
+		if (!this.expandNote) return
+
+		const hasUnreadComments = this.comments.some((comment) => comment.isRead() === false)
+		this.expandNote.classList.toggle('cd-thread-expandNote-unread', hasUnreadComments)
+		this.expandButton?.setTooltip(
+			cd.s(hasUnreadComments ? 'thread-expand-unread-tooltip' : 'thread-expand-tooltip'),
 		)
 	}
 
@@ -1119,6 +1130,7 @@ class Thread extends mixIntoObject(
 		const expandNoteTyped = /** @type {HTMLElement} */ (this.expandNote)
 		expandNoteTyped.remove()
 		this.expandNote = undefined
+		this.expandButton = undefined
 		this.$expandNote = undefined
 		this.expandNoteContainer?.remove()
 		this.expandNoteContainer = undefined
@@ -1630,12 +1642,12 @@ class Thread extends mixIntoObject(
 				$(document).off('mousemove.cd', this.updateLines).one('mousemove.cd', this.updateLines)
 			})
 			$(document).on('visibilitychange', this.updateLines)
-			const updateExpandNoteHighlights = () => {
-				commentManager.getAll().forEach((comment) => comment.thread?.updateExpandNoteHighlight())
+			const updateExpandNoteUnreadStates = () => {
+				commentManager.getAll().forEach((comment) => comment.thread?.updateExpandNoteUnreadState())
 			}
-			readStatus.on('readUnread', updateExpandNoteHighlights).on('newOld', (change) => {
+			readStatus.on('readUnread', updateExpandNoteUnreadStates).on('newOld', (change) => {
 				if (change.type === 'visitStart') {
-					updateExpandNoteHighlights()
+					updateExpandNoteUnreadStates()
 				}
 			})
 			updateChecker
