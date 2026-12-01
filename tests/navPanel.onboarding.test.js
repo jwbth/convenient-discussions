@@ -40,6 +40,7 @@ vi.mock('../src/utils-window', () => ({
 }))
 
 beforeEach(() => {
+	vi.useFakeTimers()
 	vi.stubGlobal('$', Object.assign($, { client: { profile: () => ({ platform: 'win' }) } }))
 	vi.stubGlobal('OO', {
 		...OO,
@@ -81,6 +82,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	controller.emit('startReboot')
+	vi.runOnlyPendingTimers()
+	vi.useRealTimers()
 	vi.unstubAllGlobals()
 })
 
@@ -118,6 +121,35 @@ test.each([
 	expect(document.querySelector(popupSelector)).not.toBeNull()
 	expect(settings.saveSettingOnTheFly).not.toHaveBeenCalled()
 })
+
+test.each([false, true])(
+	'navigation shortcuts flash only when navigation starts (separate buttons: %s)',
+	(separateButtons) => {
+		settings.get.mockImplementation(
+			(key) => separateButtons && key === 'firstLastNewCommentButtons',
+		)
+		showNewCommentButtons()
+
+		for (const shiftKey of [false, true]) {
+			const button = document.getElementById(
+				shiftKey && separateButtons ? 'cd-navPanel-jumpToLastButton' : 'cd-navPanel-nextButton',
+			)
+			const event = new KeyboardEvent('keydown', { keyCode: 83, shiftKey })
+			vi.mocked(commentManager.goToNewCommentInDirection).mockReturnValueOnce(false)
+			controller.emit('keyDown', event)
+			expect(button?.classList.contains('cd-navPanel-keyboardPressed')).toBe(false)
+		}
+
+		const [newComment] = commentManager.getAll()
+		vi.mocked(commentManager.getNewCommentTarget).mockReturnValue(newComment)
+		showNewCommentButtons()
+		controller.emit('keyDown', new KeyboardEvent('keydown', { keyCode: 83, shiftKey: true }))
+		const button = document.getElementById(
+			separateButtons ? 'cd-navPanel-jumpToLastButton' : 'cd-navPanel-nextButton',
+		)
+		expect(button?.classList.contains('cd-navPanel-keyboardPressed')).toBe(true)
+	},
+)
 
 test('the settings reboot adds dedicated jump buttons around the previous and next buttons', () => {
 	showNewCommentButtons()

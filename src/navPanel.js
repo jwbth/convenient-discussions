@@ -129,25 +129,23 @@ class NavPanel {
 
 					/** @type {'shift'[]} */
 					const navigationModifiers = event.shiftKey ? ['shift'] : []
-					const useSeparateButton = event.shiftKey && cd.settings.get('firstLastNewCommentButtons')
-					// W or Shift+W
-					if (keyCombination(event, newCommentNavigationKeyCodes.previous, navigationModifiers)) {
-						if (useSeparateButton) {
-							state.jumpToFirstButton.flashKeyboardPress()
-						} else {
-							state.previousButton.flashKeyboardPress(event.shiftKey)
-						}
-						commentManager.goToNewCommentInDirection('previous', event.shiftKey)
-					}
+					// W, S, Shift+W or Shift+S
+					for (const direction of /** @type {const} */ (['previous', 'next'])) {
+						if (
+							!keyCombination(event, newCommentNavigationKeyCodes[direction], navigationModifiers)
+						)
+							continue
+						if (!commentManager.goToNewCommentInDirection(direction, event.shiftKey)) continue
 
-					// S or Shift+S
-					if (keyCombination(event, newCommentNavigationKeyCodes.next, navigationModifiers)) {
+						const useSeparateButton =
+							event.shiftKey && cd.settings.get('firstLastNewCommentButtons')
 						if (useSeparateButton) {
-							state.jumpToLastButton.flashKeyboardPress()
+							const button =
+								direction === 'previous' ? state.jumpToFirstButton : state.jumpToLastButton
+							button.flashKeyboardPress()
 						} else {
-							state.nextButton.flashKeyboardPress(event.shiftKey)
+							state[`${direction}Button`].flashKeyboardPress(event.shiftKey)
 						}
-						commentManager.goToNewCommentInDirection('next', event.shiftKey)
 					}
 
 					// F
