@@ -1,11 +1,13 @@
 ---
 name: locator-bug
-description: "Diagnose and fix CD's “Couldn't find the comment/section in the source code” error or a locator that selects the wrong wikitext span for a rendered comment or section."
+description: "Diagnose and fix CD's “Couldn't find the comment/section in the source code” error or a wrong wikitext span for a rendered comment or section. A link to the target is enough to start."
 ---
 
 ## 1. Capture the failed lookup
 
-If the report gives enough wikitext and rendered data to get a red replay, start there. Otherwise load the dev build on the reported page and repeat the form action. At `CommentSource.locate` or `SectionSource.locate`, capture context code, comment or section data, and `isInSectionContext`. Keep the source page title and revision with the capture. If the rendered target itself has wrong boundaries or properties, use the [parser-bug skill](../parser-bug/SKILL.md).
+If the report gives enough wikitext and rendered data to get a red replay, start there. For a link-only report, open the link as given and load the dev build. Decode the fragment with `mw.util.percentDecodeFragment(location.hash.slice(1))`. Use `cd.api.getCommentById(fragment)` for a CD comment ID, `cd.api.getCommentByDtId(fragment)` for a DiscussionTools comment ID, or `cd.api.getSectionById(fragment)` for a heading anchor. If an alternate anchor scrolls to the heading, use the heading's own ID. For a missing DiscussionTools comment, see the `Special:GoToComment` lookup in the [parser-bug skill](../parser-bug/SKILL.md).
+
+Repeat the reported form action, starting with Reply on the linked target if the action is unspecified. If Reply succeeds and the link still leaves the failing action or comment ambiguous, ask for that detail. At `CommentSource.locate` or `SectionSource.locate`, capture context code, comment or section data, and `isInSectionContext`. Keep the source page title and revision with the capture. If the rendered target itself has wrong boundaries or properties, use `parser-bug`.
 
 `loadContextCode` can retry in source-page code after a section lookup fails. A comment can fail at the section locator before it reaches the comment locator. Follow the attempts through to the one that explains the reported error. For a transcluded discussion, check which page supplied the code.
 
