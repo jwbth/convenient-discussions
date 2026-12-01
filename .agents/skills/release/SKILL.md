@@ -7,7 +7,7 @@ Publishing a GitHub release triggers [`prod-build.yml`](../../../.github/workflo
 
 1. `git pull --rebase --autostash origin main`: Translatewiki pushes localisation commits to `origin`. Resolve trivial conflicts yourself; on a non-trivial one, stop and ask the user. Then `git push origin main`.
 2. Find the previous release: `gh release list --limit 1 --json tagName -q '.[0].tagName'`.
-3. Pick the version: minor bump if `git log <prev>..HEAD` has any `feat` commit, patch bump otherwise. If any commit is breaking (`!` before the colon, or `BREAKING CHANGE` in the body), stop and ask the user.
+3. Pick the version: minor bump if `git log <prev>..HEAD` has any `feat` commit that isn't reverted, patch bump otherwise. If any commit is breaking (`!` before the colon, or `BREAKING CHANGE` in the body), stop and ask the user.
 4. Create the release on the pushed commit, title equal to the tag:
 
    ```sh
