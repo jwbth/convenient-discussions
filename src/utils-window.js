@@ -1640,16 +1640,19 @@ function extractUnsigneds(adjustedCode, code, signatures) {
 	const unsignedTemplatesRegexp = new RegExp(cd.g.unsignedTemplatesPattern + String.raw`.*\n`, 'g')
 	let match
 	while ((match = unsignedTemplatesRegexp.exec(adjustedCode))) {
+		const [first, second] = [match[2], match.at(3)].map(
+			(parameter) => parameter?.replace(/^\s*[12]\s*=\s*/, ''),
+		)
 		let authorString
 		let timestamp
-		if (timestampTools.noTzRegexp.test(match[2])) {
-			timestamp = match[2]
-			authorString = match[3]
-		} else if (timestampTools.noTzRegexp.test(match[3])) {
-			timestamp = match[3]
-			authorString = match[2]
+		if (first && timestampTools.noTzRegexp.test(first)) {
+			timestamp = first
+			authorString = second
+		} else if (second && timestampTools.noTzRegexp.test(second)) {
+			timestamp = second
+			authorString = first
 		} else {
-			authorString = match[2]
+			authorString = first
 		}
 
 		// Append "(UTC)" to the `timestamp` of templates that allow to omit the timezone. The timezone

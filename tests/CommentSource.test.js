@@ -178,9 +178,22 @@ describe('reply place', () => {
 })
 
 describe('unsigned templates', () => {
+	test('locates an undated comment with an explicitly numbered author parameter', () => {
+		const code = '== Topic ==\nOpening text. {{unsigned|1=~2026-62555-80}}\n'
+		const data = {
+			...makeOpeningCommentData(),
+			author: userRegistry.get('~2026-62555-80'),
+			timestamp: undefined,
+		}
+
+		const source = locate(code, data)
+		expect(source.findReplyPlace()).toBe(code.length)
+	})
+
 	test.each([
 		['with a timezone', '{{unsigned|Bob|11:00, 1 January 2024 (UTC)}}'],
 		['without a timezone', '{{unsigned|Bob|11:00, 1 January 2024}}'],
+		['with numbered parameters', '{{unsigned|1 = Bob|2 = 11:00, 1 January 2024}}'],
 	])('sign a comment that is located %s', (_name, template) => {
 		const line = `: Reply text. ${template}`
 		const code = ['== Topic ==', `Opening text. ${sign('Alice', '10:00')}`, line, ''].join('\n')
