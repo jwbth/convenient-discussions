@@ -237,6 +237,7 @@ export default function getSettingsDialogClass() {
 				this.renderControls(this.loadedSettings)
 
 				this.stack.setItem(this.settingsPanel)
+				document.addEventListener('click', this.clearSettingHighlight, true)
 				this.goToSetting(this.initialPageName || undefined, this.focusSelector)
 				this.actions.setAbilities({ close: true })
 
@@ -244,6 +245,25 @@ export default function getSettingsDialogClass() {
 
 				controller.addPreventUnloadCondition('dialog', () => this.isUnsaved())
 			})
+		}
+
+		/**
+		 * @override
+		 * @ignore
+		 */
+		getTeardownProcess() {
+			return super.getTeardownProcess().next(() => {
+				document.removeEventListener('click', this.clearSettingHighlight, true)
+			})
+		}
+
+		/**
+		 * Clear the linked setting highlight before a click can highlight another setting.
+		 *
+		 * @protected
+		 */
+		clearSettingHighlight = () => {
+			this.$body.find('.cd-setting-highlight').removeClass('cd-setting-highlight')
 		}
 
 		/**
@@ -259,7 +279,7 @@ export default function getSettingsDialogClass() {
 				this.searchInput.setValue('')
 			}
 			this.bookletLayout.setPage(pageName)
-			this.$body.find('.cd-setting-highlight').removeClass('cd-setting-highlight')
+			this.clearSettingHighlight()
 			if (!focusSelector) return
 
 			const $target = this.bookletLayout.getPage(pageName)?.$element.find(focusSelector).first()

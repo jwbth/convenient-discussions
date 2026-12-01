@@ -165,7 +165,7 @@ test('a settings search result opens its section and highlights the live setting
 	const toolbar = dialog.getByRole('checkbox', { name: 'Show the editing toolbar', exact: true })
 	await toolbar.uncheck()
 	const jump = dialog.getByRole('button', { name: 'Go to the setting “Show the editing toolbar”', exact: true })
-	await jump.press('Enter')
+	await jump.click()
 
 	await expect(search).toHaveValue('')
 	await expect(dialog.getByRole('option', { name: 'Comment form', exact: true })).toHaveAttribute(
@@ -176,6 +176,10 @@ test('a settings search result opens its section and highlights the live setting
 	await expect(dialog.locator('.cd-setting-highlight').getByRole('checkbox')).toHaveCount(1)
 	await expect(jump).toHaveCount(0)
 	await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+
+	await toolbar.click()
+	await expect(toolbar).toBeChecked()
+	await expect(dialog.locator('.cd-setting-highlight')).toHaveCount(0)
 })
 
 test('Escape clears a search before confirming close with unsaved changes', async ({ page }) => {
