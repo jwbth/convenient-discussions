@@ -13,6 +13,8 @@ import CdError from './shared/CdError'
 import { defined, mergeRegexps } from './shared/utils-general'
 import { handleApiReject, requestInBackground } from './utils-api'
 
+/** @typedef {import('types-mediawiki/api_params').ApiParseParams & { parser?: 'parsoid' | 'legacy' }} ApiParseParams */
+
 /**
  * @typedef {object} ApiResponseEdit
  * @property {object} edit
@@ -378,7 +380,7 @@ export default class Page {
 	/**
 	 * Make a parse request (see {@link https://www.mediawiki.org/wiki/API:Parsing_wikitext}).
 	 *
-	 * @param {import('types-mediawiki/api_params').ApiParseParams} [customOptions]
+	 * @param {ApiParseParams} [customOptions]
 	 * @param {boolean} [inBackground] Make a request that won't set the process on hold when
 	 *   the tab is in the background.
 	 * @param {boolean} [markAsRead] Mark the current page as read in the watchlist.
@@ -386,7 +388,7 @@ export default class Page {
 	 * @throws {CdError}
 	 */
 	async parse(customOptions, inBackground = false, markAsRead = false) {
-		const options = /** @type {import('types-mediawiki/api_params').ApiParseParams} */ ({
+		const options = /** @type {ApiParseParams} */ ({
 			action: 'parse',
 
 			// If we know that this page is a redirect, use its target. Otherwise, use the regular name.
@@ -396,7 +398,8 @@ export default class Page {
 			useskin: cd.g.skin,
 			redirects: true,
 			prop: ['text', 'revid', 'modules', 'jsconfigvars', 'sections', 'subtitle', 'categorieshtml'],
-			parsoid: cd.g.isParsoidUsed,
+			// Reloads and revision checks depend on the section structure of the current page.
+			parser: cd.g.isParsoidUsed ? 'parsoid' : 'legacy',
 			disablelimitreport: true,
 			...cd.g.apiErrorFormatHtml,
 
@@ -604,6 +607,7 @@ export default class Page {
 					.getApi()
 					.post({
 						action: 'parse',
+						parser: 'parsoid',
 						prop: 'parsetree',
 						page: this.name,
 					})

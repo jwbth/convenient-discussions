@@ -603,6 +603,7 @@ class WikilinksAutocomplete extends BaseAutocomplete {
 						const apiResponse = await api
 							.get({
 								action: 'parse',
+								parser: 'parsoid',
 								page: normalizedPageName,
 								prop: 'sections',
 								redirects: true,

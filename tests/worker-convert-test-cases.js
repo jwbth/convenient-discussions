@@ -56,6 +56,7 @@ async function apiRequest(params) {
 async function parseCode(wikitext) {
 	const data = await apiRequest({
 		action: 'parse',
+		parser: 'parsoid',
 		text: wikitext,
 		contentmodel: 'wikitext',
 		prop: 'text',
@@ -79,6 +80,7 @@ async function parseCode(wikitext) {
 async function getSections(title) {
 	const data = await apiRequest({
 		action: 'parse',
+		parser: 'parsoid',
 		page: title,
 		prop: 'sections',
 	})
@@ -96,6 +98,7 @@ async function getSections(title) {
 async function getSectionWikitext(title, section) {
 	const data = await apiRequest({
 		action: 'parse',
+		parser: 'parsoid',
 		page: title,
 		section,
 		prop: 'wikitext',

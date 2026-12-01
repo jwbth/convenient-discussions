@@ -7,10 +7,11 @@ test.describe('Reply to section', () => {
 	test.beforeEach(async ({ page }) => {
 		await setupConvenientDiscussions(page, {
 			url: TEST_PAGES.JWBTH_TEST,
+			settings: { autopreview: true },
 		})
 	})
 
-	test('clicking the section reply button opens a comment form', async ({ page }) => {
+	test('automatically previews a section reply with Parsoid', async ({ page }) => {
 		// Each section ends with a .cd-replyButtonWrapper containing a reply link.
 		const replyWrapper = page.locator('.cd-replyButtonWrapper').first()
 		await expect(replyWrapper).toBeVisible({ timeout: 10_000 })
@@ -18,8 +19,25 @@ test.describe('Reply to section', () => {
 		await replyWrapper.locator('a').click()
 		console.log('✅ Clicked section reply link')
 
-		// A comment form should have appeared on the page.
-		await expect(page.locator('.cd-commentForm')).toBeVisible({ timeout: 10_000 })
-		console.log('✅ Comment form is visible')
+		const form = page.locator('.cd-commentForm')
+		await expect(form).toBeVisible({ timeout: 10_000 })
+		const requestPromise = page.waitForRequest((request) => {
+			const params = new URLSearchParams(request.postData() ?? '')
+			return (
+				params.get('action') === 'parse' &&
+				params.has('preview') &&
+				params.get('text')?.includes('Preview test') === true
+			)
+		})
+		await form
+			.locator('textarea.oo-ui-inputWidget-input')
+			.first()
+			.pressSequentially("'''Preview test'''")
+		const request = await requestPromise
+		const params = new URLSearchParams(request.postData() ?? '')
+		expect(params.get('parser')).toBe('parsoid')
+		await expect(
+			form.locator('.cd-commentForm-previewArea b', { hasText: 'Preview test' }),
+		).toBeVisible()
 	})
 })

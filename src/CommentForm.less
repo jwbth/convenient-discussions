@@ -442,7 +442,8 @@ empty space can be visible because of `display: inline-flex;`.*/
 		margin-bottom: 0.5em;
 	}
 
-	&-indentedComment > .mw-parser-output > dl {
+	&-indentedComment > .mw-parser-output > dl,
+	&-indentedComment > .mw-parser-output > section[data-mw-section-id] > dl {
 		margin-inline-start: 0;
 
 		> dd {
