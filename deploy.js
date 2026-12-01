@@ -596,6 +596,9 @@ async function deployToServer(serverEdits) {
 		if (response.nochange) {
 			success(`No changes in ${edit.url}`)
 		} else {
+			if (!response.newrevid) {
+				warning(`The save response for ${edit.url} has no revision ID: ${JSON.stringify(response)}`)
+			}
 			const sizeDelta = await getSizeDelta(edit.server, response.oldrevid, response.newrevid)
 			success(
 				`Successfully edited ${edit.title} on ${edit.server} (${sizeDelta.toLocaleString('en-US', { signDisplay: 'exceptZero' })} bytes, edit timestamp: ${new Date(response.newtimestamp).toUTCString()}): ${getUrl(edit.server, edit.title, { diff: response.newrevid })}`,
