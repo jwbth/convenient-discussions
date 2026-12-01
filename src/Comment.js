@@ -1894,13 +1894,14 @@ class Comment extends mixIntoClass(
 	/**
 	 * Show a diff of changes in the comment between the current revision ID and the provided one.
 	 *
+	 * @param {'changed' | 'changedSince'} type
 	 * @param {number} olderRevisionId
 	 * @param {number} newerRevisionId
 	 * @param {import('./updateChecker').CommentsData} commentsData
 	 * @throws {CdError}
 	 * @private
 	 */
-	async showDiff(olderRevisionId, newerRevisionId, commentsData) {
+	async showDiff(type, olderRevisionId, newerRevisionId, commentsData) {
 		const [revisions, body] = await Promise.all([
 			this.getSourcePage().getRevisions({
 				revids: [olderRevisionId, newerRevisionId],
@@ -1945,7 +1946,13 @@ class Comment extends mixIntoClass(
 							.attr('data-instantdiffs-link', 'event')
 							.attr('data-instantdiffs-options', JSON.stringify({ setClasses: 'clear' }))
 
-							.text(cd.s('comment-diff-full')),
+							.text(
+								cd.s(
+									type === 'changedSince'
+										? 'comment-diff-full-changedsince'
+										: 'comment-diff-full-changed',
+								),
+							),
 						cd.sParse('dot-separator'),
 						$('<a>')
 							.attr('href', cd.page.getUrl({ action: 'history' }))
@@ -2026,6 +2033,7 @@ class Comment extends mixIntoClass(
 							diffLinkTyped.setPending(true)
 							try {
 								await this.showDiff(
+									type,
 									/** @type {number} */ (
 										type === 'changedSince' ? comparedRevisionId : currentRevisionId
 									),
