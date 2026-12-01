@@ -36,7 +36,9 @@ a:not([href]) {
 }
 
 .cd-setting-highlight {
-	background-color: var(--background-color-progressive-subtle, #eaf3ff);
+	@highlight-color: var(--background-color-progressive-subtle, #eaf3ff);
+	background-color: @highlight-color;
+	box-shadow: 0 0 0 4px @highlight-color;
 }
 
 .oo-ui-windowManager-modal > .oo-ui-dialog {
@@ -76,6 +78,8 @@ a:not([href]) {
 }
 
 .cd-settings-search-jump.oo-ui-buttonWidget {
+	margin-inline-start: 2px;
+	transform: translateY(-1px);
 	vertical-align: middle;
 
 	> .oo-ui-buttonElement-button {
