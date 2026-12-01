@@ -3,7 +3,7 @@ name: comment-markup-bug
 description: "Reproduce and fix a bug where CD mangles markup inside a comment: editing loads it into the input wrong, or posting turns the input into wrong wikitext. Use when such a bug is reported, usually with a diff link."
 ---
 
-A comment's markup makes a **round trip**: editing turns its code into the input value (`CommentSource#toInputValue`), and posting turns the input back into code (`CommentFormInputTransformer.inputToCode`, called from `buildEdit`). Both directions mask code they mustn't touch with `TextMasker#maskSensitiveCode` and then rework line breaks, indentation, and paragraphs in what's left. A comment placed in the wrong spot or with the wrong boundaries is a locator or parser bug: use the `parser-bug` skill. Wrong wikitext from quoting, pasting, or dropping rich text is the `html-to-wikitext-bug` skill's.
+A comment's markup makes a **round trip**: editing turns its code into the input value (`CommentSource#toInputValue`), and posting turns the input back into code (`CommentFormInputTransformer.inputToCode`, called from `buildEdit`). Both directions mask code they mustn't touch with `TextMasker#maskSensitiveCode` and then rework line breaks, indentation, and paragraphs in what's left. Use [locator-bug](../locator-bug/SKILL.md) for a missing or wrong wikitext span and [parser-bug](../parser-bug/SKILL.md) for wrong rendered boundaries. Wrong wikitext from quoting, pasting, or dropping rich text is the `html-to-wikitext-bug` skill's.
 
 The round trip is lossy by design. Line breaks that render nothing are collapsed into spaces at level 0, and line breaks around block elements and masked blocks are squashed. A bug is a loss that changes what the page renders or what the author laid out on purpose.
 
