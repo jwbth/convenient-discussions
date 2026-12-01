@@ -1,6 +1,7 @@
 ---
 name: html-to-wikitext-bug
-description: Reproduce and fix a bug in CD's HTML-to-wikitext conversion, where quoting, pasting, or dropping rich text into the comment input gives wrong wikitext. Use when such a bug is reported, usually with the source HTML or a comment link.
+description: Use when CD produces wrong wikitext when quoting, pasting, or dropping rich text into the comment input.
+argument-hint: Source HTML or comment link
 ---
 
 All three sources share one pipeline, and a bug in a shared stage shows in each of them:

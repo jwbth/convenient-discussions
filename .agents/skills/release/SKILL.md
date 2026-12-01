@@ -1,6 +1,6 @@
 ---
 name: release
-description: Publish a CD release on GitHub, which deploys it to the wikis. Use when the user says to release.
+description: Use when the user asks to publish a CD release.
 ---
 
 Publishing a GitHub release triggers [`prod-build.yml`](../../../.github/workflows/prod-build.yml), which builds, tests, and deploys to the wikis. `deploy.js` takes the version from the release's tag for its edit summaries.

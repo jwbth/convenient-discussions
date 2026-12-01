@@ -1,6 +1,7 @@
 ---
 name: locator-bug
-description: "Diagnose and fix CD's “Couldn't find the comment/section in the source code” error or a wrong wikitext span for a rendered comment or section. A link to the target is enough to start."
+description: Use when CD reports it couldn't find a comment or section in the source code or selects the wrong wikitext span for one.
+argument-hint: Comment or section link
 ---
 
 ## 1. Capture the failed lookup

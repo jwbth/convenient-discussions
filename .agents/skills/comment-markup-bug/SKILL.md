@@ -1,6 +1,7 @@
 ---
 name: comment-markup-bug
-description: "Reproduce and fix a bug where CD mangles markup inside a comment: editing loads it into the input wrong, or posting turns the input into wrong wikitext. Use when such a bug is reported, usually with a diff link."
+description: Use when CD mangles a comment's markup while loading it into the edit form or turning the form input into wikitext for posting.
+argument-hint: Diff link
 ---
 
 A comment's markup makes a **round trip**: editing turns its code into the input value (`CommentSource#toInputValue`), and posting turns the input back into code (`CommentFormInputTransformer.inputToCode`, called from `buildEdit`). Both directions mask code they mustn't touch with `TextMasker#maskSensitiveCode` and then rework line breaks, indentation, and paragraphs in what's left. Use [locator-bug](../locator-bug/SKILL.md) for a missing or wrong wikitext span and [parser-bug](../parser-bug/SKILL.md) for wrong rendered boundaries. Wrong wikitext from quoting, pasting, or dropping rich text is the `html-to-wikitext-bug` skill's.
