@@ -321,7 +321,7 @@
 	"navpanel-jumpfirst": "Go to the first new comment",
 	"navpanel-jumplast": "Go to the last new comment",
 	"navpanel-jump-popup-title": "New feature",
-	"navpanel-jump-popup-text": "<p>Make a <em>long click</em> on the down arrow to <strong>go to the last new comment</strong>, or on the up arrow to go to the first. Alternatively, use Shift+click or Shift+$1 and Shift+$2.</p>\n\n<p>You can also <span class=\"cd-notification-settings-separateNewCommentJumpButtons\">[[$3|show separate buttons for these actions]]</span> in the navigation panel.</p>",
+	"navpanel-jump-popup-text": "<p>Make a <em>long click</em> on the down arrow to <strong>go to the last new comment</strong>, or on the up arrow to go to the first. Alternatively, use Shift+click or Shift+$1 and Shift+$2.</p>\n\n<p>You can also <span class=\"cd-notification-settings-separateNewCommentJumpButtons\">[[$3|show separate buttons for these actions]]</span>.</p>",
 	"navpanel-firstunseen": "Go to the first unread comment",
 	"navpanel-firstunseen-hidden-title": "The comment is in a collapsed thread",
 	"navpanel-firstunseen-hidden": "Scrolled to the thread.\n<ul>\n<li class=\"cd-notification-expandThread\">[[$1|Expand the thread and scroll to the comment]]</li>\n<li class=\"cd-notification-markThreadAsRead\">[[$2|Mark the thread as read and scroll to the next unread comment]]</li>\n</ul>",
