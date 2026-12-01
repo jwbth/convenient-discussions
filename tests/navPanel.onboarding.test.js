@@ -126,7 +126,7 @@ test('the settings reboot adds dedicated jump buttons around the previous and ne
 	expect(first).toHaveProperty('style.display', 'none')
 	expect(last).toHaveProperty('style.display', 'none')
 
-	settings.get.mockImplementation((key) => key === 'separateNewCommentJumpButtons')
+	settings.get.mockImplementation((key) => key === 'firstLastNewCommentButtons')
 	navPanel.setup()
 	showNewCommentButtons()
 	expect(document.querySelector(popupSelector)).toBeNull()

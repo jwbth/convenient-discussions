@@ -129,8 +129,7 @@ class NavPanel {
 
 					/** @type {'shift'[]} */
 					const navigationModifiers = event.shiftKey ? ['shift'] : []
-					const useSeparateButton = event.shiftKey &&
-						cd.settings.get('separateNewCommentJumpButtons')
+					const useSeparateButton = event.shiftKey && cd.settings.get('firstLastNewCommentButtons')
 					// W or Shift+W
 					if (keyCombination(event, newCommentNavigationKeyCodes.previous, navigationModifiers)) {
 						if (useSeparateButton) {
@@ -338,7 +337,7 @@ class NavPanel {
 
 		const hasNewComments = commentManager.getAll().some((comment) => comment.hasFlag('new'))
 		this.state.hasNewComments = hasNewComments
-		const showJumpButtons = hasNewComments && cd.settings.get('separateNewCommentJumpButtons')
+		const showJumpButtons = hasNewComments && cd.settings.get('firstLastNewCommentButtons')
 		if (hasNewComments) {
 			this.state.previousButton.setCombinedJump(!showJumpButtons)
 			this.state.nextButton.setCombinedJump(!showJumpButtons)
@@ -383,11 +382,11 @@ class NavPanel {
 					),
 					{
 						callbacks: {
-							'cd-notification-settings-separateNewCommentJumpButtons': (_event, button) => {
+							'cd-notification-settings-firstLastNewCommentButtons': (_event, button) => {
 								cd.settings.showDialogOnButtonClick(
 									button,
 									'navigationPanel',
-									'.cd-setting-separateNewCommentJumpButtons input',
+									'.cd-setting-firstLastNewCommentButtons input',
 								)
 							},
 						},
@@ -451,7 +450,9 @@ class NavPanel {
 		if (!this.isMounted() || !this.state?.hasNewComments) return
 
 		const { previous, next } = commentManager.getNewCommentTargets()
-		const firstAvailable = Boolean(commentManager.getNewCommentTarget('previous', { extreme: true }))
+		const firstAvailable = Boolean(
+			commentManager.getNewCommentTarget('previous', { extreme: true }),
+		)
 		const lastAvailable = Boolean(commentManager.getNewCommentTarget('next', { extreme: true }))
 		this.state.previousButton.setAvailability(Boolean(previous), firstAvailable)
 		this.state.nextButton.setAvailability(Boolean(next), lastAvailable)
