@@ -36,6 +36,46 @@ async function injectAndWaitForCd(page) {
 }
 
 test.describe('Comment form restoration after page reload', () => {
+	for (const afterSubmission of [false, true]) {
+		test(`restores the focused draft and caret ${afterSubmission ? 'after a submission' : 'after an in-place refresh'}`, async ({
+			page,
+		}) => {
+			await setupConvenientDiscussions(page, { settings: { useCodeMirror: false } })
+
+			const result = await page.evaluate(async (afterSubmission) => {
+				const cd = /** @type {typeof import('../src/loader/cd').default} */ (
+					/** @type {unknown} */ (window.convenientDiscussions)
+				)
+				const [firstSection, secondSection] = cd.sections.filter((section) =>
+					section.canBeReplied(),
+				)
+				const firstForm = firstSection.reply({ focus: false })
+				const draft = secondSection.reply({ focus: false })
+				const input = /** @type {HTMLTextAreaElement} */ (
+					draft.commentInput.getEditableElement()[0]
+				)
+				input.value = 'A draft in the other form'
+				const oldRoot = cd.api.getRootElement()
+
+				// Start at the refresh following a successful edit so the test can run without posting.
+				const refresh = afterSubmission
+					? firstForm.reloadPage({ submittedCommentForm: firstForm })
+					: cd.api.rebootPage()
+				input.focus()
+				input.setSelectionRange(7, 7)
+				await refresh
+
+				return {
+					refreshed: cd.api.getRootElement() !== oldRoot,
+					focused: document.activeElement === input,
+					caret: [input.selectionStart, input.selectionEnd],
+				}
+			}, afterSubmission)
+
+			expect(result).toEqual({ refreshed: true, focused: true, caret: [7, 7] })
+		})
+	}
+
 	test('should restore a reply form to its place (inside .cd-replyButtonWrapper) after F5 reload', async ({
 		page,
 	}) => {

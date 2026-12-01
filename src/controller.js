@@ -2074,9 +2074,12 @@ class Controller extends EventEmitter {
 
 		cd.debug.stopTimer('get HTML')
 
+		// The startReboot listeners detach the forms before we replace the page content.
+		const restoreInputFocus = commentFormManager.getInputFocusRestorer()
 		this.emit('startReboot')
 
 		await this.bootTalkPage(bootProcess, true)
+		restoreInputFocus?.()
 
 		this.emit('reboot')
 

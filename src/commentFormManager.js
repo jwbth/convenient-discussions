@@ -305,6 +305,41 @@ class CommentFormManager extends EventEmitter {
 	}
 
 	/**
+	 * Capture the focused input of a form that can be reattached during a page refresh.
+	 *
+	 * @returns {(() => void) | undefined}
+	 */
+	getInputFocusRestorer() {
+		const input = document.activeElement
+		if (!(input instanceof HTMLElement)) return
+
+		const form = this.items.find((commentForm) => commentForm.$element[0].contains(input))
+		if (!form) return
+
+		const nativeInput =
+			input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ? input : undefined
+		const editor = form.commentInput.codeMirror?.view
+		if (!nativeInput && editor?.contentDOM !== input) return
+
+		const start = nativeInput?.selectionStart
+		const end = nativeInput?.selectionEnd
+		const direction = nativeInput?.selectionDirection ?? undefined
+
+		return () => {
+			if (!input.isConnected || document.activeElement !== document.body) return
+
+			if (editor?.contentDOM === input) {
+				editor.focus()
+			} else if (nativeInput) {
+				nativeInput.focus({ preventScroll: true })
+				if (typeof start === 'number' && typeof end === 'number') {
+					nativeInput.setSelectionRange(start, end, direction)
+				}
+			}
+		}
+	}
+
+	/**
 	 * Detach the comment forms keeping events. Also reset some of their properties.
 	 */
 	detach = () => {
