@@ -19,6 +19,7 @@ vi.mock('../src/updateChecker', () => ({ default: new OO.EventEmitter() }))
 vi.mock('../src/commentManager', () => ({
 	default: {
 		getAll: vi.fn(),
+		getNewCommentTarget: vi.fn(),
 		getNewCommentTargets: () => ({}),
 		goToNewCommentInDirection: vi.fn(),
 		query: () => [],
@@ -67,6 +68,7 @@ beforeEach(() => {
 	cd.mws = (name) => name
 	cd.page.isActive = () => true
 	vi.mocked(commentManager.getAll).mockReturnValue([])
+	vi.mocked(commentManager.getNewCommentTarget).mockReset()
 	vi.mocked(commentManager.goToNewCommentInDirection).mockReset().mockReturnValue(true)
 	const values = new Map()
 	settings.get.mockImplementation((key) => values.get(key))
@@ -115,4 +117,44 @@ test.each([
 	expect(commentManager.goToNewCommentInDirection).toHaveBeenCalledExactlyOnceWith(direction, true)
 	expect(document.querySelector(popupSelector)).not.toBeNull()
 	expect(settings.saveSettingOnTheFly).not.toHaveBeenCalled()
+})
+
+test('the settings reboot adds dedicated jump buttons around the previous and next buttons', () => {
+	showNewCommentButtons()
+	const first = document.getElementById('cd-navPanel-jumpToFirstButton')
+	const last = document.getElementById('cd-navPanel-jumpToLastButton')
+	expect(first).toHaveProperty('style.display', 'none')
+	expect(last).toHaveProperty('style.display', 'none')
+
+	settings.get.mockImplementation((key) => key === 'separateNewCommentJumpButtons')
+	navPanel.setup()
+	showNewCommentButtons()
+	const [newComment] = commentManager.getAll()
+	vi.mocked(commentManager.getNewCommentTarget).mockImplementation((direction) =>
+		direction === 'previous' ? newComment : undefined,
+	)
+	showNewCommentButtons()
+
+	const visibleButtons = [
+		...document.querySelectorAll('.cd-navPanel-newCommentButton, .cd-navPanel-jumpButton'),
+	]
+		.filter((element) => !element.matches('[style*="display: none"]'))
+		.map(({ id }) => id)
+	expect(visibleButtons).toEqual([
+		'cd-navPanel-jumpToFirstButton',
+		'cd-navPanel-previousButton',
+		'cd-navPanel-nextButton',
+		'cd-navPanel-jumpToLastButton',
+	])
+	expect(first?.ariaDisabled).toBe('false')
+	expect(last?.ariaDisabled).toBe('true')
+	first?.click()
+	last?.click()
+	expect(commentManager.goToNewCommentInDirection).toHaveBeenCalledExactlyOnceWith('previous', true)
+
+	settings.get.mockReturnValue(false)
+	navPanel.setup()
+	showNewCommentButtons()
+	expect(first).toHaveProperty('style.display', 'none')
+	expect(last).toHaveProperty('style.display', 'none')
 })

@@ -46,6 +46,7 @@ import { createIcon, wrapHtml } from './utils-window'
  * @property {boolean} outdent
  * @property {number} outdentLevel
  * @property {'compact'|'spacious'|null} commentDisplay
+ * @property {boolean} separateNewCommentJumpButtons
  * @property {boolean} showContribsLink
  * @property {boolean} confirmThanks
  * @property {boolean} showToolbar
@@ -234,6 +235,7 @@ class Settings extends EventEmitter {
 			outdentLevel: 'number',
 			commentDisplay: 'radio',
 			removeData: 'button',
+			separateNewCommentJumpButtons: 'checkbox',
 			showContribsLink: 'checkbox',
 			confirmThanks: 'checkbox',
 			showToolbar: 'checkbox',
@@ -301,6 +303,7 @@ class Settings extends EventEmitter {
 			'notifyCollapsedThreads': false,
 			'outdent': true,
 			'outdentLevel': 15,
+			'separateNewCommentJumpButtons': false,
 			'showContribsLink': false,
 			'confirmThanks': true,
 			'showToolbar': true,
@@ -447,6 +450,13 @@ class Settings extends EventEmitter {
 						name: 'countEditsAsNewComments',
 						type: this.scheme.controlTypes.countEditsAsNewComments,
 						label: cd.s('sd-counteditsasnewcomments'),
+					},
+					{
+						name: 'separateNewCommentJumpButtons',
+						type: this.scheme.controlTypes.separateNewCommentJumpButtons,
+						label: cd.s('sd-separatenewcommentjumpbuttons'),
+						classes: ['cd-setting-separateNewCommentJumpButtons'],
+						requiresReboot: true,
 					},
 					{
 						name: 'improvePerformance',

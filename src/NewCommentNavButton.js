@@ -8,6 +8,21 @@ const longPressDuration = 1000
 export const newCommentNavigationKeyCodes = { previous: 87, next: 83 }
 
 /**
+ * The bar is shown when the button offers the jump action.
+ *
+ * @returns {JQuery<SVGElement>}
+ */
+export function createNewCommentNavigationIcon() {
+	return createIcon(
+		`
+		<path d="${chevronPath}" />
+		<rect class="cd-navPanel-chevronLine" x="1.5" y="0" width="17" height="2" />
+	`,
+		16,
+	)
+}
+
+/**
  * A navigation button whose secondary action jumps to the first or last new comment.
  */
 export default class NewCommentNavButton extends NavPanelButton {
@@ -46,14 +61,7 @@ export default class NewCommentNavButton extends NavPanelButton {
 		})
 		const { element } = this
 		element.setAttribute('aria-keyshortcuts', `${shortcut} ${jumpShortcut} Shift+Enter Shift+Space`)
-		const $icon = createIcon(
-			`
-			<path d="${chevronPath}" />
-			<rect class="cd-navPanel-chevronLine" x="1.5" y="0" width="17" height="2" />
-		`,
-			16,
-		)
-		element.append($icon[0])
+		element.append(createNewCommentNavigationIcon()[0])
 
 		this.setAction((event) => {
 			if (event.type === 'click' && event.detail && this.suppressClick) {
@@ -92,6 +100,16 @@ export default class NewCommentNavButton extends NavPanelButton {
 		element.addEventListener('contextmenu', (event) => {
 			if (this.pointerId !== undefined) event.preventDefault()
 		})
+	}
+
+	/**
+	 * @param {boolean} directionAvailable
+	 * @param {boolean} jumpAvailable
+	 */
+	setAvailability(directionAvailable, jumpAvailable) {
+		this.element.classList.toggle('cd-navPanel-directionUnavailable', !directionAvailable)
+		this.element.classList.toggle('cd-navPanel-jumpUnavailable', !jumpAvailable)
+		this.setDisabled(!directionAvailable && !jumpAvailable)
 	}
 
 	/**

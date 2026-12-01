@@ -109,18 +109,26 @@
 	}
 }
 
-.cd-navPanel-newCommentButton {
-	@jumpActionSelectors: ~'.cd-navPanel-shift:hover *, .cd-navPanel-longPress, .cd-navPanel-keyboardShift';
-
-	touch-action: manipulation;
-
+.cd-navPanel-newCommentButton,
+.cd-navPanel-jumpButton {
 	svg {
 		pointer-events: none;
 	}
 
-	&#cd-navPanel-nextButton svg {
+	&#cd-navPanel-nextButton svg,
+	&#cd-navPanel-jumpToLastButton svg {
 		transform: rotate(180deg);
 	}
+}
+
+.cd-navPanel-jumpButton.cd-button-disabled:hover {
+	background-color: transparent;
+}
+
+.cd-navPanel-newCommentButton {
+	@jumpActionSelectors: ~'.cd-navPanel-shift:hover *, .cd-navPanel-longPress, .cd-navPanel-keyboardShift';
+
+	touch-action: manipulation;
 
 	.cd-navPanel-chevronLine {
 		display: none;
@@ -137,6 +145,12 @@
 		&:not(.cd-navPanel-keyboardPressed) {
 			background-color: transparent;
 		}
+	}
+
+	&.cd-navPanel-jumpUnavailable:is(@{jumpActionSelectors}) {
+		color: var(--color-disabled, #72777d);
+		cursor: default;
+		background-color: transparent;
 	}
 }
 

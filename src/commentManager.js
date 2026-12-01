@@ -1296,16 +1296,21 @@ export class CommentManager extends EventEmitter {
 	 *
 	 * @param {'previous' | 'next'} direction
 	 * @param {object} [options]
-	 * @param {boolean} [options.extreme] Search from the beginning or end of the page.
+	 * @param {boolean} [options.extreme] Target the first or last new comment if it is outside the
+	 *   viewport.
 	 * @returns {C | undefined}
 	 */
 	getNewCommentTarget(direction, { extreme = false } = {}) {
 		if (extreme) {
 			const isNew = (/** @type {C} */ comment) => comment.hasFlag('new')
 
-			return direction === 'previous'
+			const comment = direction === 'previous'
 				? this.items.find(isNew)
 				: this.items[this.items.findLastIndex(isNew)]
+			// Jumping can still reveal a collapsed comment whose expand note is in the viewport.
+			if (comment && (comment.isCollapsed() || !comment.isInViewport())) return comment
+
+			return
 		}
 
 		return this.findNewCommentOutsideViewport(direction, this.findOneInViewport())

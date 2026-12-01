@@ -73,7 +73,7 @@ test('finds targets across a gap and never wraps at the page ends', () => {
 	expect(manager.getNewCommentTargets()).toEqual({ previous: first, next: undefined })
 })
 
-test('finds the first and last new comments regardless of the viewport', () => {
+test('finds the first and last new comments, including a collapsed one in the viewport', () => {
 	addComment(0, 10, { isNew: false })
 	const first = addComment(80, 90)
 	const last = addComment(110, 120, { collapsed: true })
@@ -82,6 +82,24 @@ test('finds the first and last new comments regardless of the viewport', () => {
 	expect(manager.getNewCommentTarget('previous', { extreme: true })).toBe(first)
 	expect(manager.getNewCommentTarget('next', { extreme: true })).toBe(last)
 })
+
+test.each(/** @type {const} */ (['previous', 'next']))(
+	'direct jump in the %s direction skips a tall endpoint that counts as visible',
+	(direction) => {
+		if (direction === 'next') addComment(0, 20)
+		const endpoint = addComment(130, 600)
+		if (direction === 'previous') addComment(650, 660)
+		const scrollTo = vi.spyOn(endpoint, 'scrollTo').mockImplementation(() => {})
+		vi.spyOn(controller, 'isAutoScrolling').mockReturnValue(false)
+
+		expect(manager.goToNewCommentInDirection(direction, true)).toBe(false)
+		expect(scrollTo).not.toHaveBeenCalled()
+
+		vi.stubGlobal('scrollY', 250)
+		expect(manager.goToNewCommentInDirection(direction, true)).toBe(true)
+		expect(scrollTo).toHaveBeenCalledOnce()
+	},
+)
 
 test('can navigate to an out-of-view collapsed thread when no visible new comment is in that direction', () => {
 	addComment(130, 150)

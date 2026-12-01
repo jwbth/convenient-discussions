@@ -1,10 +1,13 @@
 // @ts-check
 import { expect, test } from '@playwright/test'
 
-import { setupConvenientDiscussions } from './helpers/test-utils.js'
+import { setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
 
-test('new comment onboarding stays beside the next button while scrolling', async ({ page }) => {
-	await setupConvenientDiscussions(page, { settings: { 'newCommentJump-onboarded': false } })
+test.beforeEach(async ({ page }) => {
+	await setupConvenientDiscussions(page, {
+		url: `${TEST_PAGES.JWBTH_TEST}?uselang=en`,
+		settings: { 'newCommentJump-onboarded': false },
+	})
 	await page.evaluate(async () => {
 		const moduleUrl = performance
 			.getEntriesByType('resource')
@@ -20,7 +23,9 @@ test('new comment onboarding stays beside the next button while scrolling', asyn
 		readStatus.announceVisitStart()
 		window.scrollTo({ top: 0, behavior: 'instant' })
 	})
+})
 
+test('new comment onboarding stays beside the next button while scrolling', async ({ page }) => {
 	const popup = page.locator('.cd-navPanel-jumpOnboarding .oo-ui-popupWidget-popup')
 	await expect(popup).toBeInViewport()
 	const before = await popup.evaluate((element) => element.getBoundingClientRect().top)
@@ -44,4 +49,16 @@ test('new comment onboarding stays beside the next button while scrolling', asyn
 		}),
 	])
 	expect(anchorY).toBeCloseTo(nextButtonCenterY, 0)
+})
+
+test('new comment onboarding opens and focuses the separate jump buttons setting', async ({ page }) => {
+	const popup = page.locator('.cd-navPanel-jumpOnboarding')
+	await popup.getByRole('link', { name: 'show separate buttons for these actions' }).press('Enter')
+
+	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
+	const checkbox = dialog.getByRole('checkbox', {
+		name: 'Show separate buttons to go to the first and last new comments',
+		exact: true,
+	})
+	await expect(checkbox).toBeFocused()
 })

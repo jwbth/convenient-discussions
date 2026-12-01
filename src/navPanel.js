@@ -2,7 +2,10 @@ import { cdxIconCheck, cdxIconOngoingConversation, cdxIconReload } from '@wikime
 
 import LiveTimestamp from './LiveTimestamp'
 import NavPanelButton from './NavPanelButton'
-import NewCommentNavButton, { newCommentNavigationKeyCodes } from './NewCommentNavButton'
+import NewCommentNavButton, {
+	createNewCommentNavigationIcon,
+	newCommentNavigationKeyCodes,
+} from './NewCommentNavButton'
 import commentFormManager from './commentFormManager'
 import commentManager from './commentManager'
 import controller from './controller'
@@ -34,6 +37,25 @@ const markAsReadIcon = `
 `
 
 /**
+ * @param {'previous' | 'next'} direction
+ * @returns {NavPanelButton}
+ */
+function createNewCommentJumpButton(direction) {
+	const first = direction === 'previous'
+	const button = new NavPanelButton({
+		classes: ['cd-navPanel-jumpButton', 'cd-icon'],
+		id: first ? 'cd-navPanel-jumpToFirstButton' : 'cd-navPanel-jumpToLastButton',
+		tooltip: cd.s(first ? 'navpanel-jumpfirst' : 'navpanel-jumplast'),
+		action: () => {
+			commentManager.goToNewCommentInDirection(direction, true)
+		},
+	}).hide()
+	$(button.element).append(createNewCommentNavigationIcon())
+
+	return button
+}
+
+/**
  * Singleton representing the navigation panel.
  */
 class NavPanel {
@@ -49,8 +71,10 @@ class NavPanel {
 	 *
 	 * @typedef {object} State
 	 * @property {NavPanelButton} refreshButton
+	 * @property {NavPanelButton} jumpToFirstButton
 	 * @property {NewCommentNavButton} previousButton
 	 * @property {NewCommentNavButton} nextButton
+	 * @property {NavPanelButton} jumpToLastButton
 	 * @property {boolean} hasNewComments
 	 * @property {NavPanelButton} firstUnreadButton
 	 * @property {NavPanelButton} commentFormButton
@@ -168,12 +192,14 @@ class NavPanel {
 		})
 		this.updateRefreshButton(0)
 
+		this.state.jumpToFirstButton = createNewCommentJumpButton('previous')
 		this.state.previousButton = new NewCommentNavButton('previous', (extreme) => {
 			commentManager.goToNewCommentInDirection('previous', extreme)
 		}).hide()
 		this.state.nextButton = new NewCommentNavButton('next', (extreme) => {
 			commentManager.goToNewCommentInDirection('next', extreme)
 		}).hide()
+		this.state.jumpToLastButton = createNewCommentJumpButton('next')
 		controller.on('modifierChange', this.updateModifierState)
 		this.updateModifierState(controller.getModifierState())
 		window.addEventListener('blur', this.cancelNewCommentButtonPresses)
@@ -198,8 +224,10 @@ class NavPanel {
 
 		this.$element.append(
 			this.state.refreshButton.element,
+			this.state.jumpToFirstButton.element,
 			this.state.previousButton.element,
 			this.state.nextButton.element,
+			this.state.jumpToLastButton.element,
 			this.state.firstUnreadButton.element,
 			this.state.commentFormButton.element,
 		)
@@ -232,17 +260,6 @@ class NavPanel {
 		this.$element?.toggleClass('cd-navPanel-shift', shift).toggleClass('cd-navPanel-cmd', cmd)
 	}
 
-	/**
-	 * Keep the button interactive for the shortcut when ordinary navigation is unavailable.
-	 *
-	 * @param {NewCommentNavButton} button
-	 * @param {boolean} available
-	 * @private
-	 */
-	updateNewCommentButton(button, available) {
-		button.element.classList.toggle('cd-navPanel-directionUnavailable', !available)
-	}
-
 	/** @private */
 	cancelNewCommentButtonPresses = () => {
 		this.state?.previousButton.cancelPress()
@@ -273,8 +290,10 @@ class NavPanel {
 		this.cancelNewCommentButtonPresses()
 		this.hideNewCommentJumpPopup()
 		this.state.hasNewComments = false
+		this.state.jumpToFirstButton.hide()
 		this.state.previousButton.hide()
 		this.state.nextButton.hide()
+		this.state.jumpToLastButton.hide()
 		this.state.firstUnreadButton.hide()
 		this.state.commentFormButton.hide()
 		clearTimeout(this.utirbtTimeout)
@@ -313,6 +332,9 @@ class NavPanel {
 		}
 		this.state.previousButton.toggle(hasNewComments)
 		this.state.nextButton.toggle(hasNewComments)
+		const showJumpButtons = hasNewComments && cd.settings.get('separateNewCommentJumpButtons')
+		this.state.jumpToFirstButton.toggle(showJumpButtons)
+		this.state.jumpToLastButton.toggle(showJumpButtons)
 		if (hasNewComments) this.maybeOnboardToNewCommentJump()
 	}
 
@@ -338,7 +360,19 @@ class NavPanel {
 						'navpanel-jump-popup-text',
 						String.fromCodePoint(newCommentNavigationKeyCodes.previous),
 						String.fromCodePoint(newCommentNavigationKeyCodes.next),
+						'#cd-settings-link',
 					),
+					{
+						callbacks: {
+							'cd-notification-settings-separateNewCommentJumpButtons': (_event, button) => {
+								cd.settings.showDialogOnButtonClick(
+									button,
+									'talkPage',
+									'.cd-setting-separateNewCommentJumpButtons input',
+								)
+							},
+						},
+					},
 				).children(),
 				$('<p>').append(dismiss.$element),
 			),
@@ -390,7 +424,7 @@ class NavPanel {
 	}
 
 	/**
-	 * Update which directions have a new comment beyond the viewport.
+	 * Update which new-comment navigation actions have a target outside the viewport.
 	 *
 	 * @private
 	 */
@@ -398,8 +432,12 @@ class NavPanel {
 		if (!this.isMounted() || !this.state?.hasNewComments) return
 
 		const { previous, next } = commentManager.getNewCommentTargets()
-		this.updateNewCommentButton(this.state.previousButton, Boolean(previous))
-		this.updateNewCommentButton(this.state.nextButton, Boolean(next))
+		const firstAvailable = Boolean(commentManager.getNewCommentTarget('previous', { extreme: true }))
+		const lastAvailable = Boolean(commentManager.getNewCommentTarget('next', { extreme: true }))
+		this.state.previousButton.setAvailability(Boolean(previous), firstAvailable)
+		this.state.nextButton.setAvailability(Boolean(next), lastAvailable)
+		this.state.jumpToFirstButton.setDisabled(!firstAvailable)
+		this.state.jumpToLastButton.setDisabled(!lastAvailable)
 	}
 
 	/**
