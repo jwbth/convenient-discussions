@@ -391,6 +391,11 @@ class Settings extends EventEmitter {
 						type: this.scheme.controlTypes.useBackgroundHighlighting,
 						label: cd.s('sd-usebackgroundhighlighting'),
 					},
+					{
+						name: 'confirmThanks',
+						type: this.scheme.controlTypes.confirmThanks,
+						label: cd.s('sd-confirmthanks'),
+					},
 				],
 			},
 			{
@@ -457,11 +462,6 @@ class Settings extends EventEmitter {
 						name: 'countEditsAsNewComments',
 						type: this.scheme.controlTypes.countEditsAsNewComments,
 						label: cd.s('sd-counteditsasnewcomments'),
-					},
-					{
-						name: 'confirmThanks',
-						type: this.scheme.controlTypes.confirmThanks,
-						label: cd.s('sd-confirmthanks'),
 					},
 					{
 						name: 'improvePerformance',
