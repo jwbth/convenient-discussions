@@ -14,7 +14,7 @@ Publishing a GitHub release triggers [`prod-build.yml`](../../../.github/workflo
    gh release create <new> --target <HEAD SHA> --title <new> --notes-file <file>
    ```
 
-   Notes list every `feat`, `fix`, and `ui` commit since the previous release (oldest first, each type in its own section, an empty section omitted), then the diff link:
+   Notes list every `feat`, `fix`, `perf`, and `ui` commit since the previous release (oldest first, each type in its own section, an empty section omitted), then the diff link. Leave out a reverted commit, its revert, and a commit that only fixes or speeds up a feature added in the same release: readers never met the feature's earlier state.
 
    ```md
    Feature commits:
@@ -22,6 +22,9 @@ Publishing a GitHub release triggers [`prod-build.yml`](../../../.github/workflo
 
    Fix commits:
    - [fix(form): …](https://github.com/jwbth/convenient-discussions/commit/<full SHA>)
+
+   Performance commits:
+   - [perf(parser): …](https://github.com/jwbth/convenient-discussions/commit/<full SHA>)
 
    UI commits:
    - [ui(form): …](https://github.com/jwbth/convenient-discussions/commit/<full SHA>)
