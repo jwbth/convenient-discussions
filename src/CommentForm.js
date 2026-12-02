@@ -14,7 +14,6 @@ import notifications from './notifications'
 import pageRegistry from './pageRegistry'
 import sectionManager from './sectionManager'
 import CdError from './shared/CdError'
-import Parser from './shared/Parser'
 import {
 	defined,
 	getNativePromiseState,
@@ -36,6 +35,7 @@ import {
 	buildEditSummary,
 	cleanUpPasteDom,
 	getElementFromPasteHtml,
+	getUserLink,
 	inputPropsAffectingCoords,
 	isExistentAnchor,
 	isInputFocused,
@@ -1926,7 +1926,7 @@ class CommentForm extends EventEmitter {
 								),
 						)
 						.get()
-						.map((/** @type {HTMLAnchorElement} */ el) => Parser.processLink(el)?.userName)
+						.map((/** @type {HTMLAnchorElement} */ el) => getUserLink(el)?.userName)
 						.filter(defined)
 						.map((/** @type {string} */ userName) => userRegistry.get(userName)),
 				),

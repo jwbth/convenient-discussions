@@ -15,7 +15,6 @@ import notifications from './notifications'
 import pageRegistry from './pageRegistry'
 import sectionManager from './sectionManager'
 import CdError from './shared/CdError'
-import Parser from './shared/Parser'
 import TreeWalker from './shared/TreeWalker'
 import {
 	defined,
@@ -24,14 +23,13 @@ import {
 	isElement,
 	isHeadingNode,
 	isInline,
-	parseWikiUrl,
 	sleep,
 } from './shared/utils-general'
 import toc from './toc'
 import updateChecker from './updateChecker'
 import { getUserInfo } from './utils-api'
 import { isCmdModifierPressed } from './utils-keyboard'
-import { copyText, isVisible, wrapHtml } from './utils-window'
+import { copyText, getUserLink, isVisible, parseLiveWikiUrl, wrapHtml } from './utils-window'
 import workerCode from './worker/worker?worker&inline-string'
 
 /**
@@ -1113,13 +1111,8 @@ class Controller extends EventEmitter {
 				const href = /** @type {string} */ ($(el).attr('href'))
 				if (!href.startsWith('#') && !href.startsWith(goToCommentUrl)) {
 					// External link: only handle if it points to the current page
-					try {
-						const url = new URL(href)
-						const pageName = parseWikiUrl(url.pathname)?.pageName ?? url.searchParams.get('title')
-						if (!pageName || pageRegistry.get(pageName) !== cd.page) {
-							return false
-						}
-					} catch {
+					const target = parseLiveWikiUrl(href)
+					if (target?.hostname !== cd.g.serverName || pageRegistry.get(target.pageName) !== cd.page) {
 						return false
 					}
 				}
@@ -1161,7 +1154,7 @@ class Controller extends EventEmitter {
 				return (
 					cd.g.userLinkRegexp.test(this.title) &&
 					!this.closest(excludeSelector) &&
-					Parser.processLink(this)?.userName === cd.user.getName()
+					getUserLink(this)?.userName === cd.user.getName()
 				)
 			})
 			.each((_, link) => {
@@ -1764,11 +1757,10 @@ class Controller extends EventEmitter {
 			let url
 			if ($button.is('a')) {
 				url = new URL(/** @type {HTMLAnchorElement} */ ($button[0]).href)
-				const titleParams = url.searchParams.getAll('title')
-				pageName = titleParams.length
-					? getLastArrayElementOrSelf(titleParams)
-					: parseWikiUrl(url.pathname)?.pageName
-				pageName = pageName?.replace(/^Special:NewSection\//i, '')
+				const target = parseLiveWikiUrl(url)
+				if (target?.hostname === cd.g.serverName) {
+					pageName = target.pageName.replace(/^Special:NewSection\//i, '')
+				}
 			} else if ($button.is('input')) {
 				pageName = /** @type {string} */ (
 					$button.closest('form').find('input[name="title"][type="hidden"]').val()

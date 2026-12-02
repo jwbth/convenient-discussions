@@ -19,22 +19,18 @@ vi.mock('../src/shared/cd', () => ({ default: cdMock }))
 
 vi.mock('../src/utils-window', () => ({
 	interlanguagePrefixes: new Set(['en', 'de', 'simple']),
-}))
-
-vi.mock('../src/utils-api', () => ({
-	handleApiReject: (/** @type {unknown} */ error) => {
-		throw error
-	},
-}))
-
-vi.mock('../src/shared/utils-general', async (importOriginal) => ({
-	...(await importOriginal()),
-	parseWikiUrl: (/** @type {string} */ url) => {
+	parseLiveWikiUrl: (/** @type {string} */ url) => {
 		const [, hostname, pageName] = /** @type {RegExpMatchArray} */ (
 			url.match(/^https:\/\/([^/]+)\/wiki\/(.*)$/)
 		)
 
 		return { hostname, pageName: decodeURIComponent(pageName).replace(/_/g, ' ') }
+	},
+}))
+
+vi.mock('../src/utils-api', () => ({
+	handleApiReject: (/** @type {unknown} */ error) => {
+		throw error
 	},
 }))
 

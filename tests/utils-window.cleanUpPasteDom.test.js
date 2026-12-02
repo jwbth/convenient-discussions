@@ -7,11 +7,10 @@ import { cleanUpPasteDom, getElementFromPasteHtml } from '../src/utils-window'
 
 cd.config = /** @type {any} */ ({ paragraphTemplates: [] })
 Object.assign(cd.g, {
-	serverName: 'ru.wikipedia.org',
 	isProbablyWmfSulWiki: true,
 	articlePathRegexp: /^\/wiki\/(.*)/,
-	startsWithScriptTitleRegexp: /^\/w\/index\.php\?title=/,
 })
+mw.config.set('wgScript', '/w/index.php')
 mw.config.set('wgFormattedNamespaces', { 6: 'Файл' })
 
 const iconSrc =
@@ -24,6 +23,14 @@ const iconSrc =
 const cleanUp = (html) => cleanUpPasteDom(getElementFromPasteHtml(html), document.body)
 
 describe('cleanUpPasteDom', () => {
+	test('uses the page title when pasting a rewritten red link', () => {
+		const { element } = cleanUp(
+			'<a class="new" href="https://ru.wikipedia.org/wiki/A?redlink=1">A</a>',
+		)
+
+		expect(element.querySelector('a')?.getAttribute('href')).toBe('/wiki/A')
+	})
+
 	test('keeps images in the form the transform API turns into file links', () => {
 		// Shape of an inline icon copied from a Parsoid read view, `resource` made absolute by the copy
 		const { element, isConvertible } = cleanUp(
@@ -57,6 +64,15 @@ describe('cleanUpPasteDom', () => {
 			'./Файл:Moskwa Metro Line D1.svg',
 			'https://example.org/',
 		])
+	})
+
+	test('keeps a revision-specific image link pointed at that revision', () => {
+		const href = 'https://ru.wikipedia.org/wiki/A?oldid=123#Notes'
+		const { element } = cleanUp(
+			`<span typeof="mw:File"><a href="${href}"><img src="${iconSrc}"></a></span>`,
+		)
+
+		expect(element.querySelector('a')?.getAttribute('href')).toBe(href)
 	})
 
 	test('keeps the plain text of thumbnail captions', () => {

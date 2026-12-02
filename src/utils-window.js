@@ -14,7 +14,6 @@ import {
 	decodeHtmlEntities,
 	defined,
 	isInline,
-	parseWikiUrl,
 	removeDirMarks,
 	spacesToUnderlines,
 	ucFirst,
@@ -23,6 +22,50 @@ import {
 import { parseTimestamp } from './shared/utils-timestamp'
 import { maskDistractingCode } from './shared/utils-wikitext'
 import userRegistry from './userRegistry'
+
+/**
+ * Read a wiki title from a live URL, which may have extra query parameters or a rewritten redlink.
+ *
+ * @param {string | URL} href
+ * @returns {(import('./shared/utils-general').ParsedWikiUrl & {search: string}) | undefined}
+ */
+export function parseLiveWikiUrl(href) {
+	if (typeof href === 'string' && !href.trim()) return
+
+	try {
+		const { protocol, hostname, pathname, search, searchParams, hash } =
+			typeof href === 'string' ? new URL(href, document.baseURI) : href
+		if (protocol !== 'https:' && protocol !== 'http:') return
+
+		const pathTitle = cd.g.articlePathRegexp.exec(pathname)?.[1]
+		const hasQueryTitle =
+			pathname === mw.config.get('wgScript') ||
+			(pathTitle === undefined && cd.g.articlePathRegexp.test(pathname + '?title='))
+		const title = hasQueryTitle
+			? searchParams.getAll('title').at(-1)
+			: pathTitle && decodeURIComponent(pathTitle)
+		if (title) {
+			return {
+				pageName: underlinesToSpaces(title),
+				hostname,
+				fragment: hash.slice(1) || undefined,
+				search,
+			}
+		}
+	} catch {
+		return
+	}
+}
+
+/**
+ * Identify the user linked from a live DOM anchor.
+ *
+ * @param {HTMLElement} element
+ * @returns {ReturnType<typeof Parser.processLink>}
+ */
+export function getUserLink(element) {
+	return Parser.processLink(element, parseLiveWikiUrl)
+}
 
 /**
  * List of tags allowed in user input. See
@@ -1086,7 +1129,7 @@ export function cleanUpPasteDom(element, containerElement) {
 		}
 
 		if (el.classList.contains('new')) {
-			const urlData = parseWikiUrl(href)
+			const urlData = parseLiveWikiUrl(href)
 			if (urlData?.hostname === location.hostname) {
 				el.setAttribute('href', mw.util.getUrl(urlData.pageName))
 			}
@@ -1199,7 +1242,7 @@ function prepareFileForConversion(fileElement) {
 		// A link to a file missing on this wiki would be worse than no image.
 		!(
 			(cd.g.isProbablyWmfSulWiki && src.includes('/wikipedia/commons/')) ||
-			(filePageUrl && parseWikiUrl(filePageUrl)?.hostname === location.hostname)
+			(filePageUrl && parseLiveWikiUrl(filePageUrl)?.hostname === location.hostname)
 		)
 	) {
 		return false
@@ -1215,8 +1258,8 @@ function prepareFileForConversion(fileElement) {
 	if (link?.classList.contains('mw-file-description')) {
 		link.setAttribute('href', resource)
 	} else if (link) {
-		const urlData = parseWikiUrl(link.getAttribute('href') || '')
-		if (urlData?.hostname === location.hostname) {
+		const urlData = parseLiveWikiUrl(link.getAttribute('href') || '')
+		if (urlData?.hostname === location.hostname && !urlData.search) {
 			link.setAttribute(
 				'href',
 				'./' + urlData.pageName + (urlData.fragment ? '#' + urlData.fragment : ''),

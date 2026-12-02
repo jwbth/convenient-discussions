@@ -1,12 +1,13 @@
 import { externalUrlToInterwikiLink } from './externalInterwikiPrefixes'
 import cd from './loader/cd'
-import { parseWikiUrl, sleep, underlinesToSpaces } from './shared/utils-general'
+import { sleep, underlinesToSpaces } from './shared/utils-general'
 import { encodeLinkLabel, encodeWikilink } from './shared/utils-wikitext'
 import { convertHtmlToWikitext } from './utils-api'
 import { es6ClassToOoJsClass, getMixinBaseClassPrototype } from './utils-oojs-class'
 import {
 	cleanUpPasteDom,
 	interlanguagePrefixes,
+	parseLiveWikiUrl,
 } from './utils-window'
 
 /**
@@ -1102,9 +1103,7 @@ class TextInputWidgetMixin {
 			return
 		}
 
-		// Check if URL has query parameters other than 'title'
-		const params = new URLSearchParams(urlObj.search)
-		const paramKeys = [...params.keys()]
+		const params = urlObj.searchParams
 
 		// Try to get an interwiki link from the URL of a known external interwiki prefix (only for WMF
 		// wikis)
@@ -1119,19 +1118,18 @@ class TextInputWidgetMixin {
 			})
 		}
 
-		// Special case: red links have action=edit and redlink=1 parameters. These should be converted
-		// to wikilinks (title parameter contains the page name)
+		// Red links can target either the article path or the script, and gadgets may remove
+		// action=edit to take users to the missing page.
+		const action = params.getAll('action').at(-1)
 		const isRedLink =
-			paramKeys.length === 3 &&
-			params.get('action') === 'edit' &&
-			params.get('redlink') === '1' &&
-			params.has('title')
+			params.getAll('redlink').at(-1) === '1' && (action === undefined || action === 'edit')
 
-		const hasOtherParams = paramKeys.some(
+		const hasOtherParams = [...params.keys()].some(
 			(key) => key !== 'title' && !(isRedLink && (key === 'action' || key === 'redlink')),
 		)
+		const parsedUrl = !hasOtherParams && parseLiveWikiUrl(urlObj)
 
-		if (hasOtherParams) {
+		if (!parsedUrl) {
 			// Can't convert to wikilink - use external link format if supported
 			if (!this.supportsComplexMarkup) {
 				return
@@ -1144,15 +1142,7 @@ class TextInputWidgetMixin {
 		this.pushPending().setDisabled(true)
 
 		try {
-			// Check if the URL looks like a wiki URL before proceeding
-			const looksLikeWikiUrl = cd.g.articlePathRegexp.test(urlObj.pathname) || params.has('title')
-
-			if (!looksLikeWikiUrl) {
-				// Doesn't look like a wiki URL - throw to fall back to external link format
-				throw new Error('URL does not look like a wiki URL')
-			}
-
-			return await this.convertUrlToWikilinkWithPrefix(url, urlObj, params, label, isShiftPressed)
+			return await this.convertUrlToWikilinkWithPrefix(parsedUrl, label, isShiftPressed)
 		} catch {
 			// Fall back to external link format on any error (if supported)
 			if (!this.supportsComplexMarkup) {
@@ -1210,21 +1200,19 @@ class TextInputWidgetMixin {
 	/**
 	 * Convert a URL to a wikilink by determining the interwiki prefix.
 	 *
-	 * @param {string} url
-	 * @param {URL} urlObj
-	 * @param {URLSearchParams} _params
+	 * @param {import('./shared/utils-general').ParsedWikiUrl} parsedUrl
 	 * @param {string} [label]
 	 * @param {boolean} [isShiftPressed] Whether Shift key is pressed
 	 * @returns {Promise<string>}
 	 * @private
 	 * @this {TextInputWidgetMixin & OO.ui.TextInputWidget}
 	 */
-	async convertUrlToWikilinkWithPrefix(url, urlObj, _params, label, isShiftPressed = false) {
+	async convertUrlToWikilinkWithPrefix(parsedUrl, label, isShiftPressed = false) {
 		// Get interwiki prefix
 		let interwikiPrefix
 
 		// Same domain = empty interwiki prefix (no need to load external script)
-		if (urlObj.hostname === cd.g.serverName) {
+		if (parsedUrl.hostname === cd.g.serverName) {
 			interwikiPrefix = ''
 		} else {
 			// Load the interwiki prefix detection script if not already loaded
@@ -1248,19 +1236,15 @@ class TextInputWidgetMixin {
 				throw new Error('getInterwikiPrefixForHostname not available')
 			}
 
-			interwikiPrefix = await window.getInterwikiPrefixForHostname(urlObj.hostname, cd.g.serverName)
+			interwikiPrefix = await window.getInterwikiPrefixForHostname(
+				parsedUrl.hostname,
+				cd.g.serverName,
+			)
 
 			if (interwikiPrefix === null) {
 				// No interwiki prefix available - throw to fall back to external link format
 				throw new Error('No interwiki prefix available')
 			}
-		}
-
-		// Parse the wiki URL
-		const parsedUrl = parseWikiUrl(url)
-		if (!parsedUrl) {
-			// Can't parse - throw to fall back to external link format
-			throw new Error('Failed to parse wiki URL')
 		}
 
 		// Check if we need a leading colon (for interlanguage prefixes, File and Category pages). The
@@ -1300,7 +1284,7 @@ class TextInputWidgetMixin {
 			label,
 			pageNameWithFragment,
 			isShiftPressed,
-			hostname: urlObj.hostname,
+			hostname: parsedUrl.hostname,
 		})
 	}
 

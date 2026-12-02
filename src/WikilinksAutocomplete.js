@@ -2,9 +2,8 @@ import BaseAutocomplete from './BaseAutocomplete'
 import CrossSiteMwTitle from './CrossSiteMwTitle'
 import cd from './loader/cd'
 import CdError from './shared/CdError'
-import { parseWikiUrl } from './shared/utils-general'
 import { handleApiReject } from './utils-api'
-import { interlanguagePrefixes } from './utils-window'
+import { interlanguagePrefixes, parseLiveWikiUrl } from './utils-window'
 
 /**
  * @typedef {object} WikilinkEntry
@@ -301,7 +300,7 @@ class WikilinksAutocomplete extends BaseAutocomplete {
 
 		if (!url) return
 
-		const parsed = parseWikiUrl(url)
+		const parsed = parseLiveWikiUrl(url)
 		if (!parsed || parsed.hostname === mw.config.get('wgServerName')) return
 
 		return { hostname: parsed.hostname, pageName: parsed.pageName }

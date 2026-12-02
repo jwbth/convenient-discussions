@@ -919,15 +919,16 @@ class Parser {
 	 * _For internal use._ Get a user name from a link, along with some other data about a page name.
 	 *
 	 * @param {ElementLike} element
+	 * @param {typeof parseWikiUrl} [parseUrl]
 	 * @returns {ProcessLinkReturn | undefined}
 	 */
-	static processLink(element) {
+	static processLink(element, parseUrl = parseWikiUrl) {
 		const href = element.getAttribute('href')
 		let userName
 		/** @type {LinkType} */
 		let linkType = 'unknown'
 		if (href) {
-			const { pageName, hostname, fragment } = parseWikiUrl(href) || {}
+			const { pageName, hostname, fragment } = parseUrl(href) || {}
 			if (!pageName || CommentSkeleton.isAnyId(fragment)) {
 				return
 			}
