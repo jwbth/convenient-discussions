@@ -139,19 +139,21 @@ describe('worker', () => {
 		expect(comments[0].text).toBe('Comment.')
 	})
 
-	test('DiscussionTools signature markup keeps the UserInfoCard button', () => {
+	test.each([false, true])('DiscussionTools signature markup keeps the UserInfoCard button (bdi: %s)', (wrapAuthorLink) => {
 		const id = 'c-Example-20260101000000'
 		const button = '<button type="button" class="ext-checkuser-userinfocard-button" data-username="Example"><span class="ext-checkuser-userinfocard-button__icon"></span></button>'
+		const authorLink = '<a href="/wiki/User:Example" title="User:Example">Example</a>'
+		const authorMarkup = wrapAuthorLink ? `<bdi lang="en" dir="ltr">${authorLink}</bdi>` : authorLink
 		const parseWithSignatureMarker = (/** @type {string} */ markerContents) =>
 			parse(
-				`<p><span data-mw-comment-start="" id="${id}"></span>Comment. <span data-mw-comment-sig="${id}">${markerContents}</span><a href="/wiki/User:Example" title="User:Example">Example</a> 00:00, 1 January 2026 (UTC)<span data-mw-comment-end="${id}"></span></p>`,
+				`<p><span data-mw-comment-start="" id="${id}"></span>Comment. <span data-mw-comment-sig="${id}">${markerContents}</span>${authorMarkup} 00:00, 1 January 2026 (UTC)<span data-mw-comment-end="${id}"></span></p>`,
 			).comments
 		const comments = parseWithSignatureMarker(button)
 
 		expect(comments).toHaveLength(1)
 		expect(comments[0].authorName).toBe('Example')
 		expect(comments[0].text).toBe('Comment.')
-		expect(comments[0].elementHtmls.join('')).toContain(`<span data-mw-comment-sig="${id}">${button}</span>`)
+		expect(comments[0].elementHtmls.join('')).toContain(`<span data-mw-comment-sig="${id}">${button}</span><span class="cd-signature">${authorMarkup}`)
 		expect(comments[0].htmlToCompare).toContain(`<span>${button}</span>`)
 
 		postMessageSpy.mockClear()

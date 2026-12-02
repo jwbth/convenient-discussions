@@ -152,6 +152,30 @@ test.each(['before', 'inside'])('moves the original UserInfoCard button from %s 
 	expect(openCard).toHaveBeenCalledOnce()
 })
 
+test('moves the UserInfoCard button when MediaWiki wraps the bot author link in bdi', () => {
+	const comment = createComment()
+	const part = comment.highlightables[0]
+	const botName = 'MediaWiki message delivery'
+	const id = 'c-MediaWiki_message_delivery-20261130185300-Tech_News:_2026-49'
+	part.innerHTML = `<span data-mw-comment-sig="${id}"><button type="button" class="${SpaciousComment.userInfoCardButtonClass}" data-username="${botName}"></button></span><bdi lang="en" dir="ltr"><a href="/wiki/User:MediaWiki_message_delivery" class="userlink">${botName}</a></bdi> <a href="#${id}" class="ext-discussiontools-init-timestamplink">${timestamp}</a><span data-mw-comment-end="${id}"></span>`
+	const button = part.querySelector('button')
+	const parser = new Parser(/** @type {any} */ ({ rootElement: part }))
+	parser.noSignatureElements = new Set()
+	Parser.punctuationRegexp = /[.!?]/
+	const signature = (/** @type {any} */ (parser)).getSignatureFromTimestamp({
+		element: part.querySelector('.ext-discussiontools-init-timestamplink'),
+	})
+	comment.signatureElement = signature.element
+	comment.authorLink = signature.authorLink
+	comment.authorTalkLink = signature.authorTalkLink
+	comment.author.getName = () => botName
+	comment.author.isTemporary = () => false
+
+	comment.replaceSignatureWithHeader()
+
+	expect(comment.authorLink.previousElementSibling).toBe(button)
+})
+
 test.each([false, true])('the CheckUser button follows the header author link (extra signatures: %s)', (hasExtraSignatures) => {
 	const comment = createComment()
 	const originalAuthorLink = comment.authorLink

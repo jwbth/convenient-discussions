@@ -443,9 +443,17 @@ class Parser {
 			// Tag with `lang` wrapping the entire comment *with* the user link
 			// https://zh.wikipedia.org/w/index.php?diff=93178867
 			if (isElement(node) && node.getAttribute('lang')) {
-				const lastChild = treeWalker.lastChild()
-				if (lastChild) {
-					node = lastChild
+				const child = node.firstChild
+				// A <bdi> around just the author link belongs to the signature. Leaving it behind
+				// separates the UserInfoCard marker from the signature.
+				if (
+					!(node.tagName === 'BDI' && child === node.lastChild &&
+						isElement(child) && child.tagName === 'A')
+				) {
+					const lastChild = treeWalker.lastChild()
+					if (lastChild) {
+						node = lastChild
+					}
 				}
 			}
 		} while (
