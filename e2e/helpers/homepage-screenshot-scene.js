@@ -1,39 +1,7 @@
 export const homepageCommentIds = {
 	opening: 'c-WikiEditor99-20260408144500',
 	supporting: 'c-DesertRose87-20260408154200',
-	nestedReply: 'c-User_4920-20260408174000',
 	historian: 'c-HistorianX-20260408190800',
-}
-
-/**
- * Restore the example's indentation before CD parses the rendered discussion.
- *
- * @param {Element} section
- * @param {typeof homepageCommentIds} commentIds
- */
-export function normalizeHomepageDiscussion(section, commentIds) {
-	const supporting = section.querySelector(`[id^="${commentIds.supporting}"]`)?.closest('dd')
-	const historian = section.querySelector(`[id^="${commentIds.historian}"]`)?.closest('dd')
-	if (supporting && supporting.parentElement === historian?.parentElement) return
-
-	const continuation = supporting?.parentElement?.nextElementSibling
-	const outerList = continuation?.nextElementSibling
-	const nestedList = outerList?.querySelector(':scope > dd > dl')
-	if (
-		!supporting ||
-		continuation?.tagName !== 'P' ||
-		!outerList ||
-		!nestedList ||
-		historian?.parentElement !== nestedList
-	) {
-		throw new Error('The homepage example indentation has changed')
-	}
-
-	// The continuation of the supporting comment was rendered outside its indentation list.
-	supporting.append(' ', ...continuation.childNodes, nestedList)
-	supporting.after(historian)
-	continuation.remove()
-	outerList.remove()
 }
 
 /**
@@ -48,9 +16,8 @@ export default async function prepareHomepageScreenshot({ dark, sectionId, comme
 	const section = cd.api.getSectionById(sectionId)
 	const opening = cd.api.getCommentByDtId(commentIds.opening)
 	const supporting = cd.api.getCommentByDtId(commentIds.supporting)
-	const nestedReply = cd.api.getCommentByDtId(commentIds.nestedReply)
 	const historian = cd.api.getCommentByDtId(commentIds.historian)
-	if (!section || !opening || !supporting?.thread || !nestedReply || !historian) {
+	if (!section || !opening || !supporting?.thread || !historian) {
 		throw new Error('The homepage example discussion has changed')
 	}
 
@@ -69,14 +36,6 @@ export default async function prepareHomepageScreenshot({ dark, sectionId, comme
 	opening.actions.thankButton?.hide()
 	if (!opening.actions.editButton) {
 		opening.actions.addEditButton()
-	}
-
-	// The hidden subthread depicts a second contribution from DesertRose87.
-	nestedReply.author = supporting.author
-	const metadata = section.metadataElement
-	Reflect.apply(Reflect.get(section, 'maybeCreateMetadataElement'), section, [])
-	if (metadata && section.metadataElement) {
-		metadata.replaceWith(section.metadataElement)
 	}
 
 	supporting.thread.expand(true)

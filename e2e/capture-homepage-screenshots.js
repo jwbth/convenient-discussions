@@ -6,10 +6,7 @@ import { chromium } from 'playwright'
 
 import { devPort } from '../dev-port.js'
 import { getAuthStatePath } from './helpers/auth-state.js'
-import prepareHomepageScreenshot, {
-	homepageCommentIds,
-	normalizeHomepageDiscussion,
-} from './helpers/homepage-screenshot-scene.js'
+import prepareHomepageScreenshot, { homepageCommentIds } from './helpers/homepage-screenshot-scene.js'
 
 const sectionId = 'Proposal_to_update_the_main_infobox_image'
 const captureClass = 'cd-homepage-screenshot'
@@ -60,7 +57,6 @@ try {
 		await page.waitForFunction(() => 'mw' in window)
 		const section = page.locator(`section:has(> .mw-heading > #${sectionId})`)
 		await section.evaluate((element, className) => element.classList.add(className), captureClass)
-		await section.evaluate(normalizeHomepageDiscussion, homepageCommentIds)
 		await page.addStyleTag({
 			content: `
 				.${captureClass} {
