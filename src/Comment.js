@@ -11,7 +11,6 @@ import controller from './controller'
 import loadContextCode from './loadContextCode'
 import cd from './loader/cd'
 import { showConfirmDialog, showMessageDialog } from './messageDialog'
-import { canOnboard, showOnboardingPopup } from './onboardingPopup'
 import pageRegistry from './pageRegistry'
 import readStatus from './readStatus'
 import CdError from './shared/CdError'
@@ -851,62 +850,6 @@ class Comment extends mixIntoClass(
 	}
 
 	/**
-	 * Show a popup onboarding to the "Toggle child threads" feature.
-	 */
-	async maybeOnboardToToggleChildThreads() {
-		if (!this.shouldOnboardToToggleChildThreads()) return
-
-		await sleep(100)
-		if (!this.shouldOnboardToToggleChildThreads()) return
-
-		// When comments are spacious, wait for jumpy stuff on the page to jump to prevent
-		// repositioning (e.g. the subscribe button). This is only to mitigate; too tricky to track all
-		// possible events here, and it's not critical.
-		//
-		// When comments are not spacious, wait some time to be sure this isn't an accidental
-		// hovering.
-
-		this.toggleChildThreadsPopup = showOnboardingPopup({
-			setting: 'toggleChildThreads-onboarded',
-			icon: 'newspaper',
-			title: cd.s('togglechildthreads-popup-title'),
-			html: cd.sParse('togglechildthreads-popup-text'),
-			settingsLinks: {
-				'cd-notification-settings-togglechildthreads': '.cd-setting-collapseThreadsLevel input',
-			},
-			anchor: this.actions.toggleChildThreadsButton.element,
-			position: 'below',
-			onClose: () => {
-				this.toggleChildThreadsPopup = undefined
-			},
-		})
-	}
-
-	/**
-	 * Check if a popup onboarding to the "Toggle child threads" feature should be shown.
-	 *
-	 * @returns {this is { actions: { toggleChildThreadsButton: import('./CommentButton').default } }}
-	 */
-	shouldOnboardToToggleChildThreads() {
-		const element = this.actions?.toggleChildThreadsButton?.element
-
-		return Boolean(
-			element?.matches(':hover') &&
-			// There is some bug with the popup positioned at 0, 0; I couldn't find the cause, so maybe
-			// isVisible() would help.
-			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-			isVisible(element) &&
-			canOnboard('toggleChildThreads-onboarded') &&
-			!this.areChildThreadsCollapsed() &&
-			!this.manager.query((c) => Boolean(c.toggleChildThreadsPopup)).length,
-		)
-	}
-
-	teardownOnboardToToggleChildThreadsPopup = () => {
-		this.toggleChildThreadsPopup?.teardown()
-	}
-
-	/**
 	 * _For internal use._ Change the format of the comment timestamp according to the settings. Do
 	 * the same with extra timestamps in the comment.
 	 *
@@ -995,10 +938,9 @@ class Comment extends mixIntoClass(
 	 * Handle unhover event for the comment.
 	 * This method can be overridden by subclasses that need hover behavior.
 	 *
-	 * @param {boolean} [_force] Force unhover even if conditions would normally prevent it
 	 * @protected
 	 */
-	handleUnhover(_force = false) {
+	handleUnhover() {
 		// Default implementation - can be overridden by subclasses
 	}
 
@@ -1666,7 +1608,7 @@ class Comment extends mixIntoClass(
 		if (!this.layers) return
 
 		this.stopAnimations()
-		this.handleUnhover(true)
+		this.handleUnhover()
 
 		// Clean up any pending flash animation state
 		if (this.currentFlashFlag) {
@@ -2196,7 +2138,6 @@ class Comment extends mixIntoClass(
 			})
 			this.$elements.attr('data-cd-comment-index', this.index)
 
-			this.teardownOnboardToToggleChildThreadsPopup()
 			this.initializeCommentStructure()
 
 			mw.hook('wikipage.content').fire(this.$elements)

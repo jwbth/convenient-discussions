@@ -81,8 +81,6 @@
 	"comment-changedsince-short": "Bewerkt sinds uw laatste bezoek",
 	"comment-deleted": "De reactie is verwijderd.",
 	"comment-deleted-short": "Verwijderd",
-	"togglechildthreads-popup-title": "Nieuwe functie",
-	"togglechildthreads-popup-text": "<p>U kunt reacties nu samenvoegen door op de min-knop (\"−\") te klikken. De tekst in samengevoegde reacties blijft volledig doorzoekbaar via de zoekfunctie op de pagina.</p> \n\n<p><b>Tip:</b> Stel de instelling \"<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>\" in op 2, zodat standaard alleen directe reacties op onderwerpen zichtbaar zijn.</p>",
 	"section-reply": "Antwoorden op sectie",
 	"section-addsubsection-to": "Subsectie toevoegen aan “$1”",
 	"section-newcomments": "Er {{plural:$1|is een nieuwe reactie|zijn $1 nieuwe reacties}} in deze sectie (buiten overleg) van {{plural:$2|{{gender:$4|$3}}}}. Klik om de pagina te vernieuwen.",

@@ -62,7 +62,6 @@
 	"comment-changedsince-short": "Sprememba od vašega zadnjega obiska",
 	"comment-deleted": "Komentar je bil izbrisan.",
 	"comment-deleted-short": "Izbrisano",
-	"togglechildthreads-popup-title": "Nova možnost",
 	"section-reply": "Odgovori na razdelek",
 	"section-addsubsection-to": "Doda podrazdelek v »$1«",
 	"section-newcomments": "{{plural:$1|Objavljen je bil nov komentar|Objavljena sta bila $1 nova komentarja|Objavljeni so bili $1 novi komentarji|Objavljenih je bilo $1 novih komentarjev}} uporabnika/ce {{plural:$2|1={{gender:$4|}}|{{gender:$4|}}}} $3. Kliknite za osvežitev strani.",

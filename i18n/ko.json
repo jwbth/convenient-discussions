@@ -86,8 +86,6 @@
 	"comment-changedsince-short": "마지막으로 방문한 뒤 편집됨",
 	"comment-deleted": "댓글이 삭제되었습니다.",
 	"comment-deleted-short": "삭제됨",
-	"togglechildthreads-popup-title": "새 기능",
-	"togglechildthreads-popup-text": "<p>이제 빼기(\"-\") 버튼을 클릭하여 답글을 접을 수 있습니다. 접힌 답글 안의 텍스트도 문서 검색 기능을 사용하여 100% 검색할 수 있습니다.</p> \n\n<p><b>팁:</b> 기본적으로 주제에 대한 직접 답글만 표시되도록 설정하려면 \"<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>\"을 2로 설정하세요.</p>",
 	"section-reply": "문단에 답변",
 	"section-addsubsection-to": "\"$1\"에 하위 문단 추가",
 	"section-newcomments": "이 문단(스레드 외부)에 {{plural:$2|{{gender:$4|$3}}}}님의 {{plural:$1|새 댓글 $1개}}가 있습니다. 이 문서를 새로 고침 하려면 클릭하세요.",

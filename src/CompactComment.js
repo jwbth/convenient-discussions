@@ -248,18 +248,16 @@ class CompactComment extends Comment {
 	/**
 	 * Handle unhover event. Cleans up hover state and hides menu.
 	 *
-	 * @param {boolean} [force] Unhover even if the "Toggle child threads" popup is open.
 	 * @override
 	 */
-	handleUnhover(force = false) {
-		if (!this.flags.has('hovered') || (this.toggleChildThreadsPopup && !force)) return
+	handleUnhover() {
+		if (!this.flags.has('hovered')) return
 
 		// Animation will be directed to wrong properties if we keep it going.
 		this.stopAnimations()
 
 		this.layers?.dontHideMenu()
 		this.removeFlag('hovered')
-		this.teardownOnboardToToggleChildThreadsPopup()
 	}
 
 	/**

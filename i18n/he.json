@@ -85,8 +85,6 @@
 	"comment-changedsince-short": "נערכה מאז ביקורך האחרון",
 	"comment-deleted": "התגובה נמחקה.",
 	"comment-deleted-short": "נמחקה",
-	"togglechildthreads-popup-title": "אפשרות חדשה",
-	"togglechildthreads-popup-text": "<p>מעכשיו ניתן להסתיר תגובות באמצעות לחיצה על מינוס (\"−\"). הטקסט המוסתר נשאר זמין לחיפוש בחיפוש הדפדפן.</p>\n\n<p><b>עצה:</b> אפשר לכוון את ההגדרה \"<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>\" ל-2 כדי שרק התגובות הישירות לנושאים יישארו גלויות.</p>",
 	"section-reply": "תגובה לנושא",
 	"section-addsubsection-to": "להוסיף פרק־משנה לפרק \"$1\"",
 	"section-newcomments": "{{PLURAL:$1|ישנה תגובה חדשה|ישנן תגובות חדשות}} בנושא מאת {{PLURAL:$2|{{GENDER:$4|משתמש|משתמשת}} $3|{{GENDER:$4|משתמשים|משתמשות}} $3}}. {{GENDER:|לחץ|לחצי}} לרענון הדף.",

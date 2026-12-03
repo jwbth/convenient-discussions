@@ -83,8 +83,6 @@
 	"comment-changedsince-short": "ویرایش‌شده از آخرین بازدید شما",
 	"comment-deleted": "نظر حذف شد.",
 	"comment-deleted-short": "حذف‌شده",
-	"togglechildthreads-popup-title": "ویژگی جدید",
-	"togglechildthreads-popup-text": "<p>اکنون می‌توانید نظرها را با کلیک بر روی دکمهٔ منها («−») نهفته کنید. متن درون ریسه‌های نهفته را همچنان از طریق تابع جستجو در صفحه ۱۰۰٪ قابل جستجو است.</p>\n\n<p><b>راهنمایی:</b> تنظیم «<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>» را روی ۲ تنظیم کنید تا تنها پاسخ‌های مستقیم به مبحث‌ها به‌طور پیش‌فرض قابل مشاهده باشند.</p>",
 	"section-reply": "پاسخ به بخش",
 	"section-addsubsection-to": "افزودن زیربخش به «$1»",
 	"section-newcomments": "{{plural:$1|یک نظر جدید|$1 نظر جدید}} در این بخش (خارج از ریسه‌ها) از {{plural:$2|{{gender:$4|$3}}}} ارسال شده است. برای تازه‌سازی صفحه کلیک کنید.",

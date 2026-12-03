@@ -87,8 +87,6 @@
 	"comment-changedsince-short": "已於您上次造訪之後編輯",
 	"comment-deleted": "留言已刪除。",
 	"comment-deleted-short": "已刪除",
-	"togglechildthreads-popup-title": "新功能",
-	"togglechildthreads-popup-text": "<p>您現在可以透過點擊減號（「−」）按鈕來折疊回覆。折疊的討論串中的文字仍然可以透過頁面搜尋功能進行完整搜尋。</p>\n\n<p><b>提示：</b>將設定\"<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>\"設為2可只顯示對話題的直接回覆。</p>",
 	"section-reply": "回覆章節",
 	"section-addsubsection-to": "向「$1」新增小節",
 	"section-newcomments": "此章節有{{plural:$2|{{gender:$4|$3}}}}發布的{{plural:$1|新留言|$1則新留言}}。點擊以重新整理頁面。",

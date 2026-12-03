@@ -77,7 +77,6 @@
 	"comment-changedsince-short": "前回の閲覧以降に更新されました",
 	"comment-deleted": "コメントが除去されました",
 	"comment-deleted-short": "除去されました",
-	"togglechildthreads-popup-title": "新しい機能",
 	"section-reply": "新規コメント",
 	"section-addsubsection-to": "「$1」にサブセクションを追加",
 	"section-newcomments": "このセクションの別スレッドに{{plural:$2|{{gender:$4|$3}}}}さんから{{plural:$1|新しいコメント}}があります。クリックするとページをリロードします。",

@@ -71,8 +71,6 @@
 	"comment-changedsince-short": "تہاݙے چھیکڑی واری آوݨ دے بعد تبدیل تھئے",
 	"comment-deleted": "تبصرہ مٹا ݙتا ڳیا ہے۔",
 	"comment-deleted-short": "مٹا ݙتے",
-	"togglechildthreads-popup-title": "نویں خصوصیت",
-	"togglechildthreads-popup-text": "<p>تساں ہݨ مائنس (\"−\") بٹݨ تے کلک کر کے جواباں کوں سمیٹ سگدے ہو۔ سمیٹے ہوئے تھریڈاں دے اندر آلا متن ہݨ صفے دے تلاش فنکشن نال 100% تلاشے جا سگدے۔</p>\n\n<p><b>مشورہ:</b> \"<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>\" ترتیب کوں 2 تے رکھو تاکہ پہلے توں صرف موضوعاں دے براہ راست جواب نظر آون۔</p>",
 	"section-reply": "حصے کوں جواب ݙیو",
 	"section-addsubsection-to": "\"$1\" وچ ذیلی حصہ شامل کرو",
 	"section-newcomments": "{{plural:$1|ایں حصے وچ (تھریڈاں توں باہر) {{plural:$2|{{gender:$4|$3}}}} دی طرفوں ہک نواں تبصرہ ہے|ایں حصے وچ (تھریڈاں توں باہر) {{plural:$2|{{gender:$4|$3}}}} دی طرفوں $1 نویں تبصرے ہن}}۔ صفے کوں تازہ کرݨ کیتے کلک کرو",

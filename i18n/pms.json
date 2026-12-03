@@ -73,8 +73,6 @@
 	"comment-changedsince-short": "Modificà apress soa ùltima vìsita",
 	"comment-deleted": "Ël coment a l'é stàit dëscancelà.",
 	"comment-deleted-short": "Dëscancelà",
-	"togglechildthreads-popup-title": "Neuva fonsionalità",
-	"togglechildthreads-popup-text": "<p>Adess a peul ësgnaché le rispòste an ësgnacand an sël boton meno («-»). Ël test andrinta ai fij sgnacà adess a resta arsercàbil al 100% dovrand la fonsion d'arserca ëd pàgine.</p>\n\n<p><b>Sugeriment:</b> Amposté ël paràmeter «<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>» a 2 an manera che mach le rispòste direte a j'argoment a sio visìbij pr'ëstàndard.</p>",
 	"section-reply": "Rësponde a la session",
 	"section-addsubsection-to": "Gionté na sot-session a «$1»",
 	"section-newcomments": "{{plural:$1|A-i é un|A-i é $1}} coment neuv an sa session (fòra dai fij) da la part ëd {{plural:$2|{{gender:$4|$3}}}}. Ch'a sgnaca për agiorné la pàgina.",

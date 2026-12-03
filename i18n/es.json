@@ -66,7 +66,6 @@
 	"comment-changedsince-short": "Cambios desde su última visita",
 	"comment-deleted": "El comentario fue eliminado.",
 	"comment-deleted-short": "Eliminado",
-	"togglechildthreads-popup-title": "Funcionalidad nueva",
 	"section-reply": "Responder a la sección",
 	"section-addsubsection-to": "Añadir sección anidada a \"$1\"",
 	"section-newcomments": "Hay {{PLURAL:$1|un nuevo comentario|$1 nuevos comentarios}} en esta sección (fuera de los hilos) de {{plural:$2|1={{gender:$4|}}|{{gender:$4|}}}} $3. Haga clic para actualizar la página.",

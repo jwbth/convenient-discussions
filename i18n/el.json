@@ -71,7 +71,6 @@
 	"comment-changedsince-short": "Επεξεργασμένο από την τελευταία σας επίσκεψη",
 	"comment-deleted": "Το σχόλιο έχει διαγραφεί.",
 	"comment-deleted-short": "Διαγραμμένο",
-	"togglechildthreads-popup-title": "Νέο χαρακτηριστικό",
 	"section-reply": "Απάντηση στην ενότητα",
 	"section-addsubsection-to": "Προσθήκη υποενότητας στο \"$1\"",
 	"section-newcomments": "{{plural:$1|Υπάρχει ένα νέο σχόλιο|Υπάρχουν $1 νέα σχόλια}} σε αυτήν την ενότητα (εκτός των νημάτων) από {{plural:$2|{{gender:$4|$3}}}}. Κάντε κλικ για να ανανεώσετε τη σελίδα.",

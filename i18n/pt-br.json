@@ -72,7 +72,6 @@
 	"comment-changedsince-short": "Modificado desde sua última visita",
 	"comment-deleted": "O comentário foi excluído.",
 	"comment-deleted-short": "Excluído",
-	"togglechildthreads-popup-title": "Novo recurso",
 	"section-reply": "Responder à seção",
 	"section-addsubsection-to": "Adicionar subseção a \"$1\"",
 	"section-newcomments": "{{plural:$1|Há um novo comentário|Existem novos comentários}} nesta seção de {{plural:$2|1={{gender:$4|}}|{{gender:$4|}}}} $3. Clique para atualizar a página.",

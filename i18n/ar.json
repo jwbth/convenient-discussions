@@ -83,8 +83,6 @@
 	"comment-changedsince-short": "تحرير منذ زيارة آخر",
 	"comment-deleted": "حُذِف التعليق.",
 	"comment-deleted-short": "محذوف",
-	"togglechildthreads-popup-title": "ميزة جديدة",
-	"togglechildthreads-popup-text": "<p>يمكنك الآن طي الردود بالنقر على زر الطرح (\"-\"). يظل النص داخل الردود المطوية قابلاً للبحث بنسبة 100% باستخدام وظيفة البحث في الصفحة.</p> \n\n<p> <b>نصيحة:</b> اضبط الإعداد \" <span class=\"cd-notification-settings-togglechildthreads\">[[ $1 |{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span> \" على 2 بحيث تكون الردود المباشرة على المواضيع فقط مرئية بشكل افتراضي.</p>",
 	"section-reply": "رّد على القسم",
 	"section-addsubsection-to": "إضافة قسم فرعي إلى «$1»",
 	"section-newcomments": "{{plural: $1 |يوجد تعليق جديد|يوجد $1 تعليق جديد}} في هذا القسم (خارج سلاسل المحادثات) من {{plural: $2 |{{gender: $4 | $3 }}}}. انقر لتحديث الصفحة.",

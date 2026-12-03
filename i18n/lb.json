@@ -48,7 +48,6 @@
 	"comment-changedsince-short": "Geännert zanter Ärem leschte Besuch",
 	"comment-deleted": "De Kommentar gouf geläscht.",
 	"comment-deleted-short": "Geläscht",
-	"togglechildthreads-popup-title": "Nei Funktioun",
 	"section-reply": "Äntweren op den Abschnitt",
 	"section-newcomments": "Et gëtt {{plural:$1|en neie Kommentar|$1 nei Kommentaren}} an dësem Abschnitt (ausserhalb vu Threads) vum {{plural:$2|{{gender:$4|$3}}}}. Klickt hei fir d'Säit z'aktualiséieren.",
 	"section-metadata-lastcomment": "Leschte Kommentar:",

@@ -74,7 +74,6 @@
 	"comment-changedsince-short": "Променет од вашата последна посета",
 	"comment-deleted": "Коментарот е избришан.",
 	"comment-deleted-short": "Избришано",
-	"togglechildthreads-popup-title": "Нова функција",
 	"section-reply": "Одговори на одделот",
 	"section-addsubsection-to": "Додај пододдел во „$1“",
 	"section-newcomments": "{{plural:$1|Има нов коментар|Има нови коментари}} во овој оддел од {{plural:$2|1={{gender:$4|}}|{{gender:$4|}}}} $3. Стиснете за да ја превчитате страницата.",

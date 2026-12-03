@@ -63,7 +63,6 @@
 	"comment-changedsince-short": "Ändrad sedan ditt senaste besök",
 	"comment-deleted": "Kommentaren raderades.",
 	"comment-deleted-short": "Raderad",
-	"togglechildthreads-popup-title": "Ny funktion",
 	"section-reply": "Svara på avsnitt",
 	"section-addsubsection-to": "Lägg till underavsnitt i \"$1\"",
 	"section-newcomments": "{{plural:$1|Det finns en ny kommentar|Det finns $1 nya kommentarer}} i det här avsnittet (utanför trådar) från {{plural:$2|1={{gender:$4|}}||{{gender:$4}}}} $3. Klicka för att uppdatera sidan.",

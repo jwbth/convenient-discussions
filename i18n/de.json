@@ -82,7 +82,6 @@
 	"comment-changedsince-short": "Seit deinem letzten Besuch verändert",
 	"comment-deleted": "Der Kommentar wurde gelöscht.",
 	"comment-deleted-short": "Gelöscht",
-	"togglechildthreads-popup-title": "Neue Funktion",
 	"section-reply": "Antwort auf Abschnitt",
 	"section-addsubsection-to": "Unterabschnitt zu „$1“ hinzufügen",
 	"section-newcomments": "{{plural:$1|Es gibt einen neuen Kommentar|Es gibt $1 neue Kommentare}} von {{plural:$2|{{gender:$4|$3}}}} in diesem Bereich (außerhalb von Threads). Klicke hier, um die Seite zu aktualisieren.",

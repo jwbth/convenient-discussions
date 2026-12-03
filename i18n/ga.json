@@ -71,8 +71,6 @@
 	"comment-changedsince-short": "Eagarthóireacht déanta air ó do chuairt dheireanach",
 	"comment-deleted": "Scriosadh an trácht.",
 	"comment-deleted-short": "Scriosta",
-	"togglechildthreads-popup-title": "Gné nua",
-	"togglechildthreads-popup-text": "<p>Is féidir leat freagraí a dhúnadh anois trí chliceáil ar an gcnaipe lúide (\"−\"). Fanann an téacs taobh istigh de shnáitheanna dúnadh 100% inchuardaithe anois ag baint úsáide as an fheidhm cuardaigh leathanaigh.</p>\n\n<p><b>Leid:</b> Socraigh an socrú \"<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>\" go 2 ionas nach mbeidh ach freagraí díreacha ar thopaicí le feiceáil de réir réamhshocraithe.</p>",
 	"section-reply": "Freagra ar an alt",
 	"section-addsubsection-to": "Cuir fo-alt le \"$1\"",
 	"section-newcomments": "{{plural:$1|Tá trácht nua ann|Tá $1 tráchtanna nua}} sa chuid seo (lasmuigh de na snáitheanna) ó {{plural:$2|{{gender:$4|$3}}}}. Cliceáil chun an leathanach a athnuachan.",

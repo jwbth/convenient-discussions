@@ -79,8 +79,6 @@
 	"comment-changedsince-short": "ستاسې وروستي راتگ څخه سمه شو",
 	"comment-deleted": "څرگندونه ړنگه‌شوې",
 	"comment-deleted-short": "ړنگ‌شو",
-	"togglechildthreads-popup-title": "نوې ځانگړنه",
-	"togglechildthreads-popup-text": "<p>تاسو اوس کولی شئ د (\"−\") تڼۍ کېکاږلو سره ځوابونه وپرځوئ. د پرځېدلو شننلړونو دننه ليک اوس د مخ لټون کړنچارې کارولو سره ۱۰۰٪ د لټون وړ پاتې کېږي.</p> \n\n<p><b>لارښوونه:</b> \"<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>\" اوڼنې ۲ ته واوڼئ؛ ترڅو يوازې سکالو ته نېغ ځوابونه په تلواليزه توگه څرگند شي.</p>",
 	"section-reply": "برخې ته ځواب‌ورکول",
 	"section-addsubsection-to": "\"$1\" ته څېرمه‌برخې ورگډول",
 	"section-newcomments": "د {{plural:$2|{{gender:$4|$3}}}} له خوا په دې برخه کې (د شننلړونو دباندې) {{plural:$1|يوه نوې څرگندونه|$1 نوې څرگندونې}}. د مخ بياتاندولو لپاره کليک وکړئ.",

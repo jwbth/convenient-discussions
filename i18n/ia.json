@@ -72,8 +72,6 @@
 	"comment-changedsince-short": "Modificate post tu ultime visita",
 	"comment-deleted": "Le commento ha essite delite.",
 	"comment-deleted-short": "Delite",
-	"togglechildthreads-popup-title": "Nove function",
-	"togglechildthreads-popup-text": "<p>Ora es possibile contraher responsas con un clic sur le button minus (“−”). Le texto in filos contrahite ora remane completemente cercabile con le function de recerca del pagina.</p>\n\n<p><b>Consilio:</b> Mitte le parametro “<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>” a 2 pro render solmente le responsas directe a topicos initialmente visibile.</p>",
 	"section-reply": "Responder al section",
 	"section-addsubsection-to": "Adder subsection a “$1”",
 	"section-newcomments": "Il ha {{plural:$1|un nove commento|$1 nove commentos}} in iste section (foras de filos) de {{plural:$2|{{gender:$4|$3}}}}. Clicca pro refrescar le pagina.",

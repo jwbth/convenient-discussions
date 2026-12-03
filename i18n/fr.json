@@ -90,7 +90,6 @@
 	"comment-changedsince-short": "Modifié depuis votre dernière visite",
 	"comment-deleted": "Le commentaire a été supprimé.",
 	"comment-deleted-short": "Supprimé",
-	"togglechildthreads-popup-title": "Nouvelle fonctionnalité",
 	"section-reply": "Répondre à la section",
 	"section-addsubsection-to": "Ajouter une sous-section à « $1 »",
 	"section-newcomments": "{{plural:$1|Un nouveau commentaire a été posté|$1 nouveaux commentaires ont été postés}} dans cette section (hors des fils) par {{plural:$2|}}{{gender:$4|}}$3. Cliquez pour actualiser la page.",

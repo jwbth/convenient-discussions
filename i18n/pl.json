@@ -81,8 +81,6 @@
 	"comment-changedsince-short": "Edytowano od czasu Twojej ostatniej wizyty",
 	"comment-deleted": "Komentarz został usunięty.",
 	"comment-deleted-short": "Usunięto",
-	"togglechildthreads-popup-title": "Nowość",
-	"togglechildthreads-popup-text": "<p>Możesz teraz zwijać odpowiedzi, klikając przycisk minusa („−”). Tekst w zwiniętych wątkach pozostaje w 100% dostępny do wyszukiwania za pomocą funkcji wyszukiwania na stronie.</p> \n\n<p><b>Wskazówka:</b> Ustaw opcję „<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>” na wartość 2, aby domyślnie widoczne były tylko bezpośrednie odpowiedzi na wątki.</p>",
 	"section-reply": "Odpowiedz na sekcję",
 	"section-addsubsection-to": "Dodaj podsekcję do „$1”",
 	"section-newcomments": "{{plural:$1|Nowy komentarz|$1 nowe komentarze|$1 nowych komentarzy}} w tej sekcji (poza wątkami) od {{plural:$2|{{gender:$4|$3}}}}. Kliknij, aby odświeżyć stronę.",

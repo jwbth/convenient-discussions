@@ -103,8 +103,6 @@
 	"comment-changedsince-short": "已于您上次访问后编辑",
 	"comment-deleted": "留言已删除。",
 	"comment-deleted-short": "已删除",
-	"togglechildthreads-popup-title": "新功能",
-	"togglechildthreads-popup-text": "<p>您现在可以点击减号（“-”）按钮来折叠回复。被折叠讨论串中的文本仍然可以使用页面搜索功能正常搜索。</p>\n\n<p><b>提示：</b>将设置“<span class=\"cd-notification-settings-togglechildthreads\">[[$1|{{int:convenient-discussions-sd-collapsethreadslevel}}]]</span>”设为2以默认只显示对话题的直接回复。</p>",
 	"section-reply": "回复章节",
 	"section-addsubsection-to": "向“$1”添加小节",
 	"section-newcomments": "此章节有{{plural:$2|{{gender:$4|$3}}}}发布的{{plural:$1|新留言|$1条新留言}}。点击以刷新页面。",

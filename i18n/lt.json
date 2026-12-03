@@ -58,7 +58,6 @@
 	"comment-changedsince-short": "Pasikeitė nuo paskutinio jūsų apsilankymo",
 	"comment-deleted": "Komentaras buvo ištrintas.",
 	"comment-deleted-short": "ištrinta",
-	"togglechildthreads-popup-title": "Nauja funkcija",
 	"section-reply": "Atsakyti skyriuje",
 	"section-addsubsection-to": "Pridėti poskyrį prie „$1“",
 	"section-newcomments": "Šioje skiltyje yra {{plural:$1|naujas komentaras|$1 nauji komentarai}} (ne gijose) {{plural:$2|1={{gender:$4|}}|{{gender:$4|}}}} $3. Spauskite norėdami atnaujinti puslapį.",

@@ -117,7 +117,7 @@ class CompactCommentLayers extends CommentLayers {
 	 * @override
 	 */
 	hideMenu = (event) => {
-		if (!this.overlayInnerWrapper || this.comment.toggleChildThreadsPopup) return
+		if (!this.overlayInnerWrapper) return
 
 		event?.preventDefault()
 		this.overlayInnerWrapper.style.display = 'none'

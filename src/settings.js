@@ -43,7 +43,6 @@ import { createIcon, wrapHtml } from './utils-window'
  * @property {boolean} manyForms-onboarded
  * @property {boolean} modifyToc
  * @property {boolean} newCommentJump-onboarded
- * @property {boolean} toggleChildThreads-onboarded
  * @property {'all'|'toMe'|'none'} notifications
  * @property {boolean} notifyCollapsedThreads
  * @property {boolean} outdent
@@ -220,7 +219,6 @@ class Settings extends EventEmitter {
 			'collapseThreadsByMutees-onboarded',
 			'manyForms-onboarded',
 			'newCommentJump-onboarded',
-			'toggleChildThreads-onboarded',
 			'upload-onboarded',
 			'useCodeMirror',
 		],
@@ -330,7 +328,6 @@ class Settings extends EventEmitter {
 			'manyForms-onboarded': false,
 			'modifyToc': true,
 			'newCommentJump-onboarded': false,
-			'toggleChildThreads-onboarded': false,
 			'notifications': 'all',
 			'notifyCollapsedThreads': false,
 			'outdent': true,

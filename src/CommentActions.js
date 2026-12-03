@@ -377,10 +377,6 @@ class CommentActions {
 		this.toggleChildThreadsButton = this.createToggleChildThreadsButton(
 			this.onToggleChildThreadsAction,
 		)
-		this.toggleChildThreadsButton.element.addEventListener('mouseenter', () => {
-			this.comment.maybeOnboardToToggleChildThreads()
-		})
-
 		this.insertToggleChildThreadsButton()
 	}
 
