@@ -3,14 +3,12 @@ import { cdxIconArrowDown } from '@wikimedia/codex-icons'
 import CodexSettingsDialog from './CodexSettingsDialog.vue'
 import EventEmitter from './EventEmitter'
 import getSettingsDialogClass from './SettingsDialog'
-import TextMasker from './TextMasker'
 import cd from './loader/cd'
 import { showMessageDialog } from './messageDialog'
 import pageRegistry from './pageRegistry'
-import { loadSettingsDialog } from './settingsDialogContent'
+import { finishSettingsWrites, loadSettingsDialog, wrapSettingsDialogLinks } from './settingsDialogContent'
 import {
 	areObjectsEqual,
-	defined,
 	definedAndNotNull,
 	subtractDaysFromNow,
 	typedKeysOf,
@@ -103,10 +101,7 @@ import { createIcon, wrapHtml } from './utils-window'
  *   (UiControlIdentity<'multicheckbox'> & Omit<import('./utils-oojs').MulticheckboxControlOptions, 'options'> & {
  *     options: UiControlOption<import('./AutocompleteManager').AutocompleteType>[],
  *   }) |
- *   (UiControlIdentity<'multitag'> & Omit<import('./utils-oojs').MultitagControlOptions, 'dataToUi' | 'uiToData'> & {
- *     dataToUi: (value: SettingsValues['insertButtons']) => string[],
- *     uiToData: (value: string[]) => SettingsValues['insertButtons'],
- *   }) |
+ *   (UiControlIdentity<'multitag'> & import('./utils-oojs').MultitagControlOptions) |
  *   (UiControlIdentity<'button'> & import('./utils-oojs').ButtonControlOptions)
  * )} UiControlData
  */
@@ -165,9 +160,6 @@ class Settings extends EventEmitter {
 	 * @property {SettingName[]} states List of state setting names. States are values to be
 	 *   remembered, or settings to be removed if the time comes. It is, in fact, user data, despite
 	 *   that we don't have much of it.
-	 * @property {Partial<SettingsValues>} resetsTo For settings that are resetted not to their
-	 *   default values, those non-default values are specified here (used to determine whether the
-	 *   "Reset" button should be enabled).
 	 * @property {{ [name: string]: ControlType }} controlTypes Types of controls for settings that
 	 *   are present in the settings dialog.
 	 * @property {UiPageData[]} ui List of pages of the settings dialog, each with its control
@@ -224,17 +216,6 @@ class Settings extends EventEmitter {
 			'upload-onboarded',
 			'useCodeMirror',
 		],
-
-		/**
-		 * For settings that should be resetted to values other than their default ones, those
-		 * non-default values are specified here (used to determine whether the "Reset" button should be
-		 * enabled).
-		 *
-		 * @type {Partial<SettingsValues>}
-		 */
-		resetsTo: {
-			commentDisplay: 'spacious',
-		},
 
 		/**
 		 * Settings that are allowed to have a type different than that of the default. `null` is always
@@ -452,7 +433,7 @@ class Settings extends EventEmitter {
 						labelledBy: 'collapseThreads',
 						min: 0,
 						max: 999,
-						classes: ['cd-setting--indented-twice', 'cd-setting-collapseThreadsLevel'],
+						classes: ['cd-setting--indented-twice'],
 						requiresReboot: true,
 					},
 					{
@@ -465,7 +446,7 @@ class Settings extends EventEmitter {
 							),
 							{ targetBlank: true },
 						),
-						classes: ['cd-setting--indented', 'cd-setting-collapseThreadsByMutees'],
+						classes: ['cd-setting--indented'],
 						requiresReboot: true,
 					},
 					{
@@ -488,7 +469,6 @@ class Settings extends EventEmitter {
 						name: 'firstLastNewCommentButtons',
 						type: this.scheme.controlTypes.firstLastNewCommentButtons,
 						label: cd.s('sd-firstlastnewcommentbuttons'),
-						classes: ['cd-setting-firstLastNewCommentButtons'],
 					},
 					{
 						name: 'countEditsAsNewComments',
@@ -610,27 +590,6 @@ class Settings extends EventEmitter {
 								' ' +
 								cd.sParse('sd-localsetting'),
 						),
-						dataToUi: (value) =>
-							value.map((button) => (Array.isArray(button) ? button.join(';') : button)),
-						uiToData: (value) =>
-							value
-								.map(
-									/**
-									 * @param {string} v
-									 * @returns {[string] | [string, string] | undefined}
-									 */
-									(v) => {
-										const textMasker = new TextMasker(v).mask(/\\[+;\\]/g)
-										let [, snippet, label] = textMasker.getText().match(/^(.*?)(?:;(.+))?$/) || []
-										if (!snippet.replace(/^ +$/, '')) return
-
-										snippet = textMasker.unmaskText(snippet)
-										label &&= textMasker.unmaskText(label)
-
-										return label ? [snippet, label] : [snippet]
-									},
-								)
-								.filter(defined),
 					},
 					{
 						name: 'signaturePrefix',
@@ -1001,15 +960,12 @@ class Settings extends EventEmitter {
 				}
 			})
 
-			// Both requests must settle before the dialog can retry a failed save.
-			const results = await Promise.allSettled([
+			await finishSettingsWrites([
 				scope !== 'global' &&
 					saveLocalOption(cd.g.localSettingsOptionName, JSON.stringify(localSettings)),
 				scope !== 'local' &&
 					saveGlobalOption(cd.g.settingsOptionName, JSON.stringify(globalSettings)),
 			])
-			const failure = results.find((result) => result.status === 'rejected')
-			if (failure) throw failure.reason
 		} else {
 			await saveLocalOption(cd.g.localSettingsOptionName, JSON.stringify(settings))
 		}
@@ -1037,14 +993,13 @@ class Settings extends EventEmitter {
 	/**
 	 * Show a settings dialog.
 	 *
-	 * @param {string} [initialPageName]
-	 * @param {string} [focusSelector]
+	 * @param {UiControlData['name']} [settingName]
 	 * @returns {Promise.<void>}
 	 */
-	async showDialog(initialPageName, focusSelector) {
+	async showDialog(settingName) {
 		if (this.dialogPromise) return this.dialogPromise
 
-		this.dialogPromise = this.openDialog(initialPageName, focusSelector)
+		this.dialogPromise = this.openDialog(settingName)
 		try {
 			await this.dialogPromise
 		} finally {
@@ -1053,18 +1008,16 @@ class Settings extends EventEmitter {
 	}
 
 	/**
-	 * @param {string} [initialPageName]
-	 * @param {string} [focusSelector]
+	 * @param {UiControlData['name']} [settingName]
 	 * @returns {Promise<void>}
 	 * @private
 	 */
-	async openDialog(initialPageName, focusSelector) {
+	async openDialog(settingName) {
 		if (canUseCodex()) {
 			try {
 				await new Promise((resolve, reject) => {
 					showVueDialog(CodexSettingsDialog, {
-						initialPageName,
-						focusSelector,
+						settingName,
 						onReady: () => resolve(undefined),
 					}).then(resolve, reject)
 				})
@@ -1084,7 +1037,7 @@ class Settings extends EventEmitter {
 			return
 		}
 
-		const dialog = new (getSettingsDialogClass())(initialPageName, focusSelector)
+		const dialog = new (getSettingsDialogClass())(settingName)
 		const windowManager = cd.getWindowManager('settings')
 		windowManager.addWindows([dialog])
 		const instance = windowManager.openWindow(dialog, { loadedSettings })
@@ -1097,13 +1050,12 @@ class Settings extends EventEmitter {
 	 * Show the settings dialog, setting the button to pending state while it's loading.
 	 *
 	 * @param {import('./Button').default} button
-	 * @param {string} [initialPageName]
-	 * @param {string} [focusSelector]
+	 * @param {UiControlData['name']} [settingName]
 	 */
-	async showDialogOnButtonClick(button, initialPageName, focusSelector) {
+	async showDialogOnButtonClick(button, settingName) {
 		button.setPending(true)
 		try {
-			await this.showDialog(initialPageName, focusSelector)
+			await this.showDialog(settingName)
 		} finally {
 			button.setPending(false)
 		}
@@ -1145,19 +1097,9 @@ class Settings extends EventEmitter {
 					$('<div>')
 						.addClass('cd-rcnotice-text')
 						.append(
-							wrapHtml(cd.sParse('popup-commentDisplay-text'), {
-								callbacks: {
-									'cd-notification-settings': (_event, button) => {
-										this.showDialogOnButtonClick(button, 'talkPage')
-									},
-									'cd-notification-settings-compactComments': (_event, button) => {
-										this.showDialogOnButtonClick(
-											button,
-											'comment',
-											'[data-cd-setting="commentDisplay"]',
-										)
-									},
-								},
+							wrapSettingsDialogLinks(cd.sParse('popup-commentDisplay-text'), {
+								'cd-notification-settings': 'enableThreads',
+								'cd-notification-settings-compactComments': 'commentDisplay',
 							}).children(),
 						),
 				)

@@ -44,10 +44,9 @@ const unloadKey = 'codex-dialog'
  * @param {object} options
  * @param {() => void} options.onClose Called after the dialog layer closes.
  * @param {() => boolean} [options.isUnsaved]
- * @param {string} [options.discardMessage] Localized close confirmation prompt.
  * @returns {ProcessDialogState}
  */
-export function useProcessDialog({ onClose, isUnsaved, discardMessage }) {
+export function useProcessDialog({ onClose, isUnsaved }) {
 	const open = ref(true)
 	const pending = ref(false)
 	const confirming = ref(false)
@@ -138,7 +137,7 @@ export function useProcessDialog({ onClose, isUnsaved, discardMessage }) {
 		if (error.value) {
 			dismiss()
 		} else if (isUnsaved?.()) {
-			if (await confirmWhileOpen(() => showDiscardDialog(discardMessage))) {
+			if (await confirmWhileOpen(showDiscardDialog)) {
 				close()
 			}
 		} else {

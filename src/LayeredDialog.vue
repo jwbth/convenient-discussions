@@ -18,6 +18,9 @@
 				<template v-if="$slots.header" #header>
 					<slot name="header" />
 				</template>
+				<template v-if="$slots.footer" #footer>
+					<slot name="footer" />
+				</template>
 				<slot />
 			</cdx-dialog>
 		</div>

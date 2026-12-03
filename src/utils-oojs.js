@@ -216,8 +216,6 @@ import { copyText } from './utils-window'
  *   selected?: string[];
  *   tagLimit?: number;
  *   placeholder?: string;
- *   dataToUi?: (value: Array<string|string[]>) => string[];
- *   uiToData?: (value: string[]) => (string|string[])[];
  * }} MultitagControlOptions
  */
 
@@ -445,8 +443,6 @@ export function createMultitagControl({
 	tagLimit,
 	selected,
 	help,
-	dataToUi,
-	uiToData,
 }) {
 	return createGenericControl(
 		'multitag',
@@ -455,10 +451,9 @@ export function createMultitagControl({
 			allowArbitrary: true,
 			inputPosition: 'outline',
 			tagLimit,
-			selected: (dataToUi || ((val) => val)).call(null, selected || []),
+			selected,
 		}),
 		{ label, help },
-		{ uiToData },
 	)
 }
 

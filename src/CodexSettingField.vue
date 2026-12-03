@@ -1,5 +1,10 @@
 <template>
-	<div class="cd-settings-field" :class="field.classes" :data-cd-setting="field.name" tabindex="-1">
+	<div
+		class="cd-settings-field"
+		:class="[field.classes, { 'cd-settings-field--labelless': hideLabel }]"
+		:data-cd-setting="field.name"
+		tabindex="-1"
+	>
 		<cdx-button
 			v-if="query"
 			class="cd-settings-search-jump"
@@ -24,7 +29,8 @@
 		</cdx-checkbox>
 		<cdx-field
 			v-else
-			:is-fieldset="field.type === 'radio' || field.type === 'multicheckbox' || field.type === 'button'"
+			:hide-label="hideLabel"
+			:is-fieldset="hasSettingsOptions(field) || field.type === 'button'"
 			:disabled="disabled"
 		>
 			<template v-if="field.label" #label>
@@ -127,7 +133,12 @@ import { computed, useId } from 'vue'
 import SettingsChipInput from './SettingsChipInput.vue'
 import SettingsDialogText from './SettingsDialogText.vue'
 import cd from './loader/cd'
-import { getSettingsText, isSettingsNumberValid } from './settingsDialogContent'
+import {
+	getSettingsJumpLabel,
+	getSettingsText,
+	hasSettingsOptions,
+	isSettingsNumberValid,
+} from './settingsDialogContent'
 
 /** @typedef {boolean | number | string | (string | number)[] | null} FieldValue */
 
@@ -156,17 +167,14 @@ const emit = defineEmits({
 })
 
 const radioName = useId()
+const hideLabel = computed(() => !props.field.label)
 const arrayValue = computed(() => Array.isArray(props.value) ? props.value.map(String) : [])
 const options = computed(() => {
 	const { field } = props
 
-	return field.type === 'radio' || field.type === 'multicheckbox' ? field.options : []
+	return hasSettingsOptions(field) ? field.options : []
 })
-const jumpLabel = computed(() => {
-	const label = getSettingsText(props.field.label)
-
-	return label ? cd.s('sd-search-jump', label) : cd.s('sd-search-jump-unlabeled')
-})
+const jumpLabel = computed(() => getSettingsJumpLabel(getSettingsText(props.field.label)))
 const numberInvalid = computed(() => {
 	const { field, value } = props
 
@@ -195,12 +203,9 @@ function adjustNumber(direction) {
 </script>
 
 <style lang="less">
-.cd-settings-field {
-	margin-block: 16px;
-
-	.cdx-field {
-		min-inline-size: 0;
-	}
+.cd-settings-field .cdx-field {
+	margin-block-start: 0;
+	min-inline-size: 0;
 }
 
 .cd-settings-field .cd-settings-search-jump {

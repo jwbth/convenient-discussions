@@ -5,10 +5,12 @@ import cd from '../src/loader/cd'
 import settings from '../src/settings'
 import {
 	collectSettingsDialogValues,
+	getInsertButtonTags,
 	getSettingsDialogAbilities,
 	getSettingsDialogResetValues,
 	getSettingsDialogValues,
 	saveSettingsDialog,
+	updateSettingsInsertButtons,
 } from '../src/settingsDialogContent'
 import * as api from '../src/utils-api'
 import { initDayjs } from '../src/utils-date'
@@ -44,7 +46,7 @@ test('keeps older saved data and uses defaults for controls missing from storage
 	const loaded = { 'authorsSort': /** @type {const} */ ('date'), 'upload-onboarded': true }
 	const values = getSettingsDialogValues(loaded)
 
-	expect(values.insertButtons).toEqual(['plain', '[[Example]];Example'])
+	expect(getInsertButtonTags(values.insertButtons ?? [])).toEqual(['plain', '[[Example]];Example'])
 	expect(getSettingsDialogAbilities(values, loaded).save).toBe(false)
 	const collected = collectSettingsDialogValues({ ...values, showToolbar: false }, loaded)
 	expect(collected).toMatchObject({
@@ -68,12 +70,27 @@ test('collects insert button tags and treats checkbox selection order as indepen
 	const collected = collectSettingsDialogValues(
 		{
 			...values,
-			insertButtons: [String.raw`a\;b;Label`, 'literal;text', '  '],
+			insertButtons: updateSettingsInsertButtons(values.insertButtons ?? [], [
+				String.raw`a\;b;Label`,
+				'literal;text',
+				'  ',
+			]),
 		},
 		loaded,
 	)
 	expect(collected.insertButtons).toEqual([[String.raw`a\;b`, 'Label'], 'literal;text'])
 	expect(collected['insertButtons-altered']).toBe(true)
+})
+
+test('interprets a removed and re-added insert button as a new tag', () => {
+	const loaded = { insertButtons: ['a;b'] }
+	const values = getSettingsDialogValues(loaded)
+	const tags = getInsertButtonTags(values.insertButtons ?? [])
+	const removed = updateSettingsInsertButtons(values.insertButtons ?? [], [])
+	const draft = { ...values, insertButtons: updateSettingsInsertButtons(removed, tags) }
+
+	expect(collectSettingsDialogValues(draft, loaded).insertButtons).toEqual([['a', 'b']])
+	expect(getSettingsDialogAbilities(draft, loaded).save).toBe(true)
 })
 
 test('keeps invalid numeric edits unsaved and resets the fields and their dependencies', () => {
@@ -91,7 +108,7 @@ test('keeps invalid numeric edits unsaved and resets the fields and their depend
 	).toBe(0)
 
 	const reset = getSettingsDialogResetValues()
-	expect(reset.commentDisplay).toBe('spacious')
+	expect(reset.commentDisplay).toBeNull()
 	expect(getSettingsDialogAbilities(reset, loaded)).toMatchObject({
 		save: true,
 		reset: false,
@@ -104,7 +121,7 @@ test('waits for both preference writes before rejecting the save without applyin
 	const { promise, resolve } = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers())
 	const local = vi.spyOn(api, 'saveLocalOption').mockRejectedValue(failure)
 	const global = vi.spyOn(api, 'saveGlobalOption').mockReturnValue(promise)
-	const apply = vi.spyOn(settings, 'set')
+	const previous = { ...settings.get() }
 	const loaded = { ...settings.scheme.default }
 	const values = {
 		...getSettingsDialogValues(loaded),
@@ -118,18 +135,14 @@ test('waits for both preference writes before rejecting the save without applyin
 	expect(local).toHaveBeenCalledOnce()
 	expect(global).toHaveBeenCalledOnce()
 	expect(rejected).not.toHaveBeenCalled()
-	expect(apply).not.toHaveBeenCalled()
+	expect(settings.get()).toEqual(previous)
 	resolve()
 	await result
 	expect(rejected).toHaveBeenCalledWith(failure)
-	expect(apply).not.toHaveBeenCalled()
+	expect(settings.get()).toEqual(previous)
 
 	local.mockResolvedValue()
 	await expect(saveSettingsDialog(values, loaded)).resolves.toBe(true)
-	expect(apply).toHaveBeenCalledWith(
-		expect.objectContaining({
-			signaturePrefix: 'example',
-			enableThreads: false,
-		}),
-	)
+	expect(settings.get()).toMatchObject({ signaturePrefix: 'example', enableThreads: false })
+	settings.set(previous)
 })

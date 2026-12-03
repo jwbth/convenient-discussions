@@ -374,8 +374,7 @@ class NavPanel {
 				'#cd-settings-link',
 			),
 			settingsLinks: {
-				'cd-notification-settings-firstLastNewCommentButtons':
-					'.cd-setting-firstLastNewCommentButtons input',
+				'cd-notification-settings-firstLastNewCommentButtons': 'firstLastNewCommentButtons',
 			},
 			anchor: this.state.nextButton.element,
 			position: this.getNewCommentJumpPopupPosition(),

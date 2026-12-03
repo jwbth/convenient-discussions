@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test('settings search matches visible Turkish text', async ({ page }) => {
 	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=tr`)
-	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('talkPage'))
+	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('modifyToc'))
 
 	const dialog = page.getByRole('dialog', { name: 'Kullanışlı Tartışmalar ayarları' })
 	await expect(dialog.getByRole('checkbox', { name: 'İçindekiler tablosunda yeni yorumları ve bölümleri göster', exact: true })).toBeVisible()
@@ -37,7 +37,7 @@ test('settings search groups live controls and edits enable Save', async ({ page
 		'Notifications',
 		'Data deletion',
 	])
-	await expect(dialog.getByRole('tablist')).toBeVisible()
+	await expect(dialog.getByRole('tab', { selected: true })).toHaveCount(0)
 	await results
 		.getByRole('checkbox', { name: "Show a button to edit other users' comments", exact: true })
 		.click()
@@ -52,7 +52,7 @@ test('settings search matches option help and keeps the whole setting', async ({
 	await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('overlay menu')
 	const results = dialog.locator('.cd-settings-searchResults')
 	await expect(results.getByRole('heading')).toHaveText(['Comment'])
-	await expect(results.locator('input[type="radio"]')).toHaveCount(2)
+	await expect(results.getByRole('radio')).toHaveCount(2)
 	await expect(results.getByText('Spacious')).toBeVisible()
 	await expect(results.getByText('Compact')).toBeVisible()
 })
@@ -60,7 +60,7 @@ test('settings search matches option help and keeps the whole setting', async ({
 test('settings search ignores input values and keeps the requested initial focus', async ({ page }) => {
 	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=en`)
 	await page.evaluate(() =>
-		window.convenientDiscussions.tests.showSettingsDialog('commentForm', 'input[maxlength="100"]'),
+		window.convenientDiscussions.tests.showSettingsDialog('signaturePrefix'),
 	)
 
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
@@ -118,7 +118,7 @@ test('settings search shows every setting when the settings page name matches', 
 		'Notifications',
 	])
 	await expect(results.getByRole('checkbox', { name: 'Notify about comments in collapsed threads' })).toBeVisible()
-	await expect(results.locator('input[type="radio"]')).toHaveCount(6)
+	await expect(results.getByRole('radio')).toHaveCount(6)
 })
 
 test('settings search reports when no settings match', async ({ page }) => {
@@ -138,29 +138,12 @@ test('settings search reports when no settings match', async ({ page }) => {
 	await expect(results.getByRole('checkbox', { name: 'Show the editing toolbar' })).toBeVisible()
 })
 
-test('selecting a settings page ends the search and shows that page', async ({ page }) => {
-	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=en`)
-	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog())
-
-	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
-	const search = dialog.getByRole('searchbox', { name: 'Search settings' })
-	await search.fill('comments')
-	await dialog.getByRole('tab', { name: 'Comment form', exact: true }).click()
-
-	await expect(search).toHaveValue('')
-	await expect(dialog.locator('.cd-settings-searchResults')).toBeHidden()
-	await expect(dialog.getByRole('textbox', { name: /^Signature prefix/ })).toBeVisible()
-	await expect(dialog.getByRole('tab', { name: 'Comment form', exact: true })).toHaveAttribute(
-		'aria-selected', 'true',
-	)
-})
-
 test('a settings search result opens its section and highlights the live setting', async ({ page }) => {
 	await setupConvenientDiscussions(page, {
 		url: `${TEST_PAGES.JWBTH_TEST}?uselang=en`,
 		settings: { showToolbar: true },
 	})
-	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('timestamps'))
+	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('timestampFormat'))
 
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
 	const search = dialog.getByRole('searchbox', { name: 'Search settings' })
@@ -187,14 +170,14 @@ test('a settings search result opens its section and highlights the live setting
 
 test('Escape clears a search before confirming close with unsaved changes', async ({ page }) => {
 	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=en`)
-	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('commentForm'))
+	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('showToolbar'))
 
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
 	const search = dialog.getByRole('searchbox', { name: 'Search settings' })
 	await search.fill('toolbar')
 	await dialog.getByRole('checkbox', { name: 'Show the editing toolbar' }).click()
 	await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-	const confirmation = page.getByRole('dialog').filter({ hasText: 'The settings were not saved.' })
+	const confirmation = page.getByRole('dialog').filter({ hasText: 'Discard your changes?' })
 
 	await search.press('Escape')
 	await expect(search).toHaveValue('')
@@ -203,7 +186,7 @@ test('Escape clears a search before confirming close with unsaved changes', asyn
 	await expect(confirmation).toBeHidden()
 
 	await search.press('Escape')
-	await expect(confirmation).toBeVisible()
+	await expect(confirmation.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
 	await page.keyboard.press('Escape')
 	await expect(confirmation).toBeHidden()
 	await expect(dialog).toBeVisible()
@@ -219,7 +202,7 @@ test('Reset keeps the search and shows the default values', async ({ page }) => 
 		url: `${TEST_PAGES.JWBTH_TEST}?uselang=en`,
 		settings: { showToolbar: true },
 	})
-	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('timestamps'))
+	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('timestampFormat'))
 
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
 	const search = dialog.getByRole('searchbox', { name: 'Search settings' })
@@ -260,7 +243,7 @@ for (const clearMethod of ['typing', 'clear indicator']) {
 		if (clearMethod === 'typing') {
 			await search.fill('')
 		} else {
-			await dialog.locator('.cd-settings-search .cdx-text-input__clear-icon').click()
+			await dialog.getByRole('button', { name: 'Clear search', exact: true }).click()
 		}
 
 		await expect(search).toHaveValue('')

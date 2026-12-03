@@ -9,6 +9,7 @@
 		@keydown.capture="handleKeydown"
 	>
 		<cdx-chip-input
+			:id="computedInputId"
 			:input-chips="chips"
 			:placeholder="placeholder"
 			:chip-validator="validateChip"
@@ -19,8 +20,8 @@
 </template>
 
 <script setup>
-import { CdxChipInput } from '@wikimedia/codex'
-import { computed, nextTick, useTemplateRef, watchPostEffect } from 'vue'
+import { CdxChipInput, useFieldData } from '@wikimedia/codex'
+import { computed, nextTick, ref, useTemplateRef, watchPostEffect } from 'vue'
 
 const props = defineProps({
 	values: {
@@ -41,6 +42,8 @@ const emit = defineEmits({
 
 /** @type {Readonly<import('vue').ShallowRef<HTMLElement | null>>} */
 const container = useTemplateRef('container')
+// Codex 1.23 requires the field ID as an explicit ChipInput attribute.
+const { computedInputId } = useFieldData(ref(false))
 const chips = computed(() => props.values.map((value) => ({ value })))
 let draggedIndex = -1
 

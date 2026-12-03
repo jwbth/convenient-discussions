@@ -872,7 +872,7 @@ class Comment extends mixIntoClass(
 			title: cd.s('togglechildthreads-popup-title'),
 			html: cd.sParse('togglechildthreads-popup-text'),
 			settingsLinks: {
-				'cd-notification-settings-togglechildthreads': '.cd-setting-collapseThreadsLevel input',
+				'cd-notification-settings-togglechildthreads': 'collapseThreadsLevel',
 			},
 			anchor: this.actions.toggleChildThreadsButton.element,
 			position: 'below',

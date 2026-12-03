@@ -1,5 +1,6 @@
 import controller from './controller'
 import cd from './loader/cd'
+import { showDiscardDialog } from './messageDialog'
 import CdError from './shared/CdError'
 import { getMixinBaseClassPrototype } from './utils-oojs-class'
 
@@ -7,18 +8,6 @@ import { getMixinBaseClassPrototype } from './utils-oojs-class'
  * Mixin that adds process dialog functionality.
  */
 class ProcessDialogMixin {
-	/**
-	 * Initialize the mixin.
-	 *
-	 * @this {ProcessDialogMixin & OO.ui.ProcessDialog}
-	 */
-	construct() {
-		// Workaround to make this.constructor in methods to be type-checked correctly
-		/** @type {any} */
-		// eslint-disable-next-line no-self-assign
-		this.constructor = this.constructor
-	}
-
 	/**
 	 * Check if there are unsaved changes.
 	 *
@@ -36,9 +25,8 @@ class ProcessDialogMixin {
 	 *
 	 * @this {ProcessDialogMixin & OO.ui.ProcessDialog}
 	 */
-	confirmClose() {
-		const cdKey = /** @type {string} */ (this.constructor.cdKey) || 'dialog'
-		if (!this.isUnsaved() || confirm(cd.s(`${cdKey}-close-confirm`))) {
+	async confirmClose() {
+		if (!this.isUnsaved() || await showDiscardDialog()) {
 			this.close({ action: 'close' })
 			controller.removePreventUnloadCondition('dialog')
 		}

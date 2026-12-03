@@ -1201,8 +1201,7 @@ class Thread extends mixIntoObject(
 			title: cd.s('popup-mutees-title'),
 			html: cd.sParse('popup-mutees-text'),
 			settingsLinks: {
-				'cd-notification-settings-collapseThreadsByMutees':
-					'.cd-setting-collapseThreadsByMutees input',
+				'cd-notification-settings-collapseThreadsByMutees': 'collapseThreadsByMutees',
 			},
 			anchor,
 			position: 'below',
