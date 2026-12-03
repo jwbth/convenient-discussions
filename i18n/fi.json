@@ -56,7 +56,6 @@
 	"comment-diff-error": "Muutosten näyttäminen epäonnistui.",
 	"comment-diff-empty": "Kommenttimuutos on tyhjä. Syynä saattaa olla että kommentin ulkoasu muuttui ilman että kommenttia muokattiin.",
 	"comment-diff-title": "Kommenttimuutos",
-	"comment-diff-full": "Täysi muutos",
 	"comment-diff-history": "Muokkaushistoria",
 	"comment-changedsince": "Kommenttia on muokattu viimeisimmän vierailusi jälkeen.",
 	"comment-changedsince-short": "Muokattu viimeisimmän vierailusi jälkeen",

@@ -67,7 +67,6 @@
 	"comment-diff-error": "Não foi possível renderizar as diferenças.",
 	"comment-diff-empty": "O diff está vazio. Poder ser que o reprodução do comentário foi alterado, mas ele não foi editado.",
 	"comment-diff-title": "Diff de comentário",
-	"comment-diff-full": "Diff completa",
 	"comment-diff-history": "Histórico de edições",
 	"comment-changedsince": "O comentário mudou desde sua última visita.",
 	"comment-changedsince-short": "Modificado desde sua última visita",

@@ -78,7 +78,6 @@
 	"comment-diff-error": "ناتوان در رندر کردن تفاوت.",
 	"comment-diff-empty": "تفاوت خالی است. ممکن است به این دلیل باشد که رندر کردن نظر تغییر کرده است، اما ویرایش نشده است.",
 	"comment-diff-title": "تفاوت نظر",
-	"comment-diff-full": "تغییرات کامل",
 	"comment-diff-history": "تاریخچه را ویرایش کنید",
 	"comment-changedsince": "این نظر از زمان آخرین بازدید شما ویرایش شده است.",
 	"comment-changedsince-short": "ویرایش‌شده از آخرین بازدید شما",

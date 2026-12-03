@@ -77,7 +77,6 @@
 	"comment-diff-error": "Konnte den Unterschied nicht darstellen.",
 	"comment-diff-empty": "Der Versionsunterschied ist leer. Möglicherweise hat sich die Darstellung des Kommentars geändert, ohne dass er bearbeitet wurde.",
 	"comment-diff-title": "Versionsunterschied für Kommentar",
-	"comment-diff-full": "Voller Versionsunterschied",
 	"comment-diff-history": "Versionsgeschichte",
 	"comment-changedsince": "Der Kommentar hat sich seit deinem letzten Besuch geändert.",
 	"comment-changedsince-short": "Seit deinem letzten Besuch verändert",

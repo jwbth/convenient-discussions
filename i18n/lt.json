@@ -53,7 +53,6 @@
 	"comment-diff-error": "Nepavyko pateikti skirtumo.",
 	"comment-diff-empty": "Skirtumas tuščias. Gali būti, kad komentaro pateikimas pasikeitė, bet jis nebuvo redaguotas.",
 	"comment-diff-title": "Komentaro skirtumas",
-	"comment-diff-full": "Pilnas skirtumas",
 	"comment-diff-history": "Redagavimo istorija",
 	"comment-changedsince": "Komentaras pasikeitė nuo paskutinio jūsų apsilankymo.",
 	"comment-changedsince-short": "Pasikeitė nuo paskutinio jūsų apsilankymo",
