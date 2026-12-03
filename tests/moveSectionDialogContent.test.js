@@ -1,8 +1,10 @@
-import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import $ from 'jquery'
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 
+import PageSource from '../src/PageSource'
 import controller from '../src/controller'
 import cd from '../src/loader/cd'
-import { loadMoveSectionDialog, moveSection } from '../src/moveSectionDialogContent'
+import { describeMoveSectionError, loadMoveSectionDialog, moveSection } from '../src/moveSectionDialogContent'
 import pageRegistry from '../src/pageRegistry'
 import CdError from '../src/shared/CdError'
 
@@ -14,10 +16,11 @@ const heading = `== ${headline} ==\n`
 const body = 'Text. [[User:Example|Example]] 12:00, 7 October 2026 (UTC)\n'
 const topic = heading + body
 const intro = 'Intro.\n\n'
-const nextTopic = '== Next topic ==\nMore text.\n'
+const nextTopic = '== Next topic ==\nMore text. [[User:Example|Example]] 12:00, 8 October 2026 (UTC)\n'
 const date = new Date('2026-10-07T12:00:00Z')
 
 beforeAll(() => {
+	vi.stubGlobal('$', $)
 	initCommonsGlobals({
 		getMoveSourcePageCode: (link, signature, timestamp) =>
 			`{{Moved to|${link}|${signature}|${timestamp}}}`,
@@ -27,6 +30,10 @@ beforeAll(() => {
 	cd.g.summaryPostfix = ''
 	cd.g.summaryLengthLimit = 250
 	cd.sParse = (key) => key
+})
+
+afterAll(() => {
+	vi.unstubAllGlobals()
 })
 
 afterEach(() => {
@@ -39,10 +46,12 @@ afterEach(() => {
  * @param {number} revisionId
  */
 function makePage(name, code, revisionId) {
-	const source = {
-		getCode: () => code,
-		findProperPlaceForSection: vi.fn(() => intro.length),
-	}
+	const source = new PageSource(/** @type {import('../src/Page').default} */ ({
+		name,
+		namespaceId: 1,
+		isArchive: () => false,
+	}))
+	source.setCode(code)
 
 	return {
 		name,
@@ -104,7 +113,6 @@ test('waits for the target edit before replacing the source topic with a link', 
 	resolve('nochange')
 
 	await expect(moving).resolves.toBe('Talk:Target#Topic %5Bexample%5D')
-	expect(target.source.findProperPlaceForSection).toHaveBeenCalledWith(date)
 	expect(target.edit).toHaveBeenCalledWith(expect.objectContaining({
 		text: intro + heading + '{{Moved from|Talk:Source#Topic %5Bexample%5D|~~~~}}\n' + body +
 			'\n{{Moved end}}\n\n' + nextTopic,
@@ -129,7 +137,10 @@ test('does not allow retry after the target saved and the source edit failed', a
 	expect(target.edit).toHaveBeenCalledOnce()
 	expect(source.edit).toHaveBeenCalledOnce()
 	expect(error.getMessage()).toBe('msd-error-editingsourcepage error-network')
-	expect(error.getDetails()).toEqual({ recoverable: false, closeOnDismiss: true })
+	expect(describeMoveSectionError(error, () => {})).toMatchObject({
+		recoverable: false,
+		closeOnDismiss: true,
+	})
 	expect(reboot).not.toHaveBeenCalled()
 })
 

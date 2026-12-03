@@ -19,11 +19,12 @@
 				<template #label>{{ cd.s('msd-targetpage') }}</template>
 				<div ref="lookupField" @keydown.enter.capture="submitFromTitle">
 					<cdx-lookup
-						v-model:selected="selectedTitle"
+						:selected="selectedTitle"
 						:input-value="values.title"
 						:menu-items="menuItems"
 						:menu-config="{ visibleItemLimit: 6 }"
 						data-process-dialog-focus
+						@update:selected="selectSuggestion"
 						@update:input-value="setTitle"
 						@input="lookupQuery = String($event ?? '')"
 					/>
@@ -72,6 +73,7 @@ import {
 	getMoveSectionDialogTitle,
 	getMoveTarget,
 	getMoveTargetSuggestions,
+	hasMoveSectionChanges,
 	loadMoveSectionDialog,
 	moveSection,
 	renderMoveSectionSuccess,
@@ -100,16 +102,11 @@ const values = shallowReactive({ title: '', keepLink: false, chronologicalOrder:
 /** @type {import('./useProcessDialog').ProcessDialogState} */
 const dialog = useProcessDialog({
 	onClose: () => emit('closed'),
-	confirmCloseMessage: cd.s('msd-close-confirm'),
 	isUnsaved: () => {
 		const initial = initialValues.value
 
 		return panel.value === 'move' && Boolean(initial && (
-			dialog.pending.value ||
-			values.title !== initial.title ||
-			values.keepLink !== initial.keepLink ||
-			values.chronologicalOrder !== initial.chronologicalOrder ||
-			values.summaryEnding
+			dialog.pending.value || hasMoveSectionChanges(values, initial)
 		))
 	},
 })
@@ -160,6 +157,17 @@ function setTitle(title) {
 }
 
 /**
+ * Codex can retain a keyboard highlight after its item leaves the menu.
+ *
+ * @param {string | number | null} title
+ */
+function selectSuggestion(title) {
+	if (title === null || menuItems.value.some((item) => item.value === title)) {
+		selectedTitle.value = title
+	}
+}
+
+/**
  * @param {string} title
  */
 function selectArchive(title) {
@@ -187,7 +195,8 @@ function submitFromTitle(event) {
  */
 function rememberOpenMenu(event) {
 	escapeHandledByMenu ||= (
-		(event.target instanceof HTMLElement && event.target.getAttribute('aria-expanded') === 'true') ||
+		(menuItems.value.length > 0 && event.target instanceof HTMLElement &&
+			event.target.getAttribute('aria-expanded') === 'true') ||
 		Boolean(summaryAutocomplete?.tribute.isActive)
 	)
 }
@@ -229,6 +238,15 @@ function submit() {
 }
 
 watch(lookupQuery, (query, _oldQuery, onCleanup) => {
+	if (!query) {
+		menuItems.value = []
+
+		return
+	}
+
+	// Codex treats a new array as the completed lookup response.
+	menuItems.value.splice(0)
+
 	let current = true
 	const timer = setTimeout(async () => {
 		const titles = await getMoveTargetSuggestions(props.section, query).catch(() => [])
@@ -240,9 +258,6 @@ watch(lookupQuery, (query, _oldQuery, onCleanup) => {
 		current = false
 		clearTimeout(timer)
 	})
-	if (!query) {
-		menuItems.value = []
-	}
 })
 
 watch([summary, dialog.open], ([container, open], _oldValues, onCleanup) => {

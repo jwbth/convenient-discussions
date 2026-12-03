@@ -2,6 +2,7 @@
 	<teleport :to="teleportTarget">
 		<div
 			v-if="zIndex"
+			ref="layerElement"
 			class="cd-dialog-layer"
 			:class="{ 'cd-dialog-layer-open': visible }"
 			:style="{ zIndex }"
@@ -10,6 +11,7 @@
 				v-bind="$attrs"
 				:open="visible"
 				:title="title"
+				tabindex="-1"
 				render-in-place
 				@update:open="requestClose"
 			>
@@ -23,7 +25,7 @@
 </template>
 
 <script>
-/** @type {{ closeIfRequested: () => Promise<boolean> }[]} */
+/** @type {{ closeIfRequested: () => Promise<boolean>, dialogElement: Element | undefined }[]} */
 const openLayers = []
 
 let transition = Promise.resolve()
@@ -60,12 +62,20 @@ const teleportTarget = inject('CdxTeleportTarget', 'body')
 const visible = ref(false)
 const zIndex = ref(0)
 
-/** @type {Element | null} */
-let returnFocus = null
+/** @type {import('vue').Ref<HTMLElement | undefined>} */
+const layerElement = ref()
+
+/** @type {HTMLElement | undefined} */
+let returnFocus
 let scrollMargin = ''
 let unmounted = false
 
-const layer = { closeIfRequested }
+const layer = {
+	closeIfRequested,
+	get dialogElement() {
+		return layerElement.value?.querySelector('[role="dialog"]') ?? undefined
+	},
+}
 
 /**
  * Native Codex manages inertness and restored focus for each dialog independently. Open one at a
@@ -97,8 +107,13 @@ async function closeIfRequested() {
 		document.body.classList.add('cdx-dialog-open')
 		document.documentElement.style.marginRight = scrollMargin
 	}
-	if (returnFocus instanceof HTMLElement && returnFocus.isConnected) {
+	if (returnFocus?.isConnected) {
 		returnFocus.focus()
+	}
+	// Work can replace or hide the saved focus target while its dialog is covered.
+	const exposedDialog = openLayers.at(-2)?.dialogElement
+	if (exposedDialog instanceof HTMLElement && !exposedDialog.contains(document.activeElement)) {
+		exposedDialog.focus()
 	}
 	emit('closed')
 
@@ -106,7 +121,7 @@ async function closeIfRequested() {
 }
 
 /**
- * Close any finished layers that have become topmost.
+ * A covered dialog can finish before the dialog above it closes.
  */
 async function closeTopLayers() {
 	while (await openLayers.at(-1)?.closeIfRequested()) {
@@ -115,7 +130,7 @@ async function closeTopLayers() {
 }
 
 /**
- * Route Codex's close request to the top layer only.
+ * Keep the closing layer in charge of dismissal until Codex finishes restoring focus.
  */
 function requestClose() {
 	if (props.open && openLayers.at(-1) === layer) {
@@ -133,7 +148,8 @@ onMounted(() => {
 		}
 
 		zIndex.value = getDialogZIndex(props.baseZIndex)
-		returnFocus = document.activeElement
+		const activeElement = document.activeElement
+		returnFocus = activeElement instanceof HTMLElement ? activeElement : undefined
 		scrollMargin = document.documentElement.style.marginRight
 		openLayers.push(layer)
 		visible.value = true

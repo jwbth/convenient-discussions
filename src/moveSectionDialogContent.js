@@ -1,6 +1,7 @@
 import controller from './controller'
 import cd from './loader/cd'
 import pageRegistry from './pageRegistry'
+import { shouldCloseOnErrorDismiss } from './processDialogError'
 import CdError from './shared/CdError'
 import { encodeWikilink, endWithTwoNewlines, escapeEqualsInTemplate } from './shared/utils-wikitext'
 import { buildEditSummary, findFirstTimestamp, wrapHtml } from './utils-window'
@@ -19,6 +20,20 @@ export const MOVE_SUMMARY_MAX_LENGTH = 250
 
 /** @type {import('./AutocompleteManager').AutocompleteType[]} */
 export const MOVE_SUMMARY_AUTOCOMPLETE_TYPES = ['mentions', 'wikilinks']
+
+/**
+ * @param {MoveSectionValues} values
+ * @param {Omit<MoveSectionValues, 'summaryEnding'>} initial
+ * @returns {boolean}
+ */
+export function hasMoveSectionChanges(values, initial) {
+	return (
+		values.title !== initial.title ||
+		values.keepLink !== initial.keepLink ||
+		values.chronologicalOrder !== initial.chronologicalOrder ||
+		Boolean(values.summaryEnding)
+	)
+}
 
 /**
  * @param {MoveSectionAction} action
@@ -51,7 +66,6 @@ export function describeMoveSectionError(error, close) {
 		cd.debug.logWarn(error)
 	}
 	const details = error instanceof CdError ? error.getDetails() : {}
-	const { recoverable = false, closeOnDismiss = !recoverable } = details
 	const message = (error instanceof CdError && error.getMessage()) || cd.sParse('error-javascript')
 
 	return {
@@ -63,8 +77,8 @@ export function describeMoveSectionError(error, close) {
 				},
 			},
 		}),
-		recoverable,
-		closeOnDismiss,
+		recoverable: details.recoverable ?? false,
+		closeOnDismiss: shouldCloseOnErrorDismiss(details),
 	}
 }
 
@@ -74,7 +88,7 @@ export function describeMoveSectionError(error, close) {
  * @param {boolean} [closeOnDismiss] Whether dismissing the error should close the dialog.
  * @returns {CdError}
  */
-function moveError(message, recoverable, closeOnDismiss = !recoverable) {
+function moveError(message, recoverable, closeOnDismiss) {
 	return new CdError({ message, details: { recoverable, closeOnDismiss } })
 }
 
@@ -247,20 +261,20 @@ function loadError(error, isSource) {
 /**
  * @param {import('./Page').default} page
  * @param {import('types-mediawiki/api_params').ApiEditPageParams} options
- * @param {boolean} isSource
+ * @param {'source' | 'target'} role
  * @throws {CdError}
  */
-async function editPage(page, options, isSource) {
+async function editPage(page, options, role) {
 	try {
 		await page.edit(options)
 	} catch (error) {
-		const context = cd.sParse(isSource ? 'msd-error-editingsourcepage' : 'msd-error-editingtargetpage')
-		const retry = !isSource && error instanceof CdError
+		const context = cd.sParse(`msd-error-editing${role}page`)
+		// Retrying after the target was saved could duplicate the topic.
+		const retry = role === 'target' && error instanceof CdError
 		const advice =
 			retry && error.getCode() === 'editconflict'
 				? ' ' + cd.sParse('msd-error-editconflict-retry')
 				: ''
-		// Retrying after the target was saved could duplicate the topic.
 		throw moveError(`${context} ${requestErrorMessage(error)}${advice}`, retry)
 	}
 }
@@ -368,8 +382,8 @@ export async function moveSection(
 		starttimestamp: source.queryTimestamp,
 	}
 
-	await editPage(target, targetOptions, false)
-	await editPage(source, sourceOptions, true)
+	await editPage(target, targetOptions, 'target')
+	await editPage(source, sourceOptions, 'source')
 	controller.rebootPage({ sectionId: keepLink ? section.id : undefined })
 
 	return targetLink

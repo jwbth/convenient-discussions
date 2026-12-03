@@ -455,10 +455,12 @@
 	"sd-watchsectiononreply": "Subscribe to topics that {{gender:$1|I comment in}}",
 	"sd-watchsectiononreply-help": "This affects notifications.",
 
+	"dialog-discard-confirm": "Discard your changes?",
+	"dialog-discard": "Discard",
+
 	"msd-title": "Move topic",
 	"msd-title-archive": "Archive topic",
 	"msd-title-unarchive": "Unarchive topic",
-	"msd-close-confirm": "Discard the changes you made in this dialog?",
 	"msd-move": "Move",
 	"msd-targetpage": "Enter the name of the discussion page to move the topic to:",
 	"msd-keeplink": "Leave a link to the new location",

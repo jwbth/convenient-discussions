@@ -10,8 +10,8 @@
 		<template #header>
 			<div class="cd-processDialog-header">
 				<cdx-button
-					v-if="canClose || error"
-					:disabled="pending || (!error && closeDisabled)"
+					v-if="showClose"
+					:disabled="pending"
 					:aria-label="cd.s('cld-close')"
 					type="button"
 					weight="quiet"
@@ -81,7 +81,7 @@
 <script setup>
 import { CdxButton, CdxIcon, CdxMessage, CdxProgressBar } from '@wikimedia/codex'
 import { cdxIconClose } from '@wikimedia/codex-icons'
-import { computed, useTemplateRef, watch, watchPostEffect } from 'vue'
+import { computed, nextTick, useTemplateRef, watch, watchPostEffect } from 'vue'
 
 import LayeredDialog from './LayeredDialog.vue'
 import cd from './loader/cd'
@@ -105,7 +105,7 @@ import { fireContentHooks } from './utils-window'
  * to receive focus when its panel becomes active or returns after an error.
  *
  * The icon-only safe action, Escape and the backdrop all use the same close request. Set
- * `canClose` or `closeDisabled` per panel if an operation requires a different close ability.
+ * `canClose` per panel. An error always allows dismissal.
  */
 const props = defineProps({
 	dialog: {
@@ -132,13 +132,10 @@ const props = defineProps({
 		type: Boolean,
 		default: true,
 	},
-	closeDisabled: {
-		type: Boolean,
-		default: false,
-	},
 })
 
 const { open, pending, error } = props.dialog
+const showClose = computed(() => Boolean(error.value) || props.canClose)
 const panelActions = computed(() =>
 	props.actions.filter((action) => !action.panels || action.panels.includes(props.panel)),
 )
@@ -156,10 +153,10 @@ const processDismissLabel = OO.ui.msg('ooui-dialog-process-dismiss')
 const processRetryLabel = OO.ui.msg('ooui-dialog-process-retry')
 
 /**
- * Check the panel's close ability for all sources of close requests.
+ * Escape and backdrop dismissal follow the same panel rules as the header action.
  */
 function requestClose() {
-	if (error.value || (props.canClose && !props.closeDisabled)) {
+	if (showClose.value) {
 		props.dialog.requestClose()
 	}
 }
@@ -171,10 +168,12 @@ watchPostEffect(() => {
 	}
 })
 
-watch([() => props.panel, pending, error], () => {
+watch([() => props.panel, pending, error], async () => {
+	// The panel is rendered through the layered dialog's slot.
+	await nextTick()
 	if (!open.value) return
 
-	const content = errorPanel.value || panelContent.value
+	const content = error.value ? errorPanel.value : panelContent.value
 	if (!content || content.closest('[inert]')) return
 
 	const target = content.querySelector('[data-process-dialog-focus]')

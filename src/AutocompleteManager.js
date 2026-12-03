@@ -20,6 +20,8 @@ const autocompleteClasses = {
 	tags: TagsAutocomplete,
 }
 
+const eventNamespace = '.cdAutocomplete'
+
 /**
  * @typedef {Parameters<
  *   Exclude<
@@ -136,9 +138,9 @@ class AutocompleteManager {
 	 */
 	init() {
 		this.elements = this.inputs.flatMap((input) => {
-			const native = input instanceof HTMLInputElement
-			const $element = native ? $(input) : input.getEditableElement()
-			if (!native && cd.settings.get('useNativeAutocomplete') && input.isCodeMirrorActive()) {
+			const isInputElement = input instanceof HTMLInputElement
+			const $element = isInputElement ? $(input) : input.getEditableElement()
+			if (!isInputElement && cd.settings.get('useNativeAutocomplete') && input.isCodeMirrorActive()) {
 				if (!this.autocompleteInstances.has('mentions')) return []
 				this.nativeAutocompleteElements.add($element[0])
 			}
@@ -146,13 +148,13 @@ class AutocompleteManager {
 			this.tribute.attach($element[0])
 			$element
 				.trigger('autocomplete-attached', { autocompleteManager: this })
-				.on('tribute-active-true.cdAutocomplete', () => {
+				.on('tribute-active-true' + eventNamespace, () => {
 					AutocompleteManager.activeMenu = this.tribute.menu
 				})
-				.on('tribute-active-false.cdAutocomplete', () => {
+				.on('tribute-active-false' + eventNamespace, () => {
 					delete AutocompleteManager.activeMenu
 				})
-			if (!native && input instanceof OO.ui.MultilineTextInputWidget) {
+			if (!isInputElement && input instanceof OO.ui.MultilineTextInputWidget) {
 				input.on('resize', () => {
 					this.tribute.menuEvents.windowResizeEvent?.()
 				})
@@ -170,7 +172,7 @@ class AutocompleteManager {
 			this.nativeAutocompleteElements.delete(element)
 			this.tribute.detach(element)
 			$(element)
-				.off('.cdAutocomplete')
+				.off(eventNamespace)
 				.trigger('autocomplete-detached.cd', { autocompleteManager: this })
 		})
 	}

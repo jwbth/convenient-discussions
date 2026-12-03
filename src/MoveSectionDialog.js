@@ -3,10 +3,12 @@ import ProcessDialog from './ProcessDialog'
 import Pseudolink from './Pseudolink'
 import TextInputWidget from './TextInputWidget'
 import cd from './loader/cd'
+import { showDiscardDialog } from './messageDialog'
 import {
 	describeMoveSectionError,
 	getMoveSectionDialogTitle,
 	getMoveTarget,
+	hasMoveSectionChanges,
 	loadMoveSectionDialog,
 	moveSection,
 	MOVE_SUMMARY_AUTOCOMPLETE_TYPES,
@@ -60,6 +62,9 @@ export default function getMoveSectionDialogClass() {
 
 		/** @type {import('./moveSectionDialogContent').MoveSectionAction} */
 		action = 'move'
+
+		/** @type {Awaited<ReturnType<typeof loadMoveSectionDialog>> | undefined} */
+		initialValues
 
 		/**
 		 * @typedef {object} MoveSectionDialogControlTypes
@@ -234,6 +239,7 @@ export default function getMoveSectionDialogClass() {
 				this.controls.keepLink.field.toggle(values.showKeepLink)
 				this.controls.chronologicalOrder.field.toggle(values.showChronologicalOrder)
 
+				this.initialValues = values
 				this.stack.setItem(this.movePanel)
 				this.controls.title.input.focus()
 				this.onTitleInputChange()
@@ -269,12 +275,7 @@ export default function getMoveSectionDialogClass() {
 
 					let targetLink
 					try {
-						targetLink = await moveSection(this.section, this.action, {
-							title: this.controls.title.input.getValue(),
-							keepLink: this.controls.keepLink.input.isSelected(),
-							chronologicalOrder: this.controls.chronologicalOrder.input.isSelected(),
-							summaryEnding: this.controls.summaryEnding.input.getValue(),
-						})
+						targetLink = await moveSection(this.section, this.action, this.getValues())
 					} catch (error) {
 						this.abort(error)
 
@@ -289,10 +290,29 @@ export default function getMoveSectionDialogClass() {
 				})
 			}
 
-			// if (action === 'close')
-			return new OO.ui.Process(() => {
-				this.close()
+			return new OO.ui.Process(async () => {
+				if (
+					this.$errorItems ||
+					this.stack.getCurrentItem() !== this.movePanel ||
+					!this.initialValues ||
+					!hasMoveSectionChanges(this.getValues(), this.initialValues) ||
+					await showDiscardDialog()
+				) {
+					this.close()
+				}
 			})
+		}
+
+		/**
+		 * @returns {import('./moveSectionDialogContent').MoveSectionValues}
+		 */
+		getValues() {
+			return {
+				title: this.controls.title.input.getValue(),
+				keepLink: this.controls.keepLink.input.isSelected(),
+				chronologicalOrder: this.controls.chronologicalOrder.input.isSelected(),
+				summaryEnding: this.controls.summaryEnding.input.getValue(),
+			}
 		}
 
 		/**

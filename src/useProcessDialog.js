@@ -2,22 +2,17 @@ import { onMounted, onUnmounted, readonly, ref, shallowReadonly, shallowRef } fr
 
 import controller from './controller'
 import cd from './loader/cd'
-import { showConfirmDialog } from './messageDialog'
+import { showDiscardDialog } from './messageDialog'
+import { shouldCloseOnErrorDismiss } from './processDialogError'
 
-/**
- * @typedef {object} ProcessDialogError
- * @property {string | JQuery} message Plain text or rendered message content.
- * @property {boolean} [recoverable] Offer Retry, which reruns the operation.
- * @property {boolean} [closeOnDismiss] Close the dialog on dismissal. Defaults to the inverse of
- *   recoverable.
- */
+/** @typedef {import('./processDialogError').ProcessDialogError} ProcessDialogError */
 
 /**
  * @typedef {object} ProcessDialogState
  * @property {Readonly<import('vue').Ref<boolean>>} open
  * @property {Readonly<import('vue').Ref<boolean>>} pending
  * @property {Readonly<import('vue').ShallowRef<ProcessDialogError | undefined>>} error
- * @property {(value?: unknown) => void} close
+ * @property {() => void} close
  * @property {() => Promise<void>} requestClose
  * @property {(task: () => unknown, describeError?: (reason: unknown) => ProcessDialogError) => Promise<void>} run
  * @property {() => void} retry
@@ -27,30 +22,29 @@ import { showConfirmDialog } from './messageDialog'
 
 /** @type {Set<() => boolean>} */
 const unloadConditions = new Set()
+const unloadKey = 'codex-dialog'
 
 /**
  * Own a {@link CodexProcessDialog} instance's lifecycle. Call in the consumer's setup and pass the
- * result as its `dialog` prop. Pass `onClose: (value) => emit('closed', value)` when mounting
+ * result as its `dialog` prop. Pass `onClose: () => emit('closed')` when mounting
  * the consumer with `showVueDialog`.
  *
  * Keep panel and form state in the consumer. Wrap loading and async actions in `run(task,
- * describeError?)`. The task changes panels or calls `close(value)` on success. Concurrent runs
+ * describeError?)`. The task changes panels or calls `close()` on success. Concurrent runs
  * are ignored, and an error is shown until dismissed or retried. Retry calls the same task again,
  * so mark an error recoverable only if it is safe to repeat every step of the task.
  *
- * `requestClose()` handles user dismissal and can open a confirmation. `close(value)` completes
- * the dialog directly, for example after saving. The shell forwards the optional result after
- * the dialog's layer closes. The same
- * `isUnsaved` predicate controls the confirmation and CD's beforeunload protection. It should
+ * `requestClose()` handles user dismissal and can open a confirmation. `close()` completes
+ * the dialog directly, for example after saving. The `isUnsaved` predicate controls the
+ * confirmation and CD's beforeunload protection. It should
  * reflect changes the current panel can still lose, including after a successful save.
  *
  * @param {object} options
- * @param {(value?: unknown) => void} options.onClose Called once when the dialog closes.
+ * @param {() => void} options.onClose Called after the dialog layer closes.
  * @param {() => boolean} [options.isUnsaved]
- * @param {string} [options.confirmCloseMessage] Localized confirmation for unsaved changes.
  * @returns {ProcessDialogState}
  */
-export function useProcessDialog({ onClose, isUnsaved, confirmCloseMessage }) {
+export function useProcessDialog({ onClose, isUnsaved }) {
 	const open = ref(true)
 	const pending = ref(false)
 	const confirming = ref(false)
@@ -61,9 +55,6 @@ export function useProcessDialog({ onClose, isUnsaved, confirmCloseMessage }) {
 	/** @type {(() => Promise<void>) | undefined} */
 	let retryTask
 
-	/** @type {unknown} */
-	let result
-
 	/**
 	 * @returns {boolean}
 	 */
@@ -72,11 +63,11 @@ export function useProcessDialog({ onClose, isUnsaved, confirmCloseMessage }) {
 	}
 
 	/**
-	 * Release this dialog's unload check.
+	 * Other open process dialogs can still have unsaved changes.
 	 */
 	function releaseUnloadCondition() {
 		if (unloadConditions.delete(shouldPreventUnload) && !unloadConditions.size) {
-			controller.removePreventUnloadCondition('codex-dialog')
+			controller.removePreventUnloadCondition(unloadKey)
 		}
 	}
 
@@ -84,7 +75,7 @@ export function useProcessDialog({ onClose, isUnsaved, confirmCloseMessage }) {
 		if (!isUnsaved || !open.value) return
 
 		if (!unloadConditions.size) {
-			controller.addPreventUnloadCondition('codex-dialog', () =>
+			controller.addPreventUnloadCondition(unloadKey, () =>
 				[...unloadConditions].some((condition) => condition()),
 			)
 		}
@@ -93,12 +84,11 @@ export function useProcessDialog({ onClose, isUnsaved, confirmCloseMessage }) {
 	onUnmounted(releaseUnloadCondition)
 
 	/**
-	 * @param {unknown} [value]
+	 * Successful tasks can close the dialog while it is still pending.
 	 */
-	function close(value) {
+	function close() {
 		if (!open.value) return
 
-		result = value
 		open.value = false
 		releaseUnloadCondition()
 	}
@@ -109,7 +99,7 @@ export function useProcessDialog({ onClose, isUnsaved, confirmCloseMessage }) {
 	function dismiss() {
 		if (!error.value) return
 
-		if (error.value.closeOnDismiss ?? !error.value.recoverable) {
+		if (shouldCloseOnErrorDismiss(error.value)) {
 			close()
 		} else {
 			error.value = undefined
@@ -127,10 +117,10 @@ export function useProcessDialog({ onClose, isUnsaved, confirmCloseMessage }) {
 
 		if (error.value) {
 			dismiss()
-		} else if (confirmCloseMessage && isUnsaved?.()) {
+		} else if (isUnsaved?.()) {
 			confirming.value = true
 			try {
-				if ((await showConfirmDialog(confirmCloseMessage)) === 'accept') {
+				if (await showDiscardDialog()) {
 					close()
 				}
 			} finally {
@@ -169,7 +159,7 @@ export function useProcessDialog({ onClose, isUnsaved, confirmCloseMessage }) {
 	}
 
 	/**
-	 * Clear the error and rerun its operation.
+	 * Clear the error first so the run guard lets the task start.
 	 */
 	function retry() {
 		if (!retryTask) return
@@ -189,7 +179,7 @@ export function useProcessDialog({ onClose, isUnsaved, confirmCloseMessage }) {
 		run,
 		retry,
 		dismiss,
-		finishClose: () => onClose(result),
+		finishClose: onClose,
 	}
 }
 

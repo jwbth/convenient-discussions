@@ -136,7 +136,27 @@ export function showConfirmDialog(message, options = {}) {
 		showMessageDialog(message, {
 			...options,
 			primaryAction: getAcceptAction(),
-			defaultAction: { action: 'reject', label: OO.ui.msg('ooui-dialog-message-reject') },
+			defaultAction: getRejectAction(),
 		})
 	)
+}
+
+/**
+ * @returns {Promise<boolean>} Whether the user chose to discard unsaved changes.
+ */
+export async function showDiscardDialog() {
+	const discardAction = { action: 'discard', label: cd.s('dialog-discard') }
+	const action = await showMessageDialog(cd.s('dialog-discard-confirm'), {
+		primaryAction: discardAction,
+		defaultAction: getRejectAction(),
+	})
+
+	return action === discardAction.action
+}
+
+/**
+ * @returns {MessageDialogAction}
+ */
+function getRejectAction() {
+	return { action: 'reject', label: OO.ui.msg('ooui-dialog-message-reject') }
 }
