@@ -14,6 +14,8 @@
  */
 export function createBaseGlobals() {
 	return {
+		settingsOptionName: /** @type {const} */ ('userjs-convenientDiscussions-settings'),
+
 		/**
 		 * A replacement for
 		 * {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions/Unicode_Property_Escapes unicode property escapes}

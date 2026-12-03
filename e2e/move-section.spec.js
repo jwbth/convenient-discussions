@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test'
 
 import { getApiRequestParams, interceptUserOptionWrites, MEDIAWIKI_API } from './helpers/mediawiki-api.js'
 import {
+	canUnload,
 	DEV_STARTUP_URL,
 	openSectionMoreMenu,
 	setupConvenientDiscussions,
@@ -69,13 +70,6 @@ async function screenshot(page, name) {
 			animations: 'disabled',
 		})
 	}
-}
-
-/**
- * @param {import('@playwright/test').Page} page
- */
-function canUnload(page) {
-	return page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
 }
 
 /**
