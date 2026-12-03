@@ -1,9 +1,7 @@
-import { loadMwModules } from 'virtual:mw-modules'
-
 import CommentFormHelpPopover from './CommentFormHelpPopover.vue'
 import controller from './controller'
 import cd from './loader/cd'
-import { canUseCodex, mountVueApp, unmountVueApp } from './utils-vue'
+import { canUseCodex, createLazyPopover } from './utils-vue'
 import { wrapHtml } from './utils-window'
 
 /**
@@ -17,11 +15,6 @@ import { wrapHtml } from './utils-window'
  * @typedef {object} HelpContent
  * @property {HelpSection[]} sections
  * @property {string} footerHtml
- */
-
-/**
- * @typedef {object} HelpPopover
- * @property {() => void} toggle
  */
 
 /**
@@ -132,63 +125,12 @@ export function createHelpButton(form, config) {
 	}
 
 	const button = new OO.ui.ButtonWidget(config)
-	const anchor = button.$button[0]
-	anchor.setAttribute('aria-expanded', 'false')
-
-	/** @typedef {import('./utils-vue').MountedApp & { instance: HelpPopover }} MountedPopover */
-
-	/** @type {Promise<MountedPopover> | undefined} */
-	let mounting
-
-	/**
-	 * @returns {Promise<MountedPopover>}
-	 */
-	const mountPopover = () => {
-		if (!mounting) {
-			/** @type {Promise<MountedPopover>} */
-			const promise = mountVueApp(CommentFormHelpPopover, {
-				anchor,
-				content: getHelpContent(tabIndex),
-				width: helpPopupWidth,
-				onToggle: (/** @type {boolean} */ open) => {
-					anchor.setAttribute('aria-expanded', String(open))
-				},
-			})
-			mounting = promise.catch((/** @type {unknown} */ error) => {
-				mounting = undefined
-				throw error
-			})
-		}
-
-		return mounting
-	}
-
-	// Start loading Vue and Codex as soon as the user shows the intent to open the popover, so that
-	// the first click usually finds them loaded.
-	button.$button.one('pointerenter focus', () => {
-		loadMwModules().catch(() => {})
-	})
-
-	button.on('click', async () => {
-		if (anchor.getAttribute('aria-busy')) return
-
-		anchor.setAttribute('aria-busy', 'true')
-		try {
-			const { instance } = await mountPopover()
-			if (!form.torndown) {
-				instance.toggle()
-			}
-		} catch (error) {
-			cd.debug.logWarn(error)
-			mw.notify(cd.s('error-unknown'), { type: 'error' })
-		} finally {
-			anchor.removeAttribute('aria-busy')
-		}
-	})
-
-	form.on('teardown', () => {
-		mounting?.then(unmountVueApp, () => {})
-	})
+	const popover = createLazyPopover(button.$button[0], CommentFormHelpPopover, () => ({
+		content: getHelpContent(tabIndex),
+		width: helpPopupWidth,
+	}))
+	button.on('click', popover.toggle)
+	form.on('teardown', popover.teardown)
 
 	return button
 }

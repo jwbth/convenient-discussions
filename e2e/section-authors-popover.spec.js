@@ -1,0 +1,29 @@
+// @ts-check
+import { expect, test } from '@playwright/test'
+
+import { setupConvenientDiscussions } from './helpers/test-utils.js'
+
+test('the section authors popover toggles from the keyboard and goes away on page reboot', async ({
+	page,
+}) => {
+	await setupConvenientDiscussions(page)
+
+	const button = page.locator('.cd-section-metadata-authorcount-link a').first()
+	const popover = page.locator('.cdx-popover.cd-popup-authors')
+
+	await button.focus()
+	await page.keyboard.press('Enter')
+	await expect(popover).toBeVisible({ timeout: 10_000 })
+	await expect(button).toHaveAttribute('aria-expanded', 'true')
+
+	await popover.getByRole('button').first().focus()
+	await page.keyboard.press('Escape')
+	await expect(popover).toBeHidden()
+	await expect(button).toBeFocused()
+	await expect(button).toHaveAttribute('aria-expanded', 'false')
+
+	await page.keyboard.press('Enter')
+	await expect(popover).toBeVisible()
+	await page.evaluate(() => window.convenientDiscussions.tests.controller.rebootPage())
+	await expect(popover).toHaveCount(0)
+})

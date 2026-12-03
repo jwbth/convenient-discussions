@@ -127,7 +127,9 @@ ol .cd-section-button {
 }
 
 .cd-popup-authors {
-	font-size: 0.928571em;
+	&.oo-ui-popupWidget {
+		font-size: 0.928571em;
+	}
 
 	> .oo-ui-popupWidget-popup {
 		width: unset !important;
@@ -146,6 +148,11 @@ ol .cd-section-button {
 		display: flex;
 		justify-content: center;
 		margin: 0.5em 0;
+	}
+
+	// The popover's padding already separates the buttons from its edge.
+	&.cdx-popover &-sort {
+		margin: 0 auto 0.5em;
 	}
 
 	.cd-hlist {

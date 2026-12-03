@@ -1,5 +1,3 @@
-import { cdxIconFeedback } from '@wikimedia/codex-icons'
-
 import Button from './Button'
 import Comment from './Comment'
 import CommentForm from './CommentForm'
@@ -12,16 +10,16 @@ import controller from './controller'
 import loadContextCode from './loadContextCode'
 import cd from './loader/cd'
 import pageRegistry from './pageRegistry'
-import { highlightLinkedComments } from './processUrl'
 import readStatus from './readStatus'
+import { createAuthorsPopup } from './sectionAuthors'
 import CdError from './shared/CdError'
 import SectionSkeleton from './shared/SectionSkeleton'
 import { defined, underlinesToSpaces, unique } from './shared/utils-general'
-import { encodeWikilink, getReplyToWikitext } from './shared/utils-wikitext'
+import { encodeWikilink } from './shared/utils-wikitext'
 import toc from './toc'
 import { handleApiReject } from './utils-api'
 import { formatDate } from './utils-date'
-import { copyText, createIcon, getRangeContents, isItemProbablyEditableAtAll } from './utils-window'
+import { getRangeContents, isItemProbablyEditableAtAll } from './utils-window'
 
 /**
  * A section in the browser context (as opposed to the worker context, see {@link SectionWorker}).
@@ -170,7 +168,7 @@ class Section extends SectionSkeleton {
 	/**
 	 * Popup with the list of users who have posted in the section.
 	 *
-	 * @type {OO.ui.PopupWidget | undefined}
+	 * @type {import('./utils-vue').LazyPopover | undefined}
 	 */
 	authorsPopup
 
@@ -739,226 +737,6 @@ class Section extends SectionSkeleton {
 	}
 
 	/**
-	 * Show or hide a popup with the list of users who have posted in the section.
-	 *
-	 * @private
-	 */
-	toggleAuthors() {
-		if (!this.authorsPopup) {
-			const $button = $(/** @type {Button} */ (this.authorCountButton).element)
-			this.authorsPopup = new OO.ui.PopupWidget({
-				$content: this.createAuthorsPopupContent(),
-				head: false,
-				padded: true,
-				autoClose: true,
-				$autoCloseIgnore: $button,
-				position: 'above',
-				$floatableContainer: $button,
-				classes: ['cd-popup-authors'],
-			})
-			$(controller.getPopupOverlay()).append(this.authorsPopup.$element)
-		}
-
-		this.authorsPopup.toggle()
-	}
-
-	/**
-	 * Create content for {@link Section#authorsPopup} popup.
-	 *
-	 * @returns {JQuery}
-	 * @private
-	 */
-	createAuthorsPopupContent() {
-		// Collect the data needed to display the content
-
-		let authorsSort = cd.settings.get('authorsSort')
-		const data = this.comments
-			.map((comment) => comment.author)
-			.filter(unique)
-			.flatMap((author) => {
-				// Calculate data used more than in one listing
-				const comments = this.comments.filter((comment) => comment.author === author)
-				const newestComment = /** @type {Comment} */ (Comment.getNewest(comments, true))
-
-				let href
-				// TODO: Change that to the format that doesn't require comment dates (thus oldestComment).
-				// We may use CD's IDs in parameters as well. Our dtnewcommentssince handler understands
-				// them; unlikely that they will be used outside of CD. Or we might even use our versions of
-				// parameters, e.g. cdnewcommentssince.
-				if (this.oldestComment?.dtId) {
-					const url = new URL(location.href)
-					url.searchParams.set('cdauthor', author.getName())
-					url.searchParams.set('dtnewcommentssince', this.oldestComment.dtId)
-					url.searchParams.set('dtinthread', '1')
-					url.hash = ''
-					href = url.toString()
-				} else {
-					href = `#${this.oldestComment?.getUrlFragment() || ''}`
-				}
-
-				return {
-					name: author.getName(),
-					count: comments.length,
-					newestCommentDate: newestComment.date,
-					comments,
-					newestComment,
-					$authorLink: $('<a>')
-						.text(author.getName())
-						.attr('href', href)
-						.on('click', (event) => {
-							event.preventDefault()
-							if (event.altKey) return
-
-							if (this.oldestComment?.dtId) {
-								history.pushState(null, '', href)
-								highlightLinkedComments()
-							} else {
-								Comment.markAsLinked(comments, true, false)
-							}
-						}),
-				}
-			})
-
-		const byName = data.sort((datum1, datum2) => (datum2.name > datum1.name ? -1 : 1))
-		const byCount = [...byName].sort((datum1, datum2) => datum2.count - datum1.count)
-		const byDate = [...byCount].sort(
-			(datum1, datum2) =>
-				(datum2.newestCommentDate?.getTime() || 0) - (datum1.newestCommentDate?.getTime() || 0),
-		)
-		const authorsBySort = { name: byName, count: byCount, date: byDate }
-		if (!Object.hasOwn(authorsBySort, authorsSort)) {
-			authorsSort = 'date'
-		}
-
-		// Create the select
-
-		/**
-		 * @typedef {'name'|'count'|'date'} PanelName
-		 */
-
-		const getPanelByName = (/** @type {PanelName} */ name) =>
-			name === 'name' ? namePanel : name === 'count' ? countPanel : datePanel
-
-		const sortSelect = new OO.ui.ButtonSelectWidget({
-			items: [
-				new OO.ui.ButtonOptionWidget({
-					data: 'name',
-					label: cd.s('section-authors-sort-name'),
-					selected: authorsSort === 'name',
-				}),
-				new OO.ui.ButtonOptionWidget({
-					data: 'count',
-					label: cd.s('section-authors-sort-count'),
-					selected: authorsSort === 'count',
-				}),
-				new OO.ui.ButtonOptionWidget({
-					data: 'date',
-					label: cd.s('section-authors-sort-date'),
-					selected: authorsSort === 'date',
-				}),
-			],
-			classes: ['cd-popup-authors-sort'],
-		})
-
-		// Create the panels
-
-		const wrapInHlist = (/** @type {JQuery[]} */ content) =>
-			$('<ul>').addClass('cd-hlist').append(content)
-
-		const namePanel = new OO.ui.PanelLayout({
-			$content: wrapInHlist(
-				authorsBySort.name.map((datum) => $('<li>').append(datum.$authorLink.clone(true))),
-			),
-			padded: false,
-			expanded: false,
-		})
-		const countPanel = new OO.ui.PanelLayout({
-			$content: wrapInHlist(
-				authorsBySort.count.map((datum) =>
-					$('<li>').append(
-						datum.$authorLink.clone(true),
-						cd.mws('word-separator') + cd.mws('parentheses', datum.count),
-					),
-				),
-			),
-			padded: false,
-			expanded: false,
-		})
-		const datePanel = new OO.ui.PanelLayout({
-			$content: wrapInHlist(
-				authorsBySort.date.map((datum) => {
-					/** @type {(Text | string | JQuery)[]} */
-					const contents = [document.createTextNode(datum.name)]
-					if (datum.newestCommentDate) {
-						const id = datum.newestComment.getUrlFragment()
-						contents.push(
-							cd.mws('word-separator'),
-							cd.mws('parentheses-start'),
-							$('<a>')
-								.text(formatDate(datum.newestCommentDate))
-								.attr('href', `#${id || ''}`)
-
-								// Without the event handler, there will be a problem jumping to the comment when
-								// the URL already has its ID.
-								.on('click', (event) => {
-									if (event.altKey) return
-
-									event.preventDefault()
-									datum.newestComment.scrollTo({ pushState: true })
-								}),
-							cd.mws('parentheses-end'),
-						)
-					}
-
-					return $('<li>').append(...contents)
-				}),
-			),
-			padded: false,
-			expanded: false,
-		})
-		const stack = new OO.ui.StackLayout({
-			items: [namePanel, countPanel, datePanel],
-			expanded: false,
-		})
-
-		const copyLabel = cd.s('section-authors-copy')
-		const copyButton = new OO.ui.ButtonWidget({
-			classes: ['cd-popup-authors-copy', 'cd-icon'],
-			framed: false,
-			label: copyLabel,
-			invisibleLabel: true,
-			title: copyLabel,
-		})
-		copyButton.$button.append(createIcon(cdxIconFeedback, 16).attr('aria-hidden', 'true'))
-		copyButton.on('click', () => {
-			const usernames = authorsBySort[authorsSort].map((datum) => datum.name)
-			const wikitext = getReplyToWikitext(
-				usernames,
-				cd.config.replyToTemplate,
-				cd.config.replyToTemplateMaxUsers,
-			)
-			copyText(wikitext, {
-				success: cd.s('section-authors-copy-success'),
-				fail: cd.s('section-authors-copy-error'),
-			})
-		})
-
-		const showSelectedPanel = () => {
-			const panel = getPanelByName(authorsSort)
-			panel.$element.find('.cd-hlist > li:last-child').append(copyButton.$element)
-			stack.setItem(panel)
-		}
-		sortSelect.on('choose', (item) => {
-			authorsSort = /** @type {PanelName} */ (item.getData())
-			showSelectedPanel()
-			cd.settings.saveSettingOnTheFly('authorsSort', authorsSort)
-		})
-		showSelectedPanel()
-
-		return $().add(sortSelect.$element).add(stack.$element)
-	}
-
-	/**
 	 * Is the section actionable. The section can still be moved if it's not actionable.
 	 *
 	 * @returns {boolean}
@@ -1076,9 +854,10 @@ class Section extends SectionSkeleton {
 				authorCountButton = new Button({
 					label: span.textContent,
 					action: () => {
-						this.toggleAuthors()
+						this.authorsPopup?.toggle()
 					},
 				})
+				this.authorsPopup = createAuthorsPopup(this, authorCountButton.element)
 
 				// `role` changes the link color, making it different from the color of neighboring links,
 				// and I think it doesn't really give any benefit.

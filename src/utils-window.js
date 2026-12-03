@@ -911,6 +911,7 @@ export function getHigherNodeAndOffsetInSelection(selection) {
  * @overload
  * @param {string} text Text to copy.
  * @param {SuccessAndFailMessages} messages
+ * @param {HTMLElement} [container]
  * @returns {void}
  *
  * @overload
@@ -919,19 +920,26 @@ export function getHigherNodeAndOffsetInSelection(selection) {
  */
 
 /**
- * Copy text and notify whether the operation was successful.
+ * Copy text and notify whether the operation was successful. Focus returns to where it was.
  *
  * @param {string} text Text to copy.
  * @param {SuccessAndFailMessages} [messages]
+ * @param {HTMLElement} [container] Element to put the temporary textarea in. Focus moves to the
+ *   textarea, so a popup that closes when focus leaves it must pass an element inside it.
  * @returns {boolean|undefined}
  * @private
  */
-export function copyText(text, messages) {
+export function copyText(text, messages, container = document.body) {
+	const activeElement = document.activeElement
+
 	// eslint-disable-next-line no-one-time-vars/no-one-time-vars
-	const $textarea = $('<textarea>').val(text).appendTo(document.body).trigger('select')
+	const $textarea = $('<textarea>').val(text).appendTo(container).trigger('select')
 	// eslint-disable-next-line @typescript-eslint/no-deprecated
 	const successful = document.execCommand('copy')
 	$textarea.remove()
+	if (activeElement instanceof HTMLElement) {
+		activeElement.focus({ preventScroll: true })
+	}
 
 	if (messages) {
 		if (text && successful) {

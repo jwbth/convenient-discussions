@@ -27,7 +27,8 @@
 
 <script setup>
 import { CdxPopover } from '@wikimedia/codex'
-import { onUnmounted, ref, watch } from 'vue'
+
+import { useAnchoredPopover } from './utils-vue'
 
 const props = defineProps({
 	anchor: {
@@ -44,56 +45,7 @@ const props = defineProps({
 	},
 })
 
-const emit = defineEmits({
-	/**
-	 * @param {boolean} _open
-	 * @returns {boolean}
-	 */
-	toggle: (_open) => true,
-})
+const { open, contentRef, toggle } = useAnchoredPopover(props.anchor)
 
-const open = ref(false)
-
-/** @type {import('vue').Ref<HTMLElement | undefined>} */
-const contentRef = ref()
-
-/**
- * Close the popover on Esc pressed in it or on its anchor, ahead of the comment form, which cancels
- * itself on Esc, and return focus to the anchor, as it may be on a link in the popover. Esc pressed
- * elsewhere is left to its own handlers; CdxPopover closes the popover on it.
- *
- * @param {KeyboardEvent} event
- */
-function onKeydown(event) {
-	if (
-		event.key !== 'Escape' ||
-		!(event.target instanceof Node) ||
-		!(props.anchor.contains(event.target) || contentRef.value?.contains(event.target))
-	) {
-		return
-	}
-
-	event.stopPropagation()
-	props.anchor.focus()
-	open.value = false
-}
-
-watch(open, (value) => {
-	emit('toggle', value)
-	if (value) {
-		document.addEventListener('keydown', onKeydown, { capture: true })
-	} else {
-		document.removeEventListener('keydown', onKeydown, { capture: true })
-	}
-})
-
-onUnmounted(() => {
-	document.removeEventListener('keydown', onKeydown, { capture: true })
-})
-
-defineExpose({
-	toggle() {
-		open.value = !open.value
-	},
-})
+defineExpose({ toggle })
 </script>

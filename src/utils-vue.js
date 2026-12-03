@@ -1,4 +1,5 @@
 import { loadMwModules } from 'virtual:mw-modules'
+import { onUnmounted, ref, watch } from 'vue'
 
 import cd from './loader/cd'
 
@@ -126,4 +127,143 @@ export async function showVueDialog(component, props) {
 
 	closedApps.forEach(unmountVueApp)
 	closedApps = []
+}
+
+/**
+ * @typedef {object} LazyPopover
+ * @property {() => void} toggle Open or close the popover, mounting it first if needed.
+ * @property {() => void} teardown Unmount the popover; later toggles do nothing.
+ */
+
+/**
+ * Make a popover component toggled by an anchor element, mounted on the first toggle. Vue and Codex
+ * start loading as soon as the user shows the intent to open the popover, so that the first toggle
+ * usually finds them loaded. The caller calls `toggle()` on the anchor's activation.
+ *
+ * The component gets the `anchor` prop and the props from `getProps`, and sets up its state with
+ * {@link useAnchoredPopover}.
+ *
+ * @param {HTMLElement} anchor
+ * @param {import('vue').Component} component
+ * @param {() => Record<string, unknown>} getProps Called once, when the popover is mounted.
+ * @returns {LazyPopover}
+ */
+export function createLazyPopover(anchor, component, getProps) {
+	anchor.setAttribute('aria-expanded', 'false')
+
+	/** @typedef {MountedApp & { instance: { toggle: () => void } }} MountedPopover */
+
+	/** @type {Promise<MountedPopover> | undefined} */
+	let mounting
+
+	let isTornDown = false
+
+	/**
+	 * @returns {Promise<MountedPopover>}
+	 */
+	const mount = () => {
+		mounting ??= /** @type {Promise<MountedPopover>} */ (
+			mountVueApp(component, { ...getProps(), anchor })
+		).catch((/** @type {unknown} */ error) => {
+			mounting = undefined
+			throw error
+		})
+
+		return mounting
+	}
+
+	const abortController = new AbortController()
+	const preload = () => {
+		abortController.abort()
+		loadMwModules().catch(() => {})
+	}
+	anchor.addEventListener('pointerenter', preload, { signal: abortController.signal })
+	anchor.addEventListener('focus', preload, { signal: abortController.signal })
+
+	return {
+		async toggle() {
+			if (isTornDown || anchor.getAttribute('aria-busy')) return
+
+			anchor.setAttribute('aria-busy', 'true')
+			try {
+				const { instance } = await mount()
+
+				// teardown() may have run while mounting.
+				// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+				if (!isTornDown) {
+					instance.toggle()
+				}
+			} catch (error) {
+				cd.debug.logWarn(error)
+				mw.notify(cd.s('error-unknown'), { type: 'error' })
+			} finally {
+				anchor.removeAttribute('aria-busy')
+			}
+		},
+		teardown() {
+			isTornDown = true
+			mounting?.then(unmountVueApp, () => {})
+		},
+	}
+}
+
+/**
+ * Set up the state of a popover component mounted by {@link createLazyPopover}: bind `open` to
+ * CdxPopover's `v-model:open`, put `contentRef` on the element wrapping the popover's content, and
+ * expose `toggle`. The anchor's `aria-expanded` follows `open`.
+ *
+ * Esc pressed in the popover or on its anchor closes the popover ahead of other handlers (e.g. the
+ * comment form's, which cancels the form on Esc) and returns focus to the anchor, as it may be in the
+ * popover. Esc pressed elsewhere is left to its own handlers; CdxPopover closes the popover on it.
+ *
+ * @param {HTMLElement} anchor
+ * @returns {{
+ *   open: import('vue').Ref<boolean>,
+ *   contentRef: import('vue').Ref<HTMLElement | undefined>,
+ *   toggle: () => void,
+ * }}
+ */
+export function useAnchoredPopover(anchor) {
+	const open = ref(false)
+
+	/** @type {import('vue').Ref<HTMLElement | undefined>} */
+	const contentRef = ref()
+
+	/**
+	 * @param {KeyboardEvent} event
+	 */
+	const onKeydown = (event) => {
+		if (
+			event.key !== 'Escape' ||
+			!(event.target instanceof Node) ||
+			!(anchor.contains(event.target) || contentRef.value?.contains(event.target))
+		) {
+			return
+		}
+
+		event.stopPropagation()
+		anchor.focus()
+		open.value = false
+	}
+
+	watch(open, (value) => {
+		anchor.setAttribute('aria-expanded', String(value))
+		if (value) {
+			document.addEventListener('keydown', onKeydown, { capture: true })
+		} else {
+			document.removeEventListener('keydown', onKeydown, { capture: true })
+		}
+	})
+
+	onUnmounted(() => {
+		document.removeEventListener('keydown', onKeydown, { capture: true })
+	})
+
+	return {
+		open,
+		contentRef,
+		toggle: () => {
+			open.value = !open.value
+		},
+	}
 }
