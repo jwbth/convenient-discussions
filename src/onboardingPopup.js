@@ -9,11 +9,7 @@ import { isVisible, wrapHtml } from './utils-window'
 /** @typedef {'below' | 'before' | 'after'} OnboardingPopupPosition */
 
 /**
- * @typedef {'collapseThreadsByMutees-onboarded'
- *   | 'manyForms-onboarded'
- *   | 'newCommentJump-onboarded'
- *   | 'toggleChildThreads-onboarded'
- *   | 'upload-onboarded'} OnboardedSettingName
+ * @typedef {Extract<import('./settings').SettingName, `${string}-onboarded`>} OnboardedSettingName
  */
 
 /**
@@ -39,6 +35,8 @@ import { isVisible, wrapHtml } from './utils-window'
 /**
  * @typedef {object} OnboardingPopup
  * @property {(position: OnboardingPopupPosition) => void} setPosition
+ * @property {() => void} position Update the position after the anchor moved without a page mutation,
+ *   e.g. in comment layers.
  * @property {() => void} teardown Remove the popup without counting this as the user closing it, so
  *   that it may be shown again.
  */
@@ -153,7 +151,7 @@ export function showOnboardingPopup({
 	})
 	controller.on('mutate', handleMutate).on('startReboot', teardown)
 
-	return { setPosition: view.setPosition, teardown }
+	return { setPosition: view.setPosition, position: view.position, teardown }
 }
 
 /**
@@ -267,7 +265,8 @@ function createOoUiView({
 		classes: ['cd-popup-onboarding'],
 	})
 
-	// Closed by autoClose
+	// autoClose closes the popup bypassing close(). This fires also when remove() hides the popup, after
+	// close() has run.
 	popup.on('closing', () => {
 		close(false)
 	})

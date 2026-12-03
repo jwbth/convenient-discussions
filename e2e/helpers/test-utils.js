@@ -2,6 +2,8 @@
  * Browser test utilities
  */
 
+import { expect } from '@playwright/test'
+
 import { devPort } from '../../dev-port.js'
 
 import { ensureAuthenticated } from './login'
@@ -397,6 +399,34 @@ function getSectionButtonContainer(page, headline) {
 		.first()
 }
 
+/**
+ * Open reply forms and wait until the last opened one has focused its comment input, which it does after
+ * loading its toolbar: the focus change would close a popover opened earlier.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {number[]} commentIndexes
+ */
+async function openReplyForms(page, commentIndexes) {
+	await page.evaluate((indexes) => {
+		indexes.forEach((index) => window.convenientDiscussions.comments[index].reply())
+	}, commentIndexes)
+	await expect(page.locator('.cd-commentForm .wikiEditor-ui-toolbar')).toHaveCount(
+		await page.locator('.cd-commentForm').count(),
+		{ timeout: 15_000 },
+	)
+	await expect
+		.poll(
+			() =>
+				page.evaluate(
+					() =>
+						window.convenientDiscussions.commentForms.at(-1)?.commentInput.$input[0] ===
+						document.activeElement,
+				),
+			{ timeout: 15_000 },
+		)
+		.toBe(true)
+}
+
 export {
 	DEV_STARTUP_URL,
 	TEST_PAGES,
@@ -415,4 +445,5 @@ export {
 	getConsoleMessages,
 	openSectionMoreMenu,
 	getSectionButtonContainer,
+	openReplyForms,
 }

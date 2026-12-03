@@ -1,7 +1,7 @@
 // @ts-check
 import { expect, test } from '@playwright/test'
 
-import { setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
+import { openReplyForms, setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
 
 test.beforeEach(async ({ page }) => {
 	await setupConvenientDiscussions(page, {
@@ -9,30 +9,6 @@ test.beforeEach(async ({ page }) => {
 		settings: { 'upload-onboarded': false, 'manyForms-onboarded': true },
 	})
 })
-
-/**
- * Open a reply form and wait until it has focused its comment input, which it does after loading its
- * toolbar.
- *
- * @param {import('@playwright/test').Page} page
- * @param {number} commentIndex
- */
-async function openReplyForm(page, commentIndex) {
-	await page.evaluate((index) => {
-		window.convenientDiscussions.comments[index].reply()
-	}, commentIndex)
-	await expect
-		.poll(
-			() =>
-				page.evaluate(
-					() =>
-						window.convenientDiscussions.commentForms.at(-1)?.commentInput.$input[0] ===
-						document.activeElement,
-				),
-			{ timeout: 15_000 },
-		)
-		.toBe(true)
-}
 
 /**
  * @param {import('@playwright/test').Page} page
@@ -43,7 +19,7 @@ function getUploadOnboarded(page) {
 }
 
 test('the dismiss button closes the onboarding popup for good', async ({ page }) => {
-	await openReplyForm(page, 0)
+	await openReplyForms(page, [0])
 	const popup = page.locator('.cdx-popover.cd-popup-onboarding')
 	await expect(popup).toBeVisible({ timeout: 10_000 })
 
@@ -55,7 +31,7 @@ test('the dismiss button closes the onboarding popup for good', async ({ page })
 test('the onboarding popup closes on a click elsewhere without counting as seen', async ({
 	page,
 }) => {
-	await openReplyForm(page, 0)
+	await openReplyForms(page, [0])
 	const popup = page.locator('.cdx-popover.cd-popup-onboarding')
 	await expect(popup).toBeVisible({ timeout: 10_000 })
 
@@ -69,15 +45,22 @@ test('the onboarding popup closes on a click elsewhere without counting as seen'
 	expect(await getUploadOnboarded(page)).toBe(false)
 
 	// Not shown again until the page is reloaded
-	await openReplyForm(page, 2)
+	await openReplyForms(page, [2])
 	await page.waitForTimeout(1000)
 	await expect(popup).toHaveCount(0)
 })
 
-test('Esc in the comment input closes the onboarding popup, not the form', async ({ page }) => {
-	await openReplyForm(page, 0)
+test('the keyboard moves between the comment input and the onboarding popup; Esc closes the popup, not the form', async ({ page }) => {
+	await openReplyForms(page, [0])
 	const popup = page.locator('.cdx-popover.cd-popup-onboarding')
 	await expect(popup).toBeVisible({ timeout: 10_000 })
+
+	// Tab moves the focus into the popup, Shift+Tab back to the comment input, not its toolbar.
+	const commentInput = page.locator('.cd-commentForm textarea').first()
+	await page.keyboard.press('Tab')
+	await expect(popup.getByRole('button', { name: 'Okay, got it' })).toBeFocused()
+	await page.keyboard.press('Shift+Tab')
+	await expect(commentInput).toBeFocused()
 
 	await page.keyboard.press('Escape')
 	await expect(popup).toHaveCount(0)

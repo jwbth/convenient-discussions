@@ -130,9 +130,9 @@ function addContent() {
 }
 
 /**
- * @param {MouseEvent} event
+ * @param {PointerEvent} event
  */
-function onMousedown(event) {
+function onPointerdown(event) {
 	if (!isInside(event.target)) {
 		emit('close', false)
 	}
@@ -160,13 +160,13 @@ onMounted(() => {
 	// CdxPopover asks to be closed also when the focus moves elsewhere, which CD does by itself, e.g.
 	// when a comment form focuses its headline input. So the popover ignores CdxPopover's requests and
 	// closes on clicks elsewhere and Esc by itself.
-	document.addEventListener('mousedown', onMousedown, { capture: true })
+	document.addEventListener('pointerdown', onPointerdown, { capture: true })
 	document.addEventListener('keydown', onKeydown)
 })
 
 onUnmounted(() => {
 	clearTimeout(contentTimeout)
-	document.removeEventListener('mousedown', onMousedown, { capture: true })
+	document.removeEventListener('pointerdown', onPointerdown, { capture: true })
 	document.removeEventListener('keydown', onKeydown)
 })
 
