@@ -216,6 +216,10 @@ export function createLazyPopover(anchor, component, getProps) {
  * comment form's, which cancels the form on Esc) and returns focus to the anchor, as it may be in the
  * popover. Esc pressed elsewhere is left to its own handlers; CdxPopover closes the popover on it.
  *
+ * The popover sits at the end of the body, so Tab on the anchor moves focus to the popover's first
+ * focusable element, and Shift+Tab on that element moves it back; otherwise, the focus would leave
+ * the anchor for the next element on the page, and CdxPopover would close.
+ *
  * @param {HTMLElement} anchor
  * @returns {{
  *   open: import('vue').Ref<boolean>,
@@ -233,17 +237,30 @@ export function useAnchoredPopover(anchor) {
 	 * @param {KeyboardEvent} event
 	 */
 	const onKeydown = (event) => {
-		if (
-			event.key !== 'Escape' ||
-			!(event.target instanceof Node) ||
-			!(anchor.contains(event.target) || contentRef.value?.contains(event.target))
-		) {
-			return
-		}
+		if (!(event.target instanceof Node)) return
 
-		event.stopPropagation()
-		anchor.focus()
-		open.value = false
+		const isOnAnchor = anchor.contains(event.target)
+		if (event.key === 'Tab') {
+			const firstFocusable = contentRef.value?.querySelector(
+				'a[href], button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])',
+			)
+			if (!(firstFocusable instanceof HTMLElement)) return
+
+			if (!event.shiftKey && isOnAnchor) {
+				event.preventDefault()
+				firstFocusable.focus()
+			} else if (event.shiftKey && event.target === firstFocusable) {
+				event.preventDefault()
+				anchor.focus()
+			}
+		} else if (
+			event.key === 'Escape' &&
+			(isOnAnchor || contentRef.value?.contains(event.target))
+		) {
+			event.stopPropagation()
+			anchor.focus()
+			open.value = false
+		}
 	}
 
 	watch(open, (value) => {

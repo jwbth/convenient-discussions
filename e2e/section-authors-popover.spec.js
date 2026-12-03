@@ -16,7 +16,11 @@ test('the section authors popover toggles from the keyboard and goes away on pag
 	await expect(popover).toBeVisible({ timeout: 10_000 })
 	await expect(button).toHaveAttribute('aria-expanded', 'true')
 
-	await popover.getByRole('button').first().focus()
+	await page.keyboard.press('Tab')
+	await expect(popover.getByRole('button').first()).toBeFocused()
+	await page.keyboard.press('Shift+Tab')
+	await expect(button).toBeFocused()
+	await page.keyboard.press('Tab')
 	await page.keyboard.press('Escape')
 	await expect(popover).toBeHidden()
 	await expect(button).toBeFocused()

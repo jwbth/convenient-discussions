@@ -17,7 +17,6 @@ import { copyText, createIcon } from './utils-window'
 
 /**
  * @typedef {object} AuthorsLink
- * @property {string} text
  * @property {string} href
  * @property {(event: MouseEvent) => void} onClick
  */
@@ -25,9 +24,10 @@ import { copyText, createIcon } from './utils-window'
 /**
  * @typedef {object} AuthorsItem
  * @property {string} name
- * @property {AuthorsLink} link Link that highlights the author's comments in the section.
+ * @property {AuthorsLink} link Link, labeled with the name, that highlights the author's comments in
+ *   the section.
  * @property {string} countText The author's comment count, in parentheses after a space.
- * @property {AuthorsLink} [newestCommentLink]
+ * @property {AuthorsLink & { text: string }} [newestCommentLink]
  */
 
 /**
@@ -72,7 +72,6 @@ function getAuthorsContent(section) {
 			const item = {
 				name: author.getName(),
 				link: {
-					text: author.getName(),
 					href,
 					onClick: (event) => {
 						event.preventDefault()
@@ -157,9 +156,10 @@ function copyMentions(items, container) {
 
 /**
  * @param {AuthorsLink} link
+ * @param {string} text
  * @returns {HTMLAnchorElement}
  */
-function createLinkElement({ text, href, onClick }) {
+function createLinkElement({ href, onClick }, text) {
 	const element = document.createElement('a')
 	element.textContent = text
 	element.href = href
@@ -184,12 +184,12 @@ function createOoUiList(items, sort) {
 				if (item.newestCommentLink) {
 					li.append(
 						cd.mws('word-separator') + cd.mws('parentheses-start'),
-						createLinkElement(item.newestCommentLink),
+						createLinkElement(item.newestCommentLink, item.newestCommentLink.text),
 						cd.mws('parentheses-end'),
 					)
 				}
 			} else {
-				li.append(createLinkElement(item.link))
+				li.append(createLinkElement(item.link, item.name))
 				if (sort === 'count') {
 					li.append(item.countText)
 				}
@@ -286,7 +286,8 @@ export function createAuthorsPopup(section, anchor) {
 				ooUiPopup.toggle()
 			},
 			teardown: () => {
-				ooUiPopup?.$element.remove()
+				// Closing first removes the popup's document listeners.
+				ooUiPopup?.toggle(false).$element.remove()
 			},
 		}
 	}

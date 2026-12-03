@@ -17,7 +17,7 @@
 				and hide it from e2e tests that read the first node of an item. -->
 				<li v-for="(item, index) in items" :key="item.name">
 					<span v-if="sort === 'date'">{{ item.name }}</span>
-					<a v-else :href="item.link.href" @click="item.link.onClick">{{ item.link.text }}</a>
+					<a v-else :href="item.link.href" @click="item.link.onClick">{{ item.name }}</a>
 					<template v-if="sort === 'count'">
 						{{ item.countText }}
 					</template>
