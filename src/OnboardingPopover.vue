@@ -66,9 +66,9 @@ const emit = defineEmits({
 	close: (_acknowledged) => true,
 })
 
-if (props.teleportTarget) {
-	provide('CdxTeleportTarget', props.teleportTarget)
-}
+// Vector's default teleport target moves with the bottom of the page. Floating UI tracks the
+// anchor, whose position can stay the same as the form changes the page height.
+provide('CdxTeleportTarget', props.teleportTarget ?? 'body')
 
 const currentPosition = ref(props.position)
 
@@ -105,14 +105,6 @@ function isInPopover(target) {
 }
 
 /**
- * @param {EventTarget | null} target
- * @returns {boolean}
- */
-function isInside(target) {
-	return (target instanceof Node && props.anchor.contains(target)) || isInPopover(target)
-}
-
-/**
  * Add the text and give back the focus. Newer versions of CdxPopover, when opened, move the focus into
  * the popover, unless it is on the anchor, and scroll to the first focusable element of the text. This
  * popover opens without the user asking, so the text is added only after that, and the focus is
@@ -129,45 +121,18 @@ function addContent() {
 	}
 }
 
-/**
- * @param {PointerEvent} event
- */
-function onPointerdown(event) {
-	if (!isInside(event.target)) {
-		emit('close', false)
-	}
-}
-
+// Keep `open` controlled because Codex emits the same close request for outside interactions and Esc.
 useAnchoredPopoverKeyboard(props.anchor, popoverRef, ref(true), () => {
 	emit('close', false)
 })
 
-/**
- * Close the popover on Esc pressed elsewhere, unless handled there, e.g. by a dialog that closes on it.
- *
- * @param {KeyboardEvent} event
- */
-function onKeydown(event) {
-	if (event.key === 'Escape') {
-		emit('close', false)
-	}
-}
-
 onMounted(() => {
 	// CdxPopover moves the focus in a microtask after mounting.
 	contentTimeout = setTimeout(addContent)
-
-	// CdxPopover asks to be closed also when the focus moves elsewhere, which CD does by itself, e.g.
-	// when a comment form focuses its headline input. So the popover ignores CdxPopover's requests and
-	// closes on clicks elsewhere and Esc by itself.
-	document.addEventListener('pointerdown', onPointerdown, { capture: true })
-	document.addEventListener('keydown', onKeydown)
 })
 
 onUnmounted(() => {
 	clearTimeout(contentTimeout)
-	document.removeEventListener('pointerdown', onPointerdown, { capture: true })
-	document.removeEventListener('keydown', onKeydown)
 })
 
 defineExpose({

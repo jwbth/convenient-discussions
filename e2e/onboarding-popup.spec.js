@@ -19,6 +19,7 @@ function setupUploadOnboarding(page) {
 			'manyForms-onboarded': true,
 			'commentDisplay': 'spacious',
 			'desktopNotifications': 'none',
+			'showToolbar': true,
 		},
 	})
 }
@@ -42,28 +43,68 @@ test('the dismiss button closes the onboarding popup for good', async ({ page })
 	await expect.poll(() => getUploadOnboarded(page)).toBe(true)
 })
 
-test('the onboarding popup closes on a click elsewhere without counting as seen', async ({
-	page,
-}) => {
+test('the upload popup stays anchored after the edit form builds', async ({ page }) => {
 	await setupUploadOnboarding(page)
-	await openReplyForms(page, [0])
+	await page.locator('.cd-comment-menu').getByText('Edit', { exact: true }).first().click()
 	const popup = page.locator('.cdx-popover.cd-popup-onboarding')
-	await expect(popup).toBeVisible({ timeout: 10_000 })
+	const anchor = page.locator('.cd-commentForm-commentInput')
+	await expect(anchor.locator('.wikiEditor-ui-toolbar')).toBeVisible()
+	await expect(anchor.locator('textarea').first()).toBeFocused()
 
-	// Typing in the comment input, which the popup points to, keeps it open.
-	await page.keyboard.type('a')
-	await page.locator('.cd-commentForm textarea').first().click()
-	await expect(popup).toBeVisible()
+	const arrow = popup.locator('.cdx-popover__arrow')
+	const expectArrowAtAnchor = () => expect.poll(async () => {
+		const [inputBox, arrowBox] = await Promise.all([anchor.boundingBox(), arrow.boundingBox()])
+		if (!inputBox || !arrowBox) return Infinity
+		const arrowX = arrowBox.x + arrowBox.width / 2
+		const arrowY = arrowBox.y + arrowBox.height / 2
+		const centerX = inputBox.x + inputBox.width / 2
+		const centerY = inputBox.y + inputBox.height / 2
+		return Math.min(
+			Math.hypot(Math.abs(arrowX - centerX) - inputBox.width / 2, arrowY - centerY),
+			Math.hypot(arrowX - centerX, Math.abs(arrowY - centerY) - inputBox.height / 2),
+		)
+	}).toBeLessThan(24)
+	await expectArrowAtAnchor()
 
-	await page.locator('#firstHeading').click()
-	await expect(popup).toHaveCount(0)
-	expect(await getUploadOnboarded(page)).toBe(false)
-
-	// Not shown again until the page is reloaded
-	await openReplyForms(page, [2])
-	await page.waitForTimeout(1000)
-	await expect(popup).toHaveCount(0)
+	// Move the bottom of the page without moving the anchor, as loading edit notices can do.
+	await page.locator('#mw-content-text').evaluate((element) => {
+		element.style.paddingBottom = '160px'
+	})
+	await expectArrowAtAnchor()
 })
+
+for (const legacy of [false, true]) {
+	test(`${legacy ? 'OOUI' : 'Codex'} onboarding stays open on outside click and focus changes`, async ({ page }) => {
+		await setupUploadOnboarding(page)
+		if (legacy) await page.evaluate(() => window.mw.config.set('wgVersion', '1.43.0'))
+		await openReplyForms(page, [0])
+		const popup = page.locator(legacy ? '.oo-ui-popupWidget.cd-popup-onboarding' : '.cdx-popover.cd-popup-onboarding')
+		const dismiss = popup.getByRole('button', { name: 'Okay, got it' })
+		await dismiss.focus()
+		await expect(dismiss).toBeFocused()
+
+		const commentInput = page.locator('.cd-commentForm textarea').first()
+		await commentInput.focus()
+		await expect(commentInput).toBeFocused()
+		await expect(popup).toBeVisible()
+
+		const heading = page.locator('#firstHeading')
+		await heading.evaluate((element) => { element.tabIndex = -1 })
+		await heading.focus()
+		await expect(heading).toBeFocused()
+		await expect(popup).toBeVisible()
+		await heading.click()
+		await expect(popup).toBeVisible()
+
+		await commentInput.press('Escape')
+		await expect(popup).toHaveCount(0)
+		await expect(page.locator('.cd-commentForm')).toHaveCount(1)
+		expect(await getUploadOnboarded(page)).toBe(false)
+
+		await openReplyForms(page, [2])
+		await expect(popup).toHaveCount(0)
+	})
+}
 
 test('the keyboard moves between the comment input and the onboarding popup; Esc closes the popup, not the form', async ({ page }) => {
 	await setupUploadOnboarding(page)

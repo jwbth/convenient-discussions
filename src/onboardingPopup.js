@@ -51,9 +51,7 @@ import { isVisible, wrapHtml } from './utils-window'
 const codexIcons = { newspaper: cdxIconNewspaper, lightbulb: cdxIconLightbulb }
 
 /**
- * Settings of the popups that the user closed during this page load other than with the dismiss
- * button, e.g. by clicking elsewhere: the user is likely not in the mood to read, so such a popup is
- * shown again only after a page reload.
+ * Settings of the popups that the user closed with Esc during this page load.
  *
  * @type {Set<OnboardedSettingName>}
  */
@@ -72,8 +70,8 @@ export function canOnboard(setting) {
 /**
  * Show an onboarding popup: a Codex popover, or an OOUI popup on wikis that can't use Codex.
  *
- * The user closes the popup with its dismiss button, which saves the setting, or by clicking elsewhere
- * or pressing Esc, which postpones it until the next page load. The popup is torn down without
+ * The user closes the popup with its dismiss button, which saves the setting, or by pressing Esc,
+ * which postpones it until the next page load. The popup is torn down without
  * counting as closed when CD reboots or its anchor becomes invisible.
  *
  * @param {OnboardingPopupOptions} options
@@ -123,12 +121,19 @@ export function showOnboardingPopup({
 			postponedSettings.add(setting)
 		}
 		controller.off('mutate', handleMutate).off('startReboot', teardown)
+		document.removeEventListener('keydown', onKeydown)
 		view.remove()
 		overlay?.remove()
 		onClose?.()
 	}
 	const teardown = () => {
 		close()
+	}
+	/** @param {KeyboardEvent} event */
+	const onKeydown = (event) => {
+		if (event.key === 'Escape' && !event.defaultPrevented) {
+			close(false)
+		}
 	}
 	const handleMutate = () => {
 		if (isVisible(anchor)) {
@@ -150,6 +155,7 @@ export function showOnboardingPopup({
 		close,
 	})
 	controller.on('mutate', handleMutate).on('startReboot', teardown)
+	document.addEventListener('keydown', onKeydown)
 
 	return { setPosition: view.setPosition, position: view.position, teardown }
 }
@@ -254,8 +260,6 @@ function createOoUiView({
 		$content: $(content).add($('<p>').append(button.$element)),
 		head: true,
 		hideCloseButton: true,
-		autoClose: true,
-		$autoCloseIgnore: $(anchor),
 		$floatableContainer: $(anchor),
 		$container: ooUiContainer || $(overlay || document.body),
 		position,
@@ -265,14 +269,18 @@ function createOoUiView({
 		classes: ['cd-popup-onboarding'],
 	})
 
-	// autoClose closes the popup bypassing close(). This fires also when remove() hides the popup, after
-	// close() has run.
-	popup.on('closing', () => {
-		close(false)
-	})
+	/** @param {KeyboardEvent} event */
+	const onKeydownInAnchor = (event) => {
+		// Give the popup precedence over the comment form's Esc shortcut.
+		if (event.key === 'Escape' && event.target instanceof Node && anchor.contains(event.target)) {
+			event.stopPropagation()
+			close(false)
+		}
+	}
 
 	$(overlay || document.body).append(popup.$element)
 	popup.toggle(true)
+	document.addEventListener('keydown', onKeydownInAnchor, { capture: true })
 
 	return {
 		setPosition: (newPosition) => {
@@ -282,6 +290,7 @@ function createOoUiView({
 			popup.position()
 		},
 		remove: () => {
+			document.removeEventListener('keydown', onKeydownInAnchor, { capture: true })
 			popup.toggle(false)
 			popup.$element.remove()
 		},
