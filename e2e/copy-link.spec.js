@@ -34,7 +34,7 @@ test.describe('Copy link', () => {
 		await expect(dialog).toBeVisible({ timeout: 10_000 })
 
 		// Check fields
-		const wikilinkInput = dialog.getByLabel('Wikilink', { exact: true })
+		const wikilinkInput = dialog.getByLabel('Wikilink from another page', { exact: true })
 		await expect(wikilinkInput).toHaveValue('[[User talk:JWBTH/CD test page#Section 1]]')
 
 		const wikilinkSamePageInput = dialog.getByLabel('Wikilink from the same page', { exact: true })
@@ -108,7 +108,7 @@ test.describe('Copy link', () => {
 		await expect(dialog).toBeVisible({ timeout: 10_000 })
 
 		// Check initial fields
-		const wikilinkInput = dialog.getByLabel('Wikilink', { exact: true })
+		const wikilinkInput = dialog.getByLabel('Wikilink from another page', { exact: true })
 		await expect(wikilinkInput).toHaveValue(
 			'[[User talk:JWBTH/CD test page#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024100|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
 		)

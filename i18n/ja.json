@@ -94,7 +94,7 @@
 	"cld-diff": "差分URLリンク",
 	"cld-shortdiff": "短縮差分URLリンク",
 	"cld-diffwikilink": "差分リンク",
-	"cld-wikilink": "ウィキリンク",
+	"cld-wikilink": "他のページからのウィキリンク",
 	"cld-help-onlycd": "このリンクはConvenient Discussionsをインストールしている利用者のみ利用できます。",
 	"cld-help-notonlycd": "リンク先のコメントにはアンカーが自動的に追加されるため、このリンクはすべての利用者が利用できます。",
 	"cld-currentpagewikilink": "ページ内リンク",

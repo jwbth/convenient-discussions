@@ -101,7 +101,7 @@
 	"cld-diff": "Wijzigingenkoppeling",
 	"cld-shortdiff": "Korte wijzigingenkoppeling",
 	"cld-diffwikilink": "Wijzigingenwikikoppeling",
-	"cld-wikilink": "Wikikoppeling",
+	"cld-wikilink": "Wikikoppeling van een andere pagina",
 	"cld-help-onlycd": "Deze koppeling werkt alleen voor gebruikers die “Handig Overleg” hebben geïnstalleerd.",
 	"cld-help-notonlycd": "Er wordt automatisch een anker aan de gekoppelde reactie toegevoegd, zodat de koppeling voor iedereen werkt.",
 	"cld-currentpagewikilink": "Wikikoppeling van dezelfde pagina",

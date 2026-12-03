@@ -107,7 +107,7 @@
 	"cld-diff": "差異連結",
 	"cld-shortdiff": "短差異連結",
 	"cld-diffwikilink": "差異wiki連結",
-	"cld-wikilink": "Wiki連結",
+	"cld-wikilink": "其他頁面的內部連結",
 	"cld-help-onlycd": "此連結僅適用於已安裝「便捷討論」的使用者。",
 	"cld-help-notonlycd": "系統會自動為該留言加入錨點，因此連結對每個人都依然<em>有效</em>。",
 	"cld-currentpagewikilink": "同頁面內部連結",

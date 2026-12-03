@@ -82,7 +82,7 @@
 	"cld-diff": "Enlace a las diferencias",
 	"cld-shortdiff": "Enlace de diferencia corto",
 	"cld-diffwikilink": "Wikilink de diferencia",
-	"cld-wikilink": "Enlace wikitexto",
+	"cld-wikilink": "Enlace wikitexto de otra página",
 	"cld-help-onlycd": "Este enlace solo funcionará para los usuarios que tengan instaladas Discusiones Prácticas.",
 	"cld-help-notonlycd": "Un anclaje se añadirá automáticamente al comentario vinculado, por lo que el enlace funcionará para todos.",
 	"cld-currentpagewikilink": "Enlace wikitexto de la misma página",

@@ -99,7 +99,7 @@
 	"cld-diff": "Diff-Link",
 	"cld-shortdiff": "Kurzer Diff-Link",
 	"cld-diffwikilink": "Diff-Wikilink",
-	"cld-wikilink": "Wikilink",
+	"cld-wikilink": "Wikilink von einer anderen Seite",
 	"cld-help-onlycd": "Dieser Link funktioniert nur für Benutzer, die Convenient Discussions installiert haben.",
 	"cld-help-notonlycd": "Zu dem Kommentar, auf den der Link verweist, wird automatisch ein „Anker“-Element hinzugefügt, sodass dieser Link bei allen funktionieren wird.",
 	"cld-currentpagewikilink": "Wikilink von der gleichen Seite",

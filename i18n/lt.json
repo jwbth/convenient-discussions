@@ -75,7 +75,7 @@
 	"cld-diff": "Skirtumo nuoroda",
 	"cld-shortdiff": "Trumpa skirtumo nuoroda",
 	"cld-diffwikilink": "Skirtumo vikinuoroda",
-	"cld-wikilink": "Vikinuoroda",
+	"cld-wikilink": "Vikinuoroda iš kito puslapio",
 	"cld-help-onlycd": "Ši nuoroda veiks tik tiems vartotojams, kurie įdiegė Patogias diskusijas.",
 	"cld-help-notonlycd": "Prie susieto komentaro bus automatiškai pridėtas inkaras, todėl nuoroda <em>veiks</em> visiems.",
 	"cld-currentpagewikilink": "Vikinuoroda iš to paties puslapio",

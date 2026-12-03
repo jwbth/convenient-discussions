@@ -106,7 +106,7 @@
 	"cld-diff": "차이 링크",
 	"cld-shortdiff": "짧은 차이 링크",
 	"cld-diffwikilink": "차이 위키링크",
-	"cld-wikilink": "위키링크",
+	"cld-wikilink": "다른 문서의 위키링크",
 	"cld-help-onlycd": "이 링크는 편리한 토론이 설치된 사용자에게만 작동합니다.",
 	"cld-help-notonlycd": "링크된 댓글에 앵커가 자동으로 추가되므로 모든 사람이 링크를 사용 가능할 <em>것 있습니다</em>.",
 	"cld-currentpagewikilink": "동일 문서의 위키링크",

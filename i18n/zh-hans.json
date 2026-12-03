@@ -123,7 +123,7 @@
 	"cld-diff": "差异链接",
 	"cld-shortdiff": "短差异链接",
 	"cld-diffwikilink": "差异wiki链接",
-	"cld-wikilink": "Wiki链接",
+	"cld-wikilink": "来自其他页面的维基链接",
 	"cld-help-onlycd": "该链接仅对安装了快捷讨论的用户有效。",
 	"cld-help-notonlycd": "锚点将自动添加至链接到的留言中，所以链接<em>将</em>对所有人有效。",
 	"cld-currentpagewikilink": "来自同页面的维基链接",

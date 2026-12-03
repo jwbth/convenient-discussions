@@ -101,7 +101,7 @@
 	"cld-diff": "Link do zmiany",
 	"cld-shortdiff": "Krótki link do zmiany",
 	"cld-diffwikilink": "Wikilink do zmiany",
-	"cld-wikilink": "Wikilink",
+	"cld-wikilink": "Wikilink z innej strony",
 	"cld-help-onlycd": "Ten link będzie działał tylko dla użytkowników, którzy mają zainstalowane Convenient Discussions.",
 	"cld-help-notonlycd": "Do podlinkowanego komentarza zostanie automatycznie dodana kotwica, dzięki czemu link <em>będzie</em> działał u wszystkich.",
 	"cld-currentpagewikilink": "Wikilink z tej samej strony",

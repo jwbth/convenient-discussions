@@ -107,7 +107,7 @@
 	"cld-diff": "Lien diff",
 	"cld-shortdiff": "Lien court de diff",
 	"cld-diffwikilink": "Wikilien diff",
-	"cld-wikilink": "Lien wiki",
+	"cld-wikilink": "Lien wiki d'une autre page",
 	"cld-help-onlycd": "Ce lien ne fonctionnera que pour les utilisateurs qui ont installé Discussions pratiques.",
 	"cld-help-notonlycd": "Une ancre sera ajoutée automatiquement au commentaire lié, de sorte que le lien <em>fonctionnera</em> pour tout le monde.",
 	"cld-currentpagewikilink": "Lien wiki de la même page",

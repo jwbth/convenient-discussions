@@ -248,6 +248,12 @@ ol > .cd-thread-button-container > .cd-thread-button {
 	.cd-dialog-copyLink-group + .cd-dialog-copyLink-group {
 		margin-top: 32px;
 	}
+
+	// Codex sets field labels in regular weight only inside a fieldset, as on the "Anchor" tab; match
+	// that on the "Diff" tab, which has no fieldset.
+	label.cdx-label__label .cdx-label__label__text {
+		font-weight: 400;
+	}
 }
 
 .cd-copyTextField {
