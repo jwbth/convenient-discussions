@@ -5,13 +5,14 @@ import MultilineTextInputWidget from './MultilineTextInputWidget'
 import getOoUiInputCodeMirrorClass from './OoUiInputCodeMirror'
 import TextInputWidget from './TextInputWidget'
 import TextMasker from './TextMasker'
+import { createHelpButton } from './commentFormHelp'
 import commentManager from './commentManager'
 import controller from './controller'
 import cd from './loader/cd'
 import { defined, removeDoubleSpaces } from './shared/utils-general'
 import { isCmdModifierPressed } from './utils-keyboard'
 import { createCheckboxControl } from './utils-oojs'
-import { createIconDataUri, wrapHtml } from './utils-window'
+import { createIconDataUri } from './utils-window'
 
 /**
  * Builder class responsible for constructing the UI elements of a CommentForm. Separates the
@@ -185,94 +186,6 @@ class CommentFormBuilder {
 	}
 
 	/**
-	 * Build the help popup content from individual message components.
-	 *
-	 * @returns {JQuery}
-	 * @private
-	 */
-	buildHelpPopupContent() {
-		const $container = $('<div>')
-
-		// Autocomplete section
-		$container.append(
-			$('<p>').append($('<strong>').text(cd.s('cf-help-heading-autocomplete'))),
-			$('<ul>').append(
-				$('<li>').append(
-					wrapHtml(
-						cd.sParse(
-							'cf-help-autocomplete-mention',
-							cd.config.mentionCharacter,
-							'mw:Special:MyLanguage/Help:Notifications/Mention',
-						),
-						{
-							targetBlank: true,
-						},
-					),
-				),
-				$('<li>').append(
-					wrapHtml(cd.sParse('cf-help-autocomplete-punctuation'), { targetBlank: true }),
-				),
-				$('<li>').append(
-					wrapHtml(cd.sParse('cf-help-autocomplete-commentlink', '[[#'), { targetBlank: true }),
-				),
-				$('<li>').append(
-					wrapHtml(cd.sParse('cf-help-autocomplete-displaytext'), { targetBlank: true }),
-				),
-				$('<li>').append(
-					wrapHtml(cd.sParse('cf-help-autocomplete-nameonly'), { targetBlank: true }),
-				),
-				$('<li>').append(
-					wrapHtml(cd.sParse('cf-help-autocomplete-wraptext', '<nowiki><blockquote></nowiki>'), {
-						targetBlank: true,
-					}),
-				),
-				$('<li>').append(
-					wrapHtml(cd.sParse('cf-help-autocomplete-backticks', '`...`', '```lang ...`'), {
-						targetBlank: true,
-					}),
-				),
-			),
-		)
-
-		// Problems section (hidden for reformatted comments)
-		$container.append(
-			$('<div>')
-				.addClass('cd-helpPopup-hideForReformattedComments')
-				.append(
-					$('<p>').append($('<strong>').text(cd.s('cf-help-heading-problems'))),
-					$('<ul>').append(
-						$('<li>').append(wrapHtml(cd.sParse('cf-help-problems-menu'), { targetBlank: true })),
-					),
-				),
-		)
-
-		// Footer with documentation and feedback links
-		$container.append(
-			$('<p>').append(
-				wrapHtml(
-					cd.sParse(
-						'cf-help-footer-documentation',
-						// FIXME: April 2026: Wait for some time for translations to catch up, then add
-						// Special:MyLanguage/ prefix to the following page name.
-						'mw:c:User:Jack who built the house/Convenient Discussions',
-					),
-					{ targetBlank: true },
-				),
-				cd.s('dot-separator'),
-				wrapHtml(
-					cd.sParse(
-						'cf-help-footer-feedback',
-						'mw:c:User talk:Jack who built the house/Convenient Discussions',
-					),
-					{ targetBlank: true },
-				),
-			),
-		)
-
-		return $container
-	}
-
-	/**
 	 * Create the buttons based on OOUI widgets.
 	 */
 	buildButtons() {
@@ -292,19 +205,10 @@ class CommentFormBuilder {
 			tabIndex: this.form.getTabIndex(30),
 		})
 
-		this.form.helpPopupButton = new OO.ui.PopupButtonWidget({
+		this.form.helpPopupButton = createHelpButton(this.form, {
 			label: cd.s('cf-help'),
 			framed: false,
 			classes: ['cd-button-ooui'],
-			popup: {
-				head: false,
-				$content: this.buildHelpPopupContent(),
-				padded: true,
-				align: 'center',
-				width: 500,
-				classes: ['cd-helpPopup'],
-			},
-			$overlay: controller.getPopupOverlay(),
 			tabIndex: this.form.getTabIndex(31),
 		})
 

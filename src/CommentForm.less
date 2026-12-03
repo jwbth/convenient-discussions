@@ -652,6 +652,20 @@ empty space can be visible because of `display: inline-flex;`.*/
 	}
 }
 
+.cdx-popover.cd-helpPopup .cdx-popover__body {
+	// As in .cd-popupOverlay
+	font-size: var(--font-size-medium, 0.875rem);
+
+	// The popover's padding already separates the text from its edges.
+	> div > :first-child > :first-child {
+		margin-top: 0;
+	}
+
+	> div > :last-child {
+		margin-bottom: 0;
+	}
+}
+
 .cd-helpPopup var {
 	// Closest to what we need
 	background-color: var(--border-color-notice, #54595d);

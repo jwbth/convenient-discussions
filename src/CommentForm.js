@@ -372,7 +372,7 @@ class CommentForm extends EventEmitter {
 	/**
 	 * Help button.
 	 *
-	 * @type {OO.ui.PopupButtonWidget}
+	 * @type {OO.ui.ButtonWidget}
 	 */
 	helpPopupButton
 

@@ -31,6 +31,43 @@ export function canUseCodex() {
 }
 
 /**
+ * Load Vue and Codex, then mount a component as an app of its own, in a new container at the end of
+ * the body.
+ *
+ * @template {object} [Instance=import('vue').ComponentPublicInstance] What the component's instance
+ *   exposes, inferred from the type the caller expects
+ * @param {import('vue').Component} component
+ * @param {Record<string, unknown>} props
+ * @returns {Promise<MountedApp & { instance: Instance }>}
+ */
+export async function mountVueApp(component, props) {
+	await loadMwModules()
+
+	const container = document.createElement('div')
+	document.body.append(container)
+	try {
+		const app = /** @type {typeof import('vue') & { createMwApp: typeof import('vue').createApp }} */ (
+			mw.loader.require('vue')
+		).createMwApp(component, props)
+
+		return { app, container, instance: /** @type {Instance} */ (app.mount(container)) }
+	} catch (error) {
+		container.remove()
+		throw error
+	}
+}
+
+/**
+ * Unmount an app mounted by {@link mountVueApp} and remove its container.
+ *
+ * @param {MountedApp} mountedApp
+ */
+export function unmountVueApp({ app, container }) {
+	app.unmount()
+	container.remove()
+}
+
+/**
  * Load Vue and Codex, then show a dialog component as an app of its own, unless that component is
  * already shown. The component emits `closed` when its dialog closes.
  *
@@ -41,29 +78,22 @@ export async function showVueDialog(component, props) {
 	if (shownComponents.has(component)) return
 
 	shownComponents.add(component)
+
+	/** @type {MountedApp | undefined} */
+	let mountedApp
 	try {
-		await loadMwModules()
+		mountedApp = await mountVueApp(component, {
+			...props,
+			onClosed: () => {
+				shownComponents.delete(component)
+				closedApps.push(/** @type {MountedApp} */ (mountedApp))
+			},
+		})
 	} catch (error) {
 		shownComponents.delete(component)
 		throw error
 	}
 
-	closedApps.forEach(({ app, container }) => {
-		app.unmount()
-		container.remove()
-	})
+	closedApps.forEach(unmountVueApp)
 	closedApps = []
-
-	const container = document.createElement('div')
-	document.body.append(container)
-	const app = /** @type {typeof import('vue') & { createMwApp: typeof import('vue').createApp }} */ (
-		mw.loader.require('vue')
-	).createMwApp(component, {
-		...props,
-		onClosed: () => {
-			shownComponents.delete(component)
-			closedApps.push({ app, container })
-		},
-	})
-	app.mount(container)
 }

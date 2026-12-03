@@ -15,6 +15,7 @@ interface Comment {
 	getText?: () => string
 	getChildren: () => Comment[]
 	getParent?: () => Comment | undefined
+	reply: () => void
 }
 
 interface ConvenientDiscussions {
