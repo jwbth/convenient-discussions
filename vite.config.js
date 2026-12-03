@@ -548,10 +548,18 @@ export default defineConfig(({ mode, command }) => {
 		)
 	}
 
+	const vuePlugin = vue()
 	plugins.push(
 		mwModulesPlugin(),
-		// The wiki's Vue is a production build: it has no HMR runtime for dev-mode components to use.
-		vue({ isProduction: true }),
+		vuePlugin,
+		{
+			// The wiki's Vue is a production build: it has no HMR runtime for dev-mode components to
+			// use. plugin-vue takes isProduction from the resolved config, ignoring its own option.
+			name: 'vue-production-components',
+			configResolved() {
+				vuePlugin.api.options = { ...vuePlugin.api.options, isProduction: true }
+			},
+		},
 		buildNotificationPlugin(),
 		preserveControlEscapesPlugin(),
 	)
