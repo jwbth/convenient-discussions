@@ -78,7 +78,6 @@
 	"comment-diff-error": "تعذر عرض الفرق.",
 	"comment-diff-empty": "الفرق فارغ. قد يكون السبب هو أن طريقة عرض التعليق قد تغيرت، ولكن لم تعدّل.",
 	"comment-diff-title": "فرق التعليق",
-	"comment-diff-full": "فرق كامل",
 	"comment-diff-history": "تاريخ التعديل",
 	"comment-changedsince": "تعليقك تم تحريره منذ زيارتك الأخيرة",
 	"comment-changedsince-short": "تحرير منذ زيارة آخر",

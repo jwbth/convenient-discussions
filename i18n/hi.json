@@ -51,7 +51,6 @@
 	"comment-diff-error": "अंतर रेंडर न किया जा सका।",
 	"comment-diff-empty": "अंतर खाली है। यह तब होता है जब टिप्पणी का रेंडरिंग बदला हो मगर इसे संपादित न किया गया हो।",
 	"comment-diff-title": "टिप्पणी का अंतर",
-	"comment-diff-full": "पूर्ण अंतर",
 	"comment-diff-history": "सम्पादन इतिहास",
 	"comment-changedsince": "आपके पिछली बार आने के बाद से टिप्पणी बदल चुकी है।",
 	"comment-changedsince-short": "आपके पिछली बार आने के बाद से बदला गया",

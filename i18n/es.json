@@ -61,7 +61,6 @@
 	"comment-diff-error": "No se pudieron mostrar las diferencias.",
 	"comment-diff-empty": "El diff está vacío. Puede ser que la representación del comentario haya cambiado, pero no se ha editado.",
 	"comment-diff-title": "Diferencia de comentarios",
-	"comment-diff-full": "Diferencia completa",
 	"comment-diff-history": "Historial de ediciones",
 	"comment-changedsince": "El comentario se ha editado desde tu última visita.",
 	"comment-changedsince-short": "Cambios desde su última visita",

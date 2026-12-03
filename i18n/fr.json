@@ -85,7 +85,6 @@
 	"comment-diff-error": "Impossible de faire le rendu des différences.",
 	"comment-diff-empty": "La différence est vide. Il se peut que le rendu du commentaire ait changé mais sans que le commentaire ait été modifié.",
 	"comment-diff-title": "Diff du commentaire",
-	"comment-diff-full": "Diff complet",
 	"comment-diff-history": "Historique des modifications",
 	"comment-changedsince": "Le commentaire a été modifié depuis votre dernière visite.",
 	"comment-changedsince-short": "Modifié depuis votre dernière visite",

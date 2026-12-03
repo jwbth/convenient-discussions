@@ -72,7 +72,6 @@
 	"comment-diff-error": "差分を表示できませんでした。",
 	"comment-diff-empty": "この差分には内容がありません。コメントが更新されたものの編集が行われていない可能性があります。",
 	"comment-diff-title": "コメントの差分",
-	"comment-diff-full": "完全な差分",
 	"comment-diff-history": "編集履歴",
 	"comment-changedsince": "前回の閲覧以降にコメントが編集されました",
 	"comment-changedsince-short": "前回の閲覧以降に更新されました",

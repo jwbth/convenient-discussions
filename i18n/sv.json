@@ -58,7 +58,6 @@
 	"comment-diff-error": "Kunde inte rendera skillnaden.",
 	"comment-diff-empty": "Skillnaden är tom. Det kan bero på att renderingen av kommentaren ändrades utan att redigeras.",
 	"comment-diff-title": "Kommentarsskillnad",
-	"comment-diff-full": "Full diff",
 	"comment-diff-history": "Redigeringshistorik",
 	"comment-changedsince": "Kommentaren har ändrats sedan ditt senaste besök.",
 	"comment-changedsince-short": "Ändrad sedan ditt senaste besök",

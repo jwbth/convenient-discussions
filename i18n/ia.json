@@ -67,7 +67,6 @@
 	"comment-diff-error": "Impossibile visualisar le diff.",
 	"comment-diff-empty": "Le diff es vacue. Es possibile que le visualisation del commento ha cambiate, ben que illo non ha essite modificate.",
 	"comment-diff-title": "Diff del commento",
-	"comment-diff-full": "Diff complete",
 	"comment-diff-history": "Historia de modificationes",
 	"comment-changedsince": "Le commento ha essite modificate post tu ultime visita.",
 	"comment-changedsince-short": "Modificate post tu ultime visita",

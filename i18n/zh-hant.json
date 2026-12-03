@@ -82,7 +82,6 @@
 	"comment-diff-error": "無法顯示此差異。",
 	"comment-diff-empty": "差異內容為空。發生此現象可能是因為意見呈現方式已被變更，但尚未編輯所致。",
 	"comment-diff-title": "留言差異",
-	"comment-diff-full": "完整差異",
 	"comment-diff-history": "編輯歷史紀錄",
 	"comment-changedsince": "自您上次造訪以來，留言已被編輯。",
 	"comment-changedsince-short": "已於您上次造訪之後編輯",

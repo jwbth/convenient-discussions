@@ -12,6 +12,7 @@
 			"Ice bulldog",
 			"Jack who built the house",
 			"Joseph",
+			"Leo",
 			"MuratTheTurkish",
 			"SaldırganSincap",
 			"TheJoyfulTentmaker"
@@ -53,6 +54,7 @@
 	"section-reply": "Bölüme yanıtla",
 	"section-addsubsection-to": "\"$1\" kısmına alt bölüm ekle",
 	"section-newcomments": "Bu bölümde (iletilerin dışında) $3 {{plural:$2|1={{gender:$4|kullanıcıdan}}|kullanıcılardan}} $1 yeni {{plural:$1|yorum|yorumlar}} var. Sayfayı yenilemek için tıklayın.",
+	"section-metadata-lastcomment": "Son yorum:",
 	"cld-title-comment": "Yorum bağlantısını kopyala",
 	"cld-title-section": "Bölüm bağlantısını kopyala",
 	"cld-summary": "Değişiklik özeti",
