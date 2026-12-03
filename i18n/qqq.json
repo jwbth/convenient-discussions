@@ -106,6 +106,8 @@
 	"cld-diff": "Label of the text input in the copy link dialog.",
 	"cld-shortdiff": "Label of the short diff link input in the copy link dialog.",
 	"cld-diffwikilink": "Label of the text input in the copy (comment) link dialog.",
+	"cld-group-wikilinks": "Heading of the group of wikilink inputs in the copy link dialog.\n\nSee also: {{msg-wm|Convenient-discussions-cld-group-links}}",
+	"cld-group-links": "Heading of the group of URL inputs (as opposed to wikilinks) in the copy link dialog.\n\nSee also: {{msg-wm|Convenient-discussions-cld-group-wikilinks}}",
 	"cld-wikilink": "Label of the text input in the copy link dialog.\n\n{{identical|Wikilink}}",
 	"cld-help-onlycd": "Help text for the text input labeled with the {{msg-wm|Convenient-discussions-cld-wikilink}} and {{msg-wm|Convenient-discussions-cld-link}} messages in the copy link dialog.\n\nSee also: {{msg-wm|Convenient-discussions-cld-help-notonlycd}}",
 	"cld-help-notonlycd": "Help text for the text input labeled with the {{msg-wm|Convenient-discussions-cld-currentpagewikilink}} message in the copy link dialog.\n\nSee also: {{msg-wm|Convenient-discussions-cld-help-onlycd}}",

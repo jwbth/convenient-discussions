@@ -24,17 +24,22 @@ import CdError from './shared/CdError'
  * @property {string} value Empty when there is nothing to copy; the row is then disabled.
  * @property {string} [help]
  * @property {string} [helpHtml] Help as HTML, for messages with links.
- * @property {boolean} [startsGroup] Whether the row is set apart from the rows above it.
  */
 
 /**
- * Get the rows of the copy link dialog's "Anchor" panel, the only panel for sections.
+ * @typedef {object} CopyLinkGroup
+ * @property {string} heading
+ * @property {CopyLinkRow[]} rows
+ */
+
+/**
+ * Get the groups of rows of the copy link dialog's "Anchor" panel, the only panel for sections.
  *
  * @param {import('./Comment').default|import('./Section').default} object
  * @param {CopyLinkDialogContent} content
- * @returns {CopyLinkRow[]}
+ * @returns {CopyLinkGroup[]}
  */
-export function getAnchorRows(object, content) {
+export function getAnchorGroups(object, content) {
 	// Doesn't apply to DT IDs.
 	let helpOnlyCd
 	let helpNotOnlyCdHtml
@@ -43,31 +48,50 @@ export function getAnchorRows(object, content) {
 		helpNotOnlyCdHtml = cd.sParse('cld-help-notonlycd')
 	}
 
-	/** @type {(CopyLinkRow | false)[]} */
-	const rows = [
-		{ label: cd.s('cld-wikilink'), value: content.wikilink, help: helpOnlyCd },
+	/** @type {{ heading: string, rows: (CopyLinkRow | false)[] }[]} */
+	const groups = [
 		{
-			label: cd.s('cld-currentpagewikilink'),
-			value: content.currentPageWikilink,
-			helpHtml: helpNotOnlyCdHtml,
+			heading: cd.s('cld-group-wikilinks'),
+			rows: [
+				{ label: cd.s('cld-wikilink'), value: content.wikilink, help: helpOnlyCd },
+				{
+					label: cd.s('cld-currentpagewikilink'),
+					value: content.currentPageWikilink,
+					helpHtml: helpNotOnlyCdHtml,
+				},
+				Boolean(content.permanentWikilink) && {
+					label: cd.s('cld-permanentwikilink'),
+					value: /** @type {string} */ (content.permanentWikilink),
+					help: helpOnlyCd,
+				},
+			],
 		},
-		Boolean(content.permanentWikilink) && {
-			label: cd.s('cld-permanentwikilink'),
-			value: /** @type {string} */ (content.permanentWikilink),
-			help: helpOnlyCd,
+		{
+			heading: cd.s('cld-group-links'),
+			rows: [
+				{ label: cd.s('cld-link'), value: content.link, help: helpOnlyCd },
+				{ label: cd.s('cld-permanentlink'), value: content.permanentLink, help: helpOnlyCd },
+			],
 		},
-		{ label: cd.s('cld-link'), value: content.link, help: helpOnlyCd, startsGroup: true },
-		{ label: cd.s('cld-permanentlink'), value: content.permanentLink, help: helpOnlyCd },
-		cd.g.debug && { label: 'JS call', value: content.jsCall, startsGroup: true },
-		cd.g.debug && { label: 'JS conditional breakpoint', value: content.jsBreakpoint },
-		cd.g.debug &&
-			Boolean(content.jsBreakpointTimestamp) && {
-				label: 'JS conditional breakpoint (timestamp)',
-				value: /** @type {string} */ (content.jsBreakpointTimestamp),
-			},
 	]
+	if (cd.g.debug) {
+		groups.push({
+			heading: 'Debugging',
+			rows: [
+				{ label: 'JS call', value: content.jsCall },
+				{ label: 'JS conditional breakpoint', value: content.jsBreakpoint },
+				Boolean(content.jsBreakpointTimestamp) && {
+					label: 'JS conditional breakpoint (timestamp)',
+					value: /** @type {string} */ (content.jsBreakpointTimestamp),
+				},
+			],
+		})
+	}
 
-	return rows.filter((row) => row !== false)
+	return groups.map((group) => ({
+		heading: group.heading,
+		rows: group.rows.filter((row) => row !== false),
+	}))
 }
 
 /**

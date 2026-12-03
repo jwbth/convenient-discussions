@@ -1,6 +1,6 @@
 import Comment from './Comment'
 import DivLabelWidget from './DivLabelWidget'
-import { getAnchorRows, loadDiffPanelContent } from './copyLinkDialogContent'
+import { getAnchorGroups, loadDiffPanelContent } from './copyLinkDialogContent'
 import cd from './loader/cd'
 import CdError from './shared/CdError'
 import { createCopyTextControl } from './utils-oojs'
@@ -113,7 +113,15 @@ class OoUiCopyLinkDialog extends OO.ui.MessageDialog {
 		}
 
 		this.anchorPanel = new OO.ui.PanelLayout({
-			$content: mergeJquery(...this.createFields(getAnchorRows(this.object, this.content))),
+			$content: mergeJquery(
+				...getAnchorGroups(this.object, this.content).map(
+					(group) =>
+						new OO.ui.FieldsetLayout({
+							label: group.heading,
+							items: this.createFields(group.rows),
+						}).$element,
+				),
+			),
 			padded: false,
 			expanded: false,
 			scrollable: true,
@@ -202,7 +210,7 @@ class OoUiCopyLinkDialog extends OO.ui.MessageDialog {
 		if ('rows' in diffPanelContent) {
 			this.diffPanel = new OO.ui.PanelLayout({
 				$content: mergeJquery(
-					...this.createFields(diffPanelContent.rows),
+					...this.createFields(diffPanelContent.rows).map((field) => field.$element),
 					diffPanelContent.$diffView,
 				),
 				padded: false,
@@ -228,7 +236,7 @@ class OoUiCopyLinkDialog extends OO.ui.MessageDialog {
 	 * Create copy text fields for rows of the dialog.
 	 *
 	 * @param {import('./copyLinkDialogContent').CopyLinkRow[]} rows
-	 * @returns {JQuery[]}
+	 * @returns {OO.ui.FieldLayout[]}
 	 * @protected
 	 */
 	createFields(rows) {
@@ -240,8 +248,7 @@ class OoUiCopyLinkDialog extends OO.ui.MessageDialog {
 					label: row.label,
 					copyCallback: this.copyCallback,
 					help: row.helpHtml ? wrapHtml(row.helpHtml) : row.help,
-					classes: row.startsGroup ? ['cd-spaced-2em'] : undefined,
-				}).field.$element,
+				}).field,
 		)
 	}
 }

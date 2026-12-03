@@ -10,13 +10,22 @@
 	>
 		<cdx-tabs v-if="comment" v-model:active="activeTab">
 			<cdx-tab name="anchor" :label="cd.s('cld-select-anchor')">
-				<copy-text-field
-					v-for="row in anchorRows"
-					:key="row.label"
-					v-bind="row"
-					:class="{ 'cd-spaced-2em': row.startsGroup }"
-					@copy="copy"
-				/>
+				<cdx-field
+					v-for="group in anchorGroups"
+					:key="group.heading"
+					is-fieldset
+					class="cd-dialog-copyLink-group"
+				>
+					<template #label>
+						{{ group.heading }}
+					</template>
+					<copy-text-field
+						v-for="row in group.rows"
+						:key="row.label"
+						v-bind="row"
+						@copy="copy"
+					/>
+				</cdx-field>
 			</cdx-tab>
 			<!--
 				Not disabled while loading: Codex 2.8 loses the tab IDs when a tab's "disabled" prop
@@ -43,13 +52,22 @@
 			</cdx-tab>
 		</cdx-tabs>
 		<template v-else>
-			<copy-text-field
-				v-for="row in anchorRows"
-				:key="row.label"
-				v-bind="row"
-				:class="{ 'cd-spaced-2em': row.startsGroup }"
-				@copy="copy"
-			/>
+			<cdx-field
+				v-for="group in anchorGroups"
+				:key="group.heading"
+				is-fieldset
+				class="cd-dialog-copyLink-group"
+			>
+				<template #label>
+					{{ group.heading }}
+				</template>
+				<copy-text-field
+					v-for="row in group.rows"
+					:key="row.label"
+					v-bind="row"
+					@copy="copy"
+				/>
+			</cdx-field>
 		</template>
 	</cdx-dialog>
 </template>
@@ -57,6 +75,7 @@
 <script setup>
 import {
 	CdxDialog,
+	CdxField,
 	CdxMessage,
 	CdxProgressBar,
 	CdxTab,
@@ -66,7 +85,7 @@ import { nextTick, onMounted, ref } from 'vue'
 
 import Comment from './Comment'
 import CopyTextField from './CopyTextField.vue'
-import { getAnchorRows, loadDiffPanelContent } from './copyLinkDialogContent'
+import { getAnchorGroups, loadDiffPanelContent } from './copyLinkDialogContent'
 import cd from './loader/cd'
 import { copyText, fireContentHooks } from './utils-window'
 
@@ -88,7 +107,7 @@ const props = defineProps({
 const emit = defineEmits(['closed'])
 
 const comment = props.object instanceof Comment ? props.object : undefined
-const anchorRows = getAnchorRows(props.object, props.content)
+const anchorGroups = getAnchorGroups(props.object, props.content)
 
 const open = ref(true)
 const activeTab = ref('anchor')
