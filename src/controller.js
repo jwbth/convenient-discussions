@@ -3,9 +3,10 @@ import BootProcess from './BootProcess'
 import Comment from './Comment'
 import CommentForm from './CommentForm'
 import CommentLayersOptionalBackgroundHighlightingCss from './CommentLayers.optionalBackgroundHighlighting.less?inline'
-import CopyLinkDialog from './CopyLinkDialog'
+import CopyLinkDialog from './CopyLinkDialog.vue'
 import DtSubscriptions from './DtSubscriptions'
 import EventEmitter from './EventEmitter'
+import OoUiCopyLinkDialog from './OoUiCopyLinkDialog'
 import Thread from './Thread'
 import commentFormManager from './commentFormManager'
 import commentManager from './commentManager'
@@ -29,6 +30,7 @@ import toc from './toc'
 import updateChecker from './updateChecker'
 import { getUserInfo } from './utils-api'
 import { isCmdModifierPressed } from './utils-keyboard'
+import { canUseCodex, showVueDialog } from './utils-vue'
 import { copyText, getUserLink, isVisible, parseLiveWikiUrl, wrapHtml } from './utils-window'
 import workerCode from './worker/worker?worker&inline-string'
 
@@ -1294,7 +1296,7 @@ class Controller extends EventEmitter {
 					cd.s('cf-autocomplete-commentlinks-text', object.author.getName(), object.timestamp || '')
 				: ''
 
-		/** @type {import('./CopyLinkDialog').CopyLinkDialogContent} */
+		/** @type {import('./copyLinkDialogContent').CopyLinkDialogContent} */
 		const content = {
 			copyMessages: {
 				success: cd.s('copylink-copied'),
@@ -1347,10 +1349,17 @@ class Controller extends EventEmitter {
 			return
 		}
 
-		const dialog = new CopyLinkDialog(object, content)
-		const windowManager = cd.getWindowManager()
-		windowManager.addWindows([dialog])
-		windowManager.openWindow(dialog)
+		if (canUseCodex()) {
+			showVueDialog(CopyLinkDialog, { object, content }).catch((/** @type {unknown} */ error) => {
+				cd.debug.logWarn(error)
+				mw.notify(cd.s('error-unknown'), { type: 'error' })
+			})
+		} else {
+			const dialog = new OoUiCopyLinkDialog(object, content)
+			const windowManager = cd.getWindowManager()
+			windowManager.addWindows([dialog])
+			windowManager.openWindow(dialog)
+		}
 	}
 
 	/**

@@ -30,46 +30,33 @@ test.describe('Copy link', () => {
 		await copyLinkButton.click()
 
 		// Wait for the copy link dialog to appear.
-		const dialog = page.locator('.cd-dialog-copyLink')
+		const dialog = page.getByRole('dialog', { name: 'Copy section link' })
 		await expect(dialog).toBeVisible({ timeout: 10_000 })
 
-		// Check title
-		await expect(dialog.locator('.oo-ui-messageDialog-title')).toHaveText('Copy section link')
-
 		// Check fields
-		const wikilinkInput = dialog.locator('.oo-ui-fieldLayout:has-text("Wikilink") input').first()
+		const wikilinkInput = dialog.getByLabel('Wikilink', { exact: true })
 		await expect(wikilinkInput).toHaveValue('[[User talk:JWBTH/CD test page#Section 1]]')
 
-		const wikilinkSamePageInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Wikilink from the same page") input')
-			.first()
+		const wikilinkSamePageInput = dialog.getByLabel('Wikilink from the same page', { exact: true })
 		await expect(wikilinkSamePageInput).toHaveValue('[[#Section 1]]')
 
-		const permanentWikilinkInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Permanent wikilink") input')
-			.first()
+		const permanentWikilinkInput = dialog.getByLabel('Permanent wikilink', { exact: true })
 		await expect(permanentWikilinkInput).toHaveValue(
 			/\[\[Special:GoToComment\/c-[^-]+-\d+-Section 1\]\]/,
 		)
 
-		const regularLinkInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Regular link") input')
-			.first()
+		const regularLinkInput = dialog.getByLabel('Regular link', { exact: true })
 		await expect(regularLinkInput).toHaveValue(
 			'https://test.wikipedia.org/wiki/User_talk:JWBTH/CD_test_page#Section_1',
 		)
 
-		const permanentLinkInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Permanent link") input')
-			.first()
+		const permanentLinkInput = dialog.getByLabel('Permanent link', { exact: true })
 		await expect(permanentLinkInput).toHaveValue(
 			/https:\/\/test\.wikipedia\.org\/wiki\/Special:GoToComment\/c-[^-]+-\d+-Section_1/,
 		)
 
 		// Click the first "Copy" button (for Wikilink)
-		const firstCopyButton = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Wikilink") .oo-ui-buttonElement-button')
-			.first()
+		const firstCopyButton = dialog.getByRole('button', { name: 'Copy' }).first()
 		await firstCopyButton.click()
 
 		// Notification appears
@@ -117,68 +104,52 @@ test.describe('Copy link', () => {
 		await copyLinkButton.click()
 
 		// Wait for the copy link dialog to appear.
-		const dialog = page.locator('.cd-dialog-copyLink')
+		const dialog = page.getByRole('dialog', { name: 'Copy comment link' })
 		await expect(dialog).toBeVisible({ timeout: 10_000 })
 
-		// Check title
-		await expect(dialog.locator('.oo-ui-messageDialog-title')).toHaveText('Copy comment link')
-
 		// Check initial fields
-		const wikilinkInput = dialog.locator('.oo-ui-fieldLayout:has-text("Wikilink") input').first()
+		const wikilinkInput = dialog.getByLabel('Wikilink', { exact: true })
 		await expect(wikilinkInput).toHaveValue(
 			'[[User talk:JWBTH/CD test page#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024100|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
 		)
 
-		const wikilinkSamePageInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Wikilink from the same page") input')
-			.first()
+		const wikilinkSamePageInput = dialog.getByLabel('Wikilink from the same page', { exact: true })
 		await expect(wikilinkSamePageInput).toHaveValue(
 			'[[#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024100|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
 		)
 
-		const permanentWikilinkInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Permanent wikilink") input')
-			.first()
+		const permanentWikilinkInput = dialog.getByLabel('Permanent wikilink', { exact: true })
 		await expect(permanentWikilinkInput).toHaveValue(
 			'[[Special:GoToComment/c-Jack who built the house-20250827060900-Jack who built the house-20241120024100|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
 		)
 
-		const regularLinkInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Regular link") input')
-			.first()
+		const regularLinkInput = dialog.getByLabel('Regular link', { exact: true })
 		await expect(regularLinkInput).toHaveValue(
 			'https://test.wikipedia.org/wiki/User_talk:JWBTH/CD_test_page#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024100',
 		)
 
-		const permanentLinkInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Permanent link") input')
-			.first()
+		const permanentLinkInput = dialog.getByLabel('Permanent link', { exact: true })
 		await expect(permanentLinkInput).toHaveValue(
 			'https://test.wikipedia.org/wiki/Special:GoToComment/c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024100',
 		)
 
-		// Wait for the "Diff link" button to be enabled
-		const diffButton = dialog.locator('.cd-dialog-copyLink-diffButton')
-		await expect(diffButton).toHaveClass(/oo-ui-widget-disabled/) // Should be disabled initially
-		await expect(diffButton).toHaveClass(/oo-ui-widget-enabled/, { timeout: 10_000 }) // Should eventually become enabled
+		// The "Diff" tab shows a progress bar until the diff loads.
+		const diffTab = dialog.getByRole('tab', { name: 'Diff' })
 
-		// Click "Diff link" button
-		await diffButton.click()
+		await diffTab.click()
+		await expect(diffTab).toHaveAttribute('aria-selected', 'true')
 
 		// Check diff fields
-		const diffLinkInput = dialog.locator('.oo-ui-fieldLayout:has-text("Diff link") input').first()
+		const diffLinkInput = dialog.getByRole('textbox', { name: 'Diff link', exact: true })
 		await expect(diffLinkInput).toHaveValue(
 			'https://test.wikipedia.org/w/index.php?title=User_talk:JWBTH/CD_test_page&diff=672403',
+			{ timeout: 10_000 },
 		)
 
-		const shortDiffLinkInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Short diff link") input')
-			.first()
+		const shortDiffLinkInput = dialog.getByRole('textbox', { name: 'Short diff link', exact: true })
 		await expect(shortDiffLinkInput).toHaveValue('https://test.wikipedia.org/?diff=672403')
 
-		const diffWikilinkInput = dialog
-			.locator('.oo-ui-fieldLayout:has-text("Diff wikilink") input')
-			.first()
+		const diffWikilinkInput = dialog.getByRole('textbox', { name: 'Diff wikilink', exact: true })
 		await expect(diffWikilinkInput).toHaveValue('[[Special:Diff/672403]]')
 
 		// Check diff view elements

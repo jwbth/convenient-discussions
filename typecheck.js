@@ -9,6 +9,8 @@ import ts from 'typescript'
  * @property {string} config Path to jsconfig.json relative to cwd.
  * @property {(filePath: string) => boolean} shouldKeep Returns true if an error from this path
  *   should be reported.
+ * @property {string} [bin] Path to the type checker's executable; tsc from `@typescript/native` by
+ *   default.
  */
 
 const configPaths = [
@@ -81,11 +83,22 @@ function getOwnerConfig(filePath) {
 		)[0]
 }
 
+const require = createRequire(import.meta.url)
+
 /** @type {Project[]} */
-const projects = configPaths.map((config) => ({
-	config,
-	shouldKeep: (filePath) => getOwnerConfig(filePath) === config,
-}))
+const projects = [
+	...configPaths.map((config) => ({
+		config,
+		shouldKeep: (/** @type {string} */ filePath) => getOwnerConfig(filePath) === config,
+	})),
+	{
+		// tsc can't read .vue files; vue-tsc checks them. The project includes all of src so that the
+		// types match tsc's, but the other files are tsc's to report.
+		config: 'src/jsconfig.vue.json',
+		shouldKeep: (filePath) => filePath.endsWith('.vue'),
+		bin: path.join(path.dirname(require.resolve('vue-tsc/package.json')), 'bin/vue-tsc.js'),
+	},
+]
 
 /**
  * @param {Project} project
@@ -94,10 +107,8 @@ const projects = configPaths.map((config) => ({
 function checkProject(project) {
 	return new Promise((resolve, reject) => {
 		const tscProcess = spawn('node', [
-			path.join(
-				path.dirname(createRequire(import.meta.url).resolve('@typescript/native/package.json')),
-				'bin/tsc',
-			),
+			project.bin ??
+				path.join(path.dirname(require.resolve('@typescript/native/package.json')), 'bin/tsc'),
 			'-p',
 			project.config,
 			'--pretty',

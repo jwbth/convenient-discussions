@@ -1,6 +1,10 @@
+import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
 
+import { mwModulesPlugin } from './vite-plugin-mw-modules.js'
+
 export default defineConfig({
+	plugins: [mwModulesPlugin(), vue()],
 	test: {
 		globals: true,
 		environment: 'jsdom',

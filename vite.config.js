@@ -4,11 +4,13 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import vue from '@vitejs/plugin-vue'
 import { defineConfig, normalizePath } from 'vite'
 
 import nonNullableConfig from './config.js'
 import { devPort as port } from './dev-port.js'
 import { inlineWorkerStringPlugin } from './vite-plugin-inline-worker-string.js'
+import { mwModulesPlugin } from './vite-plugin-mw-modules.js'
 import { treeShakeImportsPlugin } from './vite-plugin-tree-shake-imports.js'
 
 /** @type {DeepPartial<typeof nonNullableConfig>} */
@@ -546,7 +548,13 @@ export default defineConfig(({ mode, command }) => {
 		)
 	}
 
-	plugins.push(buildNotificationPlugin(), preserveControlEscapesPlugin())
+	plugins.push(
+		mwModulesPlugin(),
+		// The wiki's Vue is a production build: it has no HMR runtime for dev-mode components to use.
+		vue({ isProduction: true }),
+		buildNotificationPlugin(),
+		preserveControlEscapesPlugin(),
+	)
 
 	if (!buildMode.isSingle) {
 		// Must run before the nowiki plugins so that //# sourceMappingURL= is still the last
@@ -593,6 +601,9 @@ export default defineConfig(({ mode, command }) => {
 		optimizeDeps: {
 			// The wiki loads the startup module directly, with no HTML entry for Vite to scan.
 			entries: [startupEntry],
+
+			// The wiki provides these (see mwModulesPlugin()).
+			exclude: ['vue', '@wikimedia/codex'],
 		},
 		build: {
 			// Output directory

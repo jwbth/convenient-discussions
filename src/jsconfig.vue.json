@@ -1,0 +1,8 @@
+{
+	// vue-tsc checks the .vue files, which tsc can't read, among the rest of the project, which is tsc's
+	// to report (see typecheck.js).
+	"extends": "./jsconfig.json",
+	"vueCompilerOptions": {
+		"target": 3.4
+	}
+}

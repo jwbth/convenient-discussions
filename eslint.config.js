@@ -9,7 +9,11 @@ import jsonc from 'eslint-plugin-jsonc'
 import noOneTimeVars from 'eslint-plugin-no-one-time-vars'
 import unicorn from 'eslint-plugin-unicorn'
 import unusedImports from 'eslint-plugin-unused-imports'
+import pluginVue from 'eslint-plugin-vue'
 import tseslint from 'typescript-eslint'
+import vueParser from 'vue-eslint-parser'
+
+const codeFiles = ['**/*.js', '**/*.mjs', '**/*.cjs', '**/*.ts', '**/*.mts', '**/*.cts', '**/*.vue']
 
 const config = defineConfig(
 	includeIgnoreFile(`${import.meta.dirname}/.gitignore`),
@@ -29,14 +33,42 @@ const config = defineConfig(
 	js.configs.recommended,
 	...tseslint.configs.strictTypeChecked.map((cfg) => ({
 		...cfg,
-		files: ['**/*.js', '**/*.mjs', '**/*.cjs', '**/*.ts', '**/*.mts', '**/*.cts'],
+		files: codeFiles,
 		ignores: ['e2e/**', 'tests/**'],
 	})),
 	...tseslint.configs.stylisticTypeChecked.map((cfg) => ({
 		...cfg,
-		files: ['**/*.js', '**/*.mjs', '**/*.cjs', '**/*.ts', '**/*.mts', '**/*.cts'],
+		files: codeFiles,
 		ignores: ['e2e/**', 'tests/**'],
 	})),
+
+	// After the typescript-eslint configs so that vue-eslint-parser stays the parser for .vue files
+	...pluginVue.configs['flat/recommended'],
+	{
+		files: ['**/*.vue'],
+		languageOptions: {
+			parser: vueParser,
+			parserOptions: {
+				parser: tseslint.parser,
+				extraFileExtensions: ['.vue'],
+			},
+		},
+		rules: {
+			// Prettier formats the templates
+			'vue/html-indent': 'off',
+			'vue/max-attributes-per-line': 'off',
+			'vue/first-attribute-linebreak': 'off',
+			'vue/html-closing-bracket-newline': 'off',
+			'vue/html-closing-bracket-spacing': 'off',
+			'vue/html-self-closing': 'off',
+			'vue/html-quotes': 'off',
+			'vue/singleline-html-element-content-newline': 'off',
+			'vue/multiline-html-element-content-newline': 'off',
+			'vue/mustache-interpolation-spacing': 'off',
+			'vue/no-multi-spaces': 'off',
+			'vue/no-spaces-around-equal-signs-in-attribute': 'off',
+		},
+	},
 	{
 		...unicorn.configs.recommended,
 		ignores: ['e2e/**', 'tests/**'],
@@ -118,7 +150,7 @@ const config = defineConfig(
 
 	// Main configuration
 	{
-		files: ['**/*.js', '**/*.mjs', '**/*.cjs', '**/*.ts', '**/*.mts', '**/*.cts'],
+		files: codeFiles,
 		ignores: ['e2e/**', 'tests/**'],
 		languageOptions: {
 			sourceType: 'module',
