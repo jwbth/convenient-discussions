@@ -338,10 +338,38 @@ ol > .cd-thread-button-container > .cd-thread-button {
 
 .cd-popup-onboarding {
 	font-size: var(--font-size-medium, 0.875rem);
-	z-index: 10;
+
+	&& {
+		z-index: 10;
+	}
+
+	&.cdx-popover {
+		width: 20rem;
+	}
 
 	.oo-ui-labelElement-label {
 		font-weight: bold;
+	}
+
+	// The popover's padding already separates the text from its edges.
+	.cdx-popover__body > div > div > :first-child {
+		margin-top: 0;
+	}
+
+	.cdx-popover__body > div > div > :last-child {
+		margin-bottom: 0;
+	}
+}
+
+// Keeps a popup in the same viewport coordinates as its anchor in a fixed-position container
+.cd-popup-onboarding-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	pointer-events: none;
+
+	.cd-popup-onboarding {
+		pointer-events: auto;
 	}
 }
 

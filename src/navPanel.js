@@ -10,12 +10,13 @@ import commentFormManager from './commentFormManager'
 import commentManager from './commentManager'
 import controller from './controller'
 import cd from './loader/cd'
+import { canOnboard, showOnboardingPopup } from './onboardingPopup'
 import readStatus from './readStatus'
 import { removeWikiMarkup } from './shared/utils-wikitext'
 import updateChecker from './updateChecker'
 import { formatDate } from './utils-date'
 import { isCmdModifierPressed, keyCombination } from './utils-keyboard'
-import { createIcon, isInputFocused, mergeJquery, wrapHtml } from './utils-window'
+import { createIcon, isInputFocused } from './utils-window'
 
 const markAsReadCheck = `
 	<g transform="translate(.2 7.74) scale(.65)" stroke-linejoin="round">
@@ -95,7 +96,7 @@ class NavPanel {
 	state
 
 	/**
-	 * @type {OO.ui.PopupWidget | undefined}
+	 * @type {import('./onboardingPopup').OnboardingPopup | undefined}
 	 * @private
 	 */
 	newCommentJumpPopup
@@ -360,87 +361,55 @@ class NavPanel {
 
 	/** @private */
 	maybeOnboardToNewCommentJump() {
-		if (!this.state || this.newCommentJumpPopup || cd.settings.get('newCommentJump-onboarded'))
-			return
-		// Keep OOUI's positioning container in the same viewport coordinates as the button.
-		const $overlay = $('<div>')
-			.addClass('cd-navPanel-jumpOnboardingOverlay noprint')
-			.appendTo(document.body)
-		const dismiss = new OO.ui.ButtonWidget({
-			label: cd.s('educationpopup-dismiss'),
-			flags: ['progressive', 'primary'],
-		})
-		dismiss.on('click', this.finishNewCommentJumpOnboarding)
-		this.newCommentJumpPopup = new OO.ui.PopupWidget({
+		if (!this.state || this.newCommentJumpPopup || !canOnboard('newCommentJump-onboarded')) return
+
+		this.newCommentJumpPopup = showOnboardingPopup({
+			setting: 'newCommentJump-onboarded',
 			icon: 'newspaper',
-			label: cd.s('navpanel-jump-popup-title'),
-			$content: mergeJquery(
-				wrapHtml(
-					cd.sParse(
-						'navpanel-jump-popup-text',
-						String.fromCodePoint(newCommentNavigationKeyCodes.previous),
-						String.fromCodePoint(newCommentNavigationKeyCodes.next),
-						'#cd-settings-link',
-					),
-					{
-						callbacks: {
-							'cd-notification-settings-firstLastNewCommentButtons': (_event, button) => {
-								cd.settings.showDialogOnButtonClick(
-									button,
-									'talkPage',
-									'.cd-setting-firstLastNewCommentButtons input',
-								)
-							},
-						},
-					},
-				).children(),
-				$('<p>').append(dismiss.$element),
+			title: cd.s('navpanel-jump-popup-title'),
+			html: cd.sParse(
+				'navpanel-jump-popup-text',
+				String.fromCodePoint(newCommentNavigationKeyCodes.previous),
+				String.fromCodePoint(newCommentNavigationKeyCodes.next),
+				'#cd-settings-link',
 			),
-			head: true,
-			hideCloseButton: true,
-			$floatableContainer: $(this.state.nextButton.element),
-			$container: $overlay,
-			// The fixed panel can extend a border width outside the viewport.
-			hideWhenOutOfView: false,
-			autoFlip: false,
-			padded: true,
-			classes: ['cd-popup-onboarding', 'cd-navPanel-jumpOnboarding'],
+			settingsLinks: {
+				'cd-notification-settings-firstLastNewCommentButtons':
+					'.cd-setting-firstLastNewCommentButtons input',
+			},
+			anchor: this.state.nextButton.element,
+			position: this.getNewCommentJumpPopupPosition(),
+			fixed: true,
+			onClose: () => {
+				controller.off('resize', this.positionNewCommentJumpPopup)
+				this.newCommentJumpPopup = undefined
+			},
 		})
-		$overlay.append(this.newCommentJumpPopup.$element)
-		this.positionNewCommentJumpPopup()
-		this.newCommentJumpPopup.toggle(true)
-		controller
-			.on('resize', this.positionNewCommentJumpPopup)
-			.on('startReboot', this.hideNewCommentJumpPopup)
+		controller.on('resize', this.positionNewCommentJumpPopup)
+	}
+
+	/**
+	 * Get the side of the panel with more room.
+	 *
+	 * @returns {'before' | 'after'}
+	 * @private
+	 */
+	getNewCommentJumpPopupPosition() {
+		const { left, right } = /** @type {JQuery} */ (this.$element)[0].getBoundingClientRect()
+		const onRight = left + right > window.innerWidth
+		const rtl = getComputedStyle(document.body).direction === 'rtl'
+
+		return onRight === rtl ? 'after' : 'before'
 	}
 
 	/** @private */
 	positionNewCommentJumpPopup = () => {
-		const panel = this.$element?.[0]
-		if (!this.newCommentJumpPopup || !panel) return
-		const { left, right } = panel.getBoundingClientRect()
-		const onRight = left + right > window.innerWidth
-		const rtl = getComputedStyle(document.body).direction === 'rtl'
-		this.newCommentJumpPopup.setPosition(onRight === rtl ? 'after' : 'before')
-	}
-
-	/** @private */
-	finishNewCommentJumpOnboarding = () => {
-		this.hideNewCommentJumpPopup()
-		if (!cd.settings.get('newCommentJump-onboarded')) {
-			cd.settings.saveSettingOnTheFly('newCommentJump-onboarded', true)
-		}
+		this.newCommentJumpPopup?.setPosition(this.getNewCommentJumpPopupPosition())
 	}
 
 	/** @private */
 	hideNewCommentJumpPopup = () => {
-		if (!this.newCommentJumpPopup) return
-		controller
-			.off('resize', this.positionNewCommentJumpPopup)
-			.off('startReboot', this.hideNewCommentJumpPopup)
-		this.newCommentJumpPopup.toggle(false)
-		this.newCommentJumpPopup.$element.parent().remove()
-		this.newCommentJumpPopup = undefined
+		this.newCommentJumpPopup?.teardown()
 	}
 
 	/**

@@ -5,6 +5,7 @@ import PrototypeRegistry from './PrototypeRegistry'
 import commentManager from './commentManager'
 import controller from './controller'
 import cd from './loader/cd'
+import { canOnboard, showOnboardingPopup } from './onboardingPopup'
 import readStatus from './readStatus'
 import CdError from './shared/CdError'
 import ElementsTreeWalker from './shared/ElementsTreeWalker'
@@ -23,8 +24,6 @@ import {
 	getRangeContents,
 	getVisibilityByRects,
 	isVisible,
-	mergeJquery,
-	wrapHtml,
 } from './utils-window'
 
 /**
@@ -159,7 +158,7 @@ class Thread extends mixIntoObject(
 	/**
 	 * Popup onboarding to the "Collapse threads by mutees" feature.
 	 *
-	 * @type {OO.ui.PopupWidget | undefined}
+	 * @type {import('./onboardingPopup').OnboardingPopup | undefined}
 	 * @private
 	 */
 	collapseThreadsByMuteesPopup
@@ -1134,7 +1133,7 @@ class Thread extends mixIntoObject(
 		this.$expandNote = undefined
 		this.expandNoteContainer?.remove()
 		this.expandNoteContainer = undefined
-		this.teardownOnboardToCollapseThreadsByMuteesPopup()
+		this.collapseThreadsByMuteesPopup?.teardown()
 
 		if (this.rootComment.isOpeningSection()) {
 			const editOpeningCommentItem = /** @type {OO.ui.MenuOptionWidget | undefined} */ (
@@ -1186,76 +1185,33 @@ class Thread extends mixIntoObject(
 	 * @private
 	 */
 	maybeOnboardToCollapseThreadsByMutees() {
+		const anchor = this.$expandNote?.find('a')[0]
 		if (
 			!this.autocollapseTargetByMutee ||
-			!this.expandNote ||
-			cd.settings.get('collapseThreadsByMutees-onboarded') ||
+			!anchor ||
+			!canOnboard('collapseThreadsByMutees-onboarded') ||
 			Thread.collapseThreadsByMuteesPopupThread
 		) {
 			return
 		}
 
-		const button = new OO.ui.ButtonWidget({
-			label: cd.s('educationpopup-dismiss'),
-			flags: ['progressive', 'primary'],
-		})
-		button.on('click', () => {
-			this.collapseThreadsByMuteesPopup?.toggle(false)
-		})
-		this.collapseThreadsByMuteesPopup = new OO.ui.PopupWidget({
+		this.collapseThreadsByMuteesPopup = showOnboardingPopup({
+			setting: 'collapseThreadsByMutees-onboarded',
 			icon: 'newspaper',
-			label: cd.s('popup-mutees-title'),
-			$content: mergeJquery(
-				wrapHtml(cd.sParse('popup-mutees-text'), {
-					callbacks: {
-						'cd-notification-settings-collapseThreadsByMutees': (_event, btn) => {
-							cd.settings.showDialogOnButtonClick(
-								btn,
-								'talkPage',
-								'.cd-setting-collapseThreadsByMutees input',
-							)
-						},
-					},
-				}),
-				$('<p>').append(button.$element),
-			),
-			head: true,
-			$floatableContainer: this.$expandNote?.find('a'),
-			$container: $(document.body),
+			title: cd.s('popup-mutees-title'),
+			html: cd.sParse('popup-mutees-text'),
+			settingsLinks: {
+				'cd-notification-settings-collapseThreadsByMutees':
+					'.cd-setting-collapseThreadsByMutees input',
+			},
+			anchor,
 			position: 'below',
-			padded: true,
-			classes: ['cd-popup-onboarding'],
+			onClose: () => {
+				this.collapseThreadsByMuteesPopup = undefined
+				Thread.collapseThreadsByMuteesPopupThread = undefined
+			},
 		})
 		Thread.collapseThreadsByMuteesPopupThread = this
-		$(document.body).append(this.collapseThreadsByMuteesPopup.$element)
-		this.collapseThreadsByMuteesPopup.toggle(true)
-		controller.on('mutate', this.handleCollapseThreadsByMuteesPopupMutate)
-		this.collapseThreadsByMuteesPopup.on('closing', () => {
-			cd.settings.saveSettingOnTheFly('collapseThreadsByMutees-onboarded', true)
-			this.teardownOnboardToCollapseThreadsByMuteesPopup()
-		})
-		controller.once('startReboot', this.teardownOnboardToCollapseThreadsByMuteesPopup)
-	}
-
-	handleCollapseThreadsByMuteesPopupMutate = () => {
-		if (!this.collapseThreadsByMuteesPopup) return
-
-		if (isVisible(this.collapseThreadsByMuteesPopup.$floatableContainer[0])) {
-			this.collapseThreadsByMuteesPopup.position()
-		} else {
-			this.teardownOnboardToCollapseThreadsByMuteesPopup()
-		}
-	}
-
-	teardownOnboardToCollapseThreadsByMuteesPopup = () => {
-		if (!this.collapseThreadsByMuteesPopup) return
-
-		controller.off('mutate', this.handleCollapseThreadsByMuteesPopupMutate)
-		this.collapseThreadsByMuteesPopup.$element.remove()
-		this.collapseThreadsByMuteesPopup = undefined
-		if (Thread.collapseThreadsByMuteesPopupThread === this) {
-			Thread.collapseThreadsByMuteesPopupThread = undefined
-		}
 	}
 
 	/**

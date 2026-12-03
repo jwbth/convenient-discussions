@@ -12,6 +12,7 @@ import controller from './controller'
 import cd from './loader/cd'
 import { showConfirmDialog, showMessageDialog } from './messageDialog'
 import notifications from './notifications'
+import { canOnboard, showOnboardingPopup } from './onboardingPopup'
 import pageRegistry from './pageRegistry'
 import sectionManager from './sectionManager'
 import CdError from './shared/CdError'
@@ -39,7 +40,6 @@ import {
 	inputPropsAffectingCoords,
 	isExistentAnchor,
 	isInputFocused,
-	mergeJquery,
 	wrapDiffBody,
 	wrapHtml,
 } from './utils-window'
@@ -1265,9 +1265,8 @@ class CommentForm extends EventEmitter {
 		this.richFormattingPopup?.toggle(false).$element.remove()
 		this.$commentInputPopupFloatableContainer?.remove()
 
-		// Don't toggle off, just remove, so that it is not considered closed and may reappear
-		this.manyFormsPopup?.$element.remove()
-		this.uploadPopup?.$element.remove()
+		this.manyFormsPopup?.teardown()
+		this.uploadPopup?.teardown()
 	}
 
 	/**
@@ -4378,49 +4377,20 @@ class CommentForm extends EventEmitter {
 	 */
 	onboardToMultipleForms() {
 		if (
-			cd.settings.get('manyForms-onboarded') ||
-			!cd.user.isRegistered() ||
 			// This form will be the second
 			this.commentFormManager.getCount() !== 1 ||
-			// Left column hidden in Timeless
-			(cd.g.skin === 'timeless' && window.innerWidth < 1100) ||
-			(cd.g.skin === 'vector-2022' && window.innerWidth < 1000)
+			!this.canOnboardAtCommentInput('manyForms-onboarded')
 		) {
 			return
 		}
 
-		const button = new OO.ui.ButtonWidget({
-			label: cd.s('educationpopup-dismiss'),
-			flags: ['progressive', 'primary'],
-		})
-		button.on('click', () => {
-			const manyFormsPopupTyped = /** @type {OO.ui.PopupWidget} */ (this.manyFormsPopup)
-			manyFormsPopupTyped.toggle(false)
-		})
-		this.manyFormsPopup = new OO.ui.PopupWidget({
-			icon: 'lightbulb',
-			label: cd.s('popup-manyForms-title'),
-			$content: mergeJquery(
-				$('<p>').text(cd.s('popup-manyForms-text')),
-				$('<p>').append(button.$element),
-			),
-			head: true,
-			$floatableContainer: this.commentInput.$element,
-
-			// Not $root - add section form is outside it. Not $content either - it's the same as $root on
-			// 404 pages.
-			$container: controller.$root.parent(),
-
-			position: $('#vector-main-menu-pinned-container, #vector-toc-pinned-container').is(':visible')
-				? 'before'
-				: 'below',
-			padded: true,
-			classes: ['cd-popup-onboarding'],
-		})
-		$(document.body).append(this.manyFormsPopup.$element)
-		this.manyFormsPopup.toggle(true)
-		this.manyFormsPopup.on('closing', () => {
-			cd.settings.saveSettingOnTheFly('manyForms-onboarded', true)
+		this.manyFormsPopup = this.onboardAtCommentInput({
+			setting: 'manyForms-onboarded',
+			title: cd.s('popup-manyForms-title'),
+			html: cd.sParse('popup-manyForms-text'),
+			onClose: () => {
+				this.manyFormsPopup = undefined
+			},
 		})
 	}
 
@@ -4430,48 +4400,57 @@ class CommentForm extends EventEmitter {
 	 * @private
 	 */
 	onboardToUpload() {
-		if (
-			cd.settings.get('upload-onboarded') ||
-			!cd.user.isRegistered() ||
+		if (!this.canOnboardAtCommentInput('upload-onboarded')) return
+
+		this.uploadPopup = this.onboardAtCommentInput({
+			setting: 'upload-onboarded',
+			title: cd.s('popup-upload-title'),
+			html: cd.sParse('popup-upload-text'),
+			onClose: () => {
+				this.uploadPopup = undefined
+			},
+		})
+	}
+
+	/**
+	 * Check whether an onboarding popup attached to the comment input may be shown.
+	 *
+	 * @param {import('./onboardingPopup').OnboardedSettingName} setting
+	 * @returns {boolean}
+	 * @private
+	 */
+	canOnboardAtCommentInput(setting) {
+		return (
+			canOnboard(setting) &&
+			cd.user.isRegistered() &&
 			// Left column hidden in Timeless
-			(cd.g.skin === 'timeless' && window.innerWidth < 1100) ||
-			(cd.g.skin === 'vector-2022' && window.innerWidth < 1000)
-		) {
-			return
-		}
+			!(cd.g.skin === 'timeless' && window.innerWidth < 1100) &&
+			!(cd.g.skin === 'vector-2022' && window.innerWidth < 1000)
+		)
+	}
 
-		const button = new OO.ui.ButtonWidget({
-			label: cd.s('educationpopup-dismiss'),
-			flags: ['progressive', 'primary'],
-		})
-		button.on('click', () => {
-			const uploadPopupTyped = /** @type {OO.ui.PopupWidget} */ (this.uploadPopup)
-			uploadPopupTyped.toggle(false)
-		})
-		this.uploadPopup = new OO.ui.PopupWidget({
+	/**
+	 * Show an onboarding popup attached to the comment input.
+	 *
+	 * @param {Pick<
+	 *   import('./onboardingPopup').OnboardingPopupOptions,
+	 *   'setting' | 'title' | 'html' | 'onClose'
+	 * >} options
+	 * @returns {import('./onboardingPopup').OnboardingPopup}
+	 * @private
+	 */
+	onboardAtCommentInput(options) {
+		return showOnboardingPopup({
+			...options,
 			icon: 'lightbulb',
-			label: cd.s('popup-upload-title'),
-			$content: mergeJquery(
-				$('<p>').text(cd.s('popup-upload-text')),
-				$('<p>').append(button.$element),
-			),
-			head: true,
-			$floatableContainer: this.commentInput.$element,
-
-			// Not $root - add section form is outside it. Not $content either - it's the same as $root on
-			// 404 pages.
-			$container: controller.$root.parent(),
-
+			anchor: this.commentInput.$element[0],
 			position: $('#vector-main-menu-pinned-container, #vector-toc-pinned-container').is(':visible')
 				? 'before'
 				: 'below',
-			padded: true,
-			classes: ['cd-popup-onboarding'],
-		})
-		$(document.body).append(this.uploadPopup.$element)
-		this.uploadPopup.toggle(true)
-		this.uploadPopup.on('closing', () => {
-			cd.settings.saveSettingOnTheFly('upload-onboarded', true)
+
+			// Not $root - add section form is outside it. Not $content either - it's the same as $root on
+			// 404 pages.
+			ooUiContainer: controller.$root.parent(),
 		})
 	}
 

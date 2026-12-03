@@ -11,6 +11,7 @@ import controller from './controller'
 import loadContextCode from './loadContextCode'
 import cd from './loader/cd'
 import { showConfirmDialog, showMessageDialog } from './messageDialog'
+import { canOnboard, showOnboardingPopup } from './onboardingPopup'
 import pageRegistry from './pageRegistry'
 import readStatus from './readStatus'
 import CdError from './shared/CdError'
@@ -865,47 +866,20 @@ class Comment extends mixIntoClass(
 		// When comments are not spacious, wait some time to be sure this isn't an accidental
 		// hovering.
 
-		const button = new OO.ui.ButtonWidget({
-			label: cd.s('educationpopup-dismiss'),
-			flags: ['progressive', 'primary'],
-		})
-		button.on('click', () => {
-			const toggleChildThreadsPopupTyped = /** @type {OO.ui.PopupWidget} */ (
-				this.toggleChildThreadsPopup
-			)
-			toggleChildThreadsPopupTyped.toggle(false)
-		})
-		this.toggleChildThreadsPopup = new OO.ui.PopupWidget({
+		this.toggleChildThreadsPopup = showOnboardingPopup({
+			setting: 'toggleChildThreads-onboarded',
 			icon: 'newspaper',
-			label: cd.s('togglechildthreads-popup-title'),
-			$content: mergeJquery(
-				wrapHtml(cd.sParse('togglechildthreads-popup-text'), {
-					callbacks: {
-						'cd-notification-settings-togglechildthreads': (_event, btn) => {
-							cd.settings.showDialogOnButtonClick(
-								btn,
-								'talkPage',
-								'.cd-setting-collapseThreadsLevel input',
-							)
-						},
-					},
-				}).children(),
-				$('<p>').append(button.$element),
-			),
-			head: true,
-			$floatableContainer: $(this.actions.toggleChildThreadsButton.element),
-			$container: $(document.body),
+			title: cd.s('togglechildthreads-popup-title'),
+			html: cd.sParse('togglechildthreads-popup-text'),
+			settingsLinks: {
+				'cd-notification-settings-togglechildthreads': '.cd-setting-collapseThreadsLevel input',
+			},
+			anchor: this.actions.toggleChildThreadsButton.element,
 			position: 'below',
-			padded: true,
-			classes: ['cd-popup-onboarding'],
+			onClose: () => {
+				this.toggleChildThreadsPopup = undefined
+			},
 		})
-		$(document.body).append(this.toggleChildThreadsPopup.$element)
-		this.toggleChildThreadsPopup.toggle(true)
-		this.toggleChildThreadsPopup.on('closing', () => {
-			cd.settings.saveSettingOnTheFly('toggleChildThreads-onboarded', true)
-			this.teardownOnboardToToggleChildThreadsPopup()
-		})
-		controller.once('startReboot', this.teardownOnboardToToggleChildThreadsPopup)
 	}
 
 	/**
@@ -922,17 +896,14 @@ class Comment extends mixIntoClass(
 			// isVisible() would help.
 			// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 			isVisible(element) &&
-			!cd.settings.get('toggleChildThreads-onboarded') &&
+			canOnboard('toggleChildThreads-onboarded') &&
 			!this.areChildThreadsCollapsed() &&
 			!this.manager.query((c) => Boolean(c.toggleChildThreadsPopup)).length,
 		)
 	}
 
 	teardownOnboardToToggleChildThreadsPopup = () => {
-		if (!this.toggleChildThreadsPopup) return
-
-		this.toggleChildThreadsPopup.$element.remove()
-		this.toggleChildThreadsPopup = undefined
+		this.toggleChildThreadsPopup?.teardown()
 	}
 
 	/**

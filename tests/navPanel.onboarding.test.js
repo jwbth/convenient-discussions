@@ -8,7 +8,7 @@ import navPanel from '../src/navPanel'
 import readStatus from '../src/readStatus'
 
 const stateKey = 'newCommentJump-onboarded'
-const popupSelector = '.cd-navPanel-jumpOnboarding'
+const popupSelector = '.cd-popup-onboarding'
 const settings = Object.assign(new OO.EventEmitter(), {
 	get: vi.fn(),
 	saveSettingOnTheFly: vi.fn(),
@@ -53,9 +53,10 @@ beforeEach(() => {
 
 				on = this.$element.on.bind(this.$element)
 			},
-			PopupWidget: class {
+			PopupWidget: class extends OO.EventEmitter {
 				/** @param {OO.ui.PopupWidget.ConfigOptions} config */
 				constructor({ $content, classes }) {
+					super()
 					this.$element = $('<div>')
 						.addClass(classes || [])
 						.append($content || $())

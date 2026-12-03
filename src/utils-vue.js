@@ -226,15 +226,8 @@ export function createLazyPopover(anchor, component, getProps) {
 /**
  * Set up the state of a popover component mounted by {@link createLazyPopover}: bind `open` to
  * CdxPopover's `v-model:open`, put `contentRef` on the element wrapping the popover's content, and
- * expose `toggle`. The anchor's `aria-expanded` follows `open`.
- *
- * Esc pressed in the popover or on its anchor closes the popover ahead of other handlers (e.g. the
- * comment form's, which cancels the form on Esc) and returns focus to the anchor, as it may be in the
- * popover. Esc pressed elsewhere is left to its own handlers; CdxPopover closes the popover on it.
- *
- * The popover sits at the end of the body, so Tab on the anchor moves focus to the popover's first
- * focusable element, and Shift+Tab on that element moves it back; otherwise, the focus would leave
- * the anchor for the next element on the page, and CdxPopover would close.
+ * expose `toggle`. The anchor's `aria-expanded` follows `open`. The keyboard works as
+ * {@link useAnchoredPopoverKeyboard} describes; CdxPopover closes the popover on Esc pressed elsewhere.
  *
  * @param {HTMLElement} anchor
  * @returns {{
@@ -249,47 +242,11 @@ export function useAnchoredPopover(anchor) {
 	/** @type {import('vue').Ref<HTMLElement | undefined>} */
 	const contentRef = ref()
 
-	/**
-	 * @param {KeyboardEvent} event
-	 */
-	const onKeydown = (event) => {
-		if (!(event.target instanceof Node)) return
-
-		const isOnAnchor = anchor.contains(event.target)
-		if (event.key === 'Tab') {
-			const firstFocusable = contentRef.value?.querySelector(
-				'a[href], button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])',
-			)
-			if (!(firstFocusable instanceof HTMLElement)) return
-
-			if (!event.shiftKey && isOnAnchor) {
-				event.preventDefault()
-				firstFocusable.focus()
-			} else if (event.shiftKey && event.target === firstFocusable) {
-				event.preventDefault()
-				anchor.focus()
-			}
-		} else if (
-			event.key === 'Escape' &&
-			(isOnAnchor || contentRef.value?.contains(event.target))
-		) {
-			event.stopPropagation()
-			anchor.focus()
-			open.value = false
-		}
-	}
-
 	watch(open, (value) => {
 		anchor.setAttribute('aria-expanded', String(value))
-		if (value) {
-			document.addEventListener('keydown', onKeydown, { capture: true })
-		} else {
-			document.removeEventListener('keydown', onKeydown, { capture: true })
-		}
 	})
-
-	onUnmounted(() => {
-		document.removeEventListener('keydown', onKeydown, { capture: true })
+	useAnchoredPopoverKeyboard(anchor, contentRef, open, () => {
+		open.value = false
 	})
 
 	return {
@@ -299,4 +256,91 @@ export function useAnchoredPopover(anchor) {
 			open.value = !open.value
 		},
 	}
+}
+
+/**
+ * Make the keyboard work across a popover and its anchor while `isOpen` is true.
+ *
+ * Esc pressed in the popover or on its anchor calls `close` ahead of other handlers (e.g. the comment
+ * form's, which cancels the form on Esc) and returns focus to the anchor, as it may be in the popover.
+ *
+ * The popover sits at the end of the body, so Tab on the anchor moves focus to the popover's first
+ * focusable element, and Shift+Tab on that element moves it back; otherwise, the focus would leave
+ * the anchor for the next element on the page.
+ *
+ * The anchor is either focusable itself or wraps focusable elements, e.g. a comment input's toolbar
+ * and textarea; the focus returns to the one it left.
+ *
+ * @param {HTMLElement} anchor
+ * @param {Readonly<import('vue').Ref<HTMLElement | undefined>>} popoverRef Element with the popover's
+ *   focusable elements
+ * @param {Readonly<import('vue').Ref<boolean>>} isOpen
+ * @param {() => void} close
+ */
+export function useAnchoredPopoverKeyboard(anchor, popoverRef, isOpen, close) {
+	const focusableSelector =
+		'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+
+	/** @type {HTMLElement | undefined} */
+	let leftElement
+
+	const focusAnchor = () => {
+		const element = leftElement?.isConnected
+			? leftElement
+			: anchor.matches(focusableSelector)
+				? anchor
+				: anchor.querySelector(focusableSelector)
+		if (element instanceof HTMLElement) {
+			element.focus()
+		}
+	}
+
+	/**
+	 * @param {KeyboardEvent} event
+	 */
+	const onKeydown = (event) => {
+		if (!(event.target instanceof Node)) return
+
+		const isOnAnchor = anchor.contains(event.target)
+		if (event.key === 'Tab') {
+			const firstFocusable = popoverRef.value?.querySelector(focusableSelector)
+			if (!(firstFocusable instanceof HTMLElement)) return
+
+			if (!event.shiftKey && isOnAnchor) {
+				event.preventDefault()
+				if (event.target instanceof HTMLElement) {
+					leftElement = event.target
+				}
+				firstFocusable.focus()
+			} else if (event.shiftKey && event.target === firstFocusable) {
+				event.preventDefault()
+				focusAnchor()
+			}
+		} else if (
+			event.key === 'Escape' &&
+			(isOnAnchor || popoverRef.value?.contains(event.target))
+		) {
+			event.stopPropagation()
+			focusAnchor()
+			close()
+		}
+	}
+
+	const removeListener = () => {
+		document.removeEventListener('keydown', onKeydown, { capture: true })
+	}
+
+	watch(
+		isOpen,
+		(value) => {
+			if (value) {
+				document.addEventListener('keydown', onKeydown, { capture: true })
+			} else {
+				removeListener()
+			}
+		},
+		{ immediate: true },
+	)
+
+	onUnmounted(removeListener)
 }

@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('new comment onboarding stays beside the next button while scrolling', async ({ page }) => {
-	const popup = page.locator('.cd-navPanel-jumpOnboarding .oo-ui-popupWidget-popup')
+	const popup = page.locator('.cdx-popover.cd-popup-onboarding')
 	await expect(popup).toBeInViewport()
 	const before = await popup.evaluate((element) => element.getBoundingClientRect().top)
 	await page.evaluate(async () => {
@@ -39,25 +39,26 @@ test('new comment onboarding stays beside the next button while scrolling', asyn
 	const after = await popup.evaluate((element) => element.getBoundingClientRect().top)
 	expect(after).toBeCloseTo(before, 0)
 
-	const anchor = page.locator('.cd-navPanel-jumpOnboarding .oo-ui-popupWidget-anchor')
+	const arrow = popup.locator('.cdx-popover__arrow')
 	const nextButton = page.locator('#cd-navPanel-nextButton')
-	const [anchorY, nextButtonCenterY] = await Promise.all([
-		anchor.evaluate((element) => element.getBoundingClientRect().top),
-		nextButton.evaluate((element) => {
-			const { top, height } = element.getBoundingClientRect()
-			return top + height / 2
-		}),
-	])
-	expect(anchorY).toBeCloseTo(nextButtonCenterY, 0)
+	const [arrowCenterY, nextButtonCenterY] = await Promise.all(
+		[arrow, nextButton].map((locator) =>
+			locator.evaluate((element) => {
+				const { top, height } = element.getBoundingClientRect()
+				return top + height / 2
+			}),
+		),
+	)
+	expect(arrowCenterY).toBeCloseTo(nextButtonCenterY, 0)
 })
 
 test('new comment onboarding opens and focuses the separate jump buttons setting', async ({ page }) => {
-	const popup = page.locator('.cd-navPanel-jumpOnboarding')
-	await popup.getByRole('link', { name: 'show separate buttons for these actions' }).press('Enter')
+	const popup = page.locator('.cd-popup-onboarding')
+	await popup.getByRole('link', { name: 'enable separate buttons for these actions' }).press('Enter')
 
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
 	const checkbox = dialog.getByRole('checkbox', {
-		name: 'Show separate buttons to go to the first and last new comments',
+		name: 'Show separate buttons in the navigation panel to go to the first and last new comments',
 		exact: true,
 	})
 	await expect(checkbox).toBeFocused()

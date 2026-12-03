@@ -255,8 +255,6 @@ class CommentLayers {
 		this.underlay.style.left = this.overlay.style.left = String(this.offset.left) + 'px'
 		this.underlay.style.width = this.overlay.style.width = String(this.offset.width) + 'px'
 		this.underlay.style.height = this.overlay.style.height = String(this.offset.height) + 'px'
-
-		this.comment.toggleChildThreadsPopup?.position()
 	}
 
 	/**
