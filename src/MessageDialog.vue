@@ -20,7 +20,7 @@
 		@request-close="close()"
 		@closed="emit('closed', result)"
 	>
-		<div :id="messageId" ref="messageRef">
+		<div :id="messageId" ref="messageRef" :tabindex="messageTabIndex" @focus.once="messageTabIndex = -1">
 			<template v-if="typeof message === 'string'">
 				{{ message }}
 			</template>
@@ -101,6 +101,10 @@ let result
 
 const messageId = useId()
 const textAreaValue = ref(props.textArea)
+
+// Codex focuses the first focusable element in the body. Start at the message itself, then let
+// Tab reach its links and other controls without adding a tab stop.
+const messageTabIndex = ref(typeof props.message === 'string' ? undefined : 0)
 
 /** @type {import('vue').Ref<HTMLElement | undefined>} */
 const messageRef = ref()

@@ -80,6 +80,35 @@ test.describe('Message dialog', () => {
 		await expect(below).toBeHidden()
 	})
 
+	for (const legacy of [false, true]) {
+		test(`opens the comment diff with focus inside the ${legacy ? 'OOUI' : 'Codex'} dialog and no focused link`, async ({ page }) => {
+			await page.evaluate((legacyDialog) => {
+				if (legacyDialog) window.mw.config.set('wgVersion', '1.43.0')
+				const comment = /** @type {import('../src/Comment.js').default} */ (
+					/** @type {unknown} */ (window.convenientDiscussions.comments[0])
+				)
+				// Supply a diff without depending on the test page's revision history.
+				const source = comment.getSourcePage()
+				source.getRevisions = async () => []
+				source.compareRevisions = async () => ''
+				comment.scrubDiff = () => $('<div>').append($('<div class="diff-addedline">').text('A change'))
+				comment.markAsChanged('changed', true, 1, /** @type {import('../src/updateChecker.js').CommentsData} */ ({}))
+			}, legacy)
+			await page.locator('.cd-changeNote').getByRole('button', { name: 'Diff', exact: true }).first().press('Enter')
+			const dialog = page.locator('.cd-dialog-message')
+			const links = dialog.locator('.cd-commentDiffView-below').getByRole('link')
+			await expect(links).toHaveCount(2)
+			await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+			await expect(dialog.getByRole('link').and(dialog.locator(':focus'))).toHaveCount(0)
+			if (!legacy) {
+				await page.keyboard.press('Tab')
+				await expect(links.first()).toBeFocused()
+			}
+			await page.keyboard.press('Escape')
+			await expect(dialog).toBeHidden()
+		})
+	}
+
 	for (const legacySettings of [false, true]) {
 		test(`stacks over ${legacySettings ? 'OOUI' : 'Codex'} settings and restores focus`, async ({ page }) => {
 			await page.evaluate(async (legacy) => {
