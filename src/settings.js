@@ -4,6 +4,7 @@ import EventEmitter from './EventEmitter'
 import getSettingsDialogClass from './SettingsDialog'
 import TextMasker from './TextMasker'
 import cd from './loader/cd'
+import { showMessageDialog } from './messageDialog'
 import pageRegistry from './pageRegistry'
 import {
 	areObjectsEqual,
@@ -15,7 +16,6 @@ import {
 } from './shared/utils-general'
 import { getUserInfo, saveGlobalOption, saveLocalOption } from './utils-api'
 import { formatDateImproved, formatDateNative, formatDateRelative } from './utils-date'
-import { showConfirmDialog } from './utils-oojs'
 import { createIcon, wrapHtml } from './utils-window'
 
 /**
@@ -1052,11 +1052,8 @@ class Settings extends EventEmitter {
 		const { commentDisplay } = await this.load({ reuse: true })
 		if (definedAndNotNull(commentDisplay)) return
 
-		const dialog = new OO.ui.MessageDialog()
-		cd.getWindowManager().addWindows([dialog])
-		// eslint-disable-next-line no-one-time-vars/no-one-time-vars
-		const win = cd.getWindowManager().openWindow(dialog, {
-			message: $('<div>')
+		const action = await showMessageDialog(
+			$('<div>')
 				.append(
 					$('<img>')
 						// Set dimensions so that the dialog is rendered with the correct size
@@ -1095,19 +1092,18 @@ class Settings extends EventEmitter {
 						),
 				)
 				.children(),
-			actions: [
-				{
+			{
+				defaultAction: {
 					label: cd.s('educationpopup-dismiss'),
 					action: 'accept',
 				},
-			],
-			size: 'large',
-		})
-		const closeData = await win.closed
+				size: 'large',
+			},
+		)
 
 		// If the user pressed Escape (meaning they are likely just not in the mood to read), re-show
 		// the popup next time. Otherwise, set the setting to spacious.
-		if (closeData?.action) {
+		if (action) {
 			try {
 				await this.saveSettingOnTheFly('commentDisplay', 'spacious')
 			} catch {
@@ -1130,24 +1126,21 @@ class Settings extends EventEmitter {
 			// the previous settings request, as the settings might be changed on the fly.
 			const { desktopNotifications } = await this.load()
 			if (['unknown', undefined].includes(desktopNotifications)) {
-				const action = await showConfirmDialog(cd.s('dn-confirm'), {
+				const action = await showMessageDialog(cd.s('dn-confirm'), {
 					size: 'medium',
-					actions: [
-						{
-							label: cd.s('dn-confirm-yes'),
-							action: 'accept',
-							flags: 'primary',
-						},
-						{
-							label: cd.s('dn-confirm-no'),
-							action: 'reject',
-						},
-					],
+					primaryAction: {
+						label: cd.s('dn-confirm-yes'),
+						action: 'accept',
+					},
+					defaultAction: {
+						label: cd.s('dn-confirm-no'),
+						action: 'reject',
+					},
 				})
 				let promise
 				if (action === 'accept') {
 					if (Notification.permission === 'default') {
-						OO.ui.alert(cd.s('dn-grantpermission'))
+						showMessageDialog(cd.s('dn-grantpermission'))
 						Notification.requestPermission((permission) => {
 							if (permission === 'granted') {
 								promise = this.saveSettingOnTheFly('desktopNotifications', 'all')
@@ -1176,7 +1169,7 @@ class Settings extends EventEmitter {
 			!['unknown', 'none'].includes(this.get('desktopNotifications')) &&
 			Notification.permission === 'default'
 		) {
-			await OO.ui.alert(cd.s('dn-grantpermission-again'), { title: cd.s('script-name') })
+			await showMessageDialog(cd.s('dn-grantpermission-again'), { title: cd.s('script-name') })
 			Notification.requestPermission()
 		}
 	}

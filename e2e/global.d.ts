@@ -42,6 +42,8 @@ declare global {
 		$: any
 		convenientDiscussions: ConvenientDiscussions
 		cdLocalCommentDisplay?: string
+		messageDialogAction?: Promise<string | undefined>
+		belowMessageDialogAction?: Promise<string | undefined>
 		_testConsoleMessages?: TestConsoleMessage[]
 	}
 

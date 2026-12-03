@@ -2,7 +2,7 @@
 	<cdx-dialog
 		:open="open"
 		class="cd-dialog-copyLink"
-		:class="{ 'cd-dialog-copyLink-comment': comment }"
+		:class="comment ? 'cd-dialog-larger' : 'cd-dialog-large'"
 		:title="cd.s(comment ? 'cld-title-comment' : 'cld-title-section')"
 		:close-button-label="cd.s('cld-close')"
 		use-close-button

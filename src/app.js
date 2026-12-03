@@ -14,6 +14,7 @@ import commentManager from './commentManager'
 import controller from './controller'
 import { initGlobals, initTimestampTools } from './init'
 import cd from './loader/cd'
+import { showMessageDialog } from './messageDialog'
 import pageRegistry from './pageRegistry'
 import readStatus from './readStatus'
 import sectionManager from './sectionManager'
@@ -57,6 +58,7 @@ cd.tests.rollBack = (dateOrDays) => {
 }
 cd.tests.showSettingsDialog = settings.showDialog.bind(cd.settings)
 cd.tests.parseWikiUrl = parseWikiUrl
+cd.tests.showMessageDialog = showMessageDialog
 
 /**
  * Script's publicly available API. Here there are some utilities that we believe should be

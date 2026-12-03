@@ -6,6 +6,7 @@ import LocalStorageItemWithKeysAndSaveTime from './LocalStorageItemWithKeysAndSa
 import commentManager from './commentManager'
 import controller from './controller'
 import cd from './loader/cd'
+import { showMessageDialog } from './messageDialog'
 import sectionManager from './sectionManager'
 import {
 	defined,
@@ -513,38 +514,20 @@ class CommentFormManager extends EventEmitter {
 	maybeShowRescueDialog(content) {
 		if (!content?.length) return
 
-		const dialog = new OO.ui.MessageDialog()
-		const windowManager = cd.getWindowManager()
-		windowManager.addWindows([dialog])
-		// eslint-disable-next-line no-one-time-vars/no-one-time-vars
-		const win = windowManager.openWindow(dialog, {
-			message: new OO.ui.FieldLayout(
-				new OO.ui.MultilineTextInputWidget({
-					value: content
-						.map(
-							(data) =>
-								(data.headline === undefined
-									? ''
-									: `${cd.s('rd-headline')}: ${data.headline}\n\n`) +
-								`${cd.s('rd-comment')}: ${data.comment}\n\n${cd.s('rd-summary')}: ${data.summary}`,
-						)
-						.join('\n\n----\n'),
-					rows: 20,
-				}),
-				{
-					align: 'top',
-					label: cd.s('rd-intro'),
-				},
-			).$element,
-			actions: [
-				{
-					label: cd.s('rd-close'),
-					action: 'close',
-				},
-			],
+		showMessageDialog(cd.s('rd-intro'), {
+			textArea: content
+				.map(
+					(data) =>
+						(data.headline === undefined ? '' : `${cd.s('rd-headline')}: ${data.headline}\n\n`) +
+						`${cd.s('rd-comment')}: ${data.comment}\n\n${cd.s('rd-summary')}: ${data.summary}`,
+				)
+				.join('\n\n----\n'),
+			defaultAction: {
+				label: cd.s('rd-close'),
+				action: 'close',
+			},
 			size: 'large',
-		})
-		win.closed.then(() => {
+		}).then(() => {
 			this.saveSession()
 		})
 	}

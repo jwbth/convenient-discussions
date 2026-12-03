@@ -100,24 +100,38 @@ export function unmountVueApp({ app, container }) {
 
 /**
  * Load Vue and Codex, then show a dialog component as an app of its own, unless that component is
- * already shown. The component emits `closed` when its dialog closes.
+ * already shown and `allowMultiple` is not set. The component emits `closed`, with an optional
+ * value, when its dialog closes.
  *
  * @param {import('vue').Component} component
  * @param {Record<string, unknown>} props
+ * @param {object} [options]
+ * @param {boolean} [options.allowMultiple] Show the component even if it is already shown.
+ * @returns {Promise<unknown>} Resolves with the value emitted with `closed`, or right away with
+ *   `undefined` if the component is already shown.
  */
-export async function showVueDialog(component, props) {
-	if (shownComponents.has(component)) return
+export async function showVueDialog(component, props, { allowMultiple = false } = {}) {
+	if (!allowMultiple) {
+		if (shownComponents.has(component)) return
 
-	shownComponents.add(component)
+		shownComponents.add(component)
+	}
+
+	/** @type {(value: unknown) => void} */
+	let resolveClosed = () => {}
+	const closed = new Promise((resolve) => {
+		resolveClosed = resolve
+	})
 
 	/** @type {MountedApp | undefined} */
 	let mountedApp
 	try {
 		mountedApp = await mountVueApp(component, {
 			...props,
-			onClosed: () => {
+			onClosed: (/** @type {unknown} */ value) => {
 				shownComponents.delete(component)
 				closedApps.push(/** @type {MountedApp} */ (mountedApp))
+				resolveClosed(value)
 			},
 		})
 	} catch (error) {
@@ -127,6 +141,8 @@ export async function showVueDialog(component, props) {
 
 	closedApps.forEach(unmountVueApp)
 	closedApps = []
+
+	return closed
 }
 
 /**

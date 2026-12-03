@@ -10,6 +10,7 @@ import buildEdit, { loadTarget } from './buildEdit'
 import commentManager from './commentManager'
 import controller from './controller'
 import cd from './loader/cd'
+import { showConfirmDialog, showMessageDialog } from './messageDialog'
 import notifications from './notifications'
 import pageRegistry from './pageRegistry'
 import sectionManager from './sectionManager'
@@ -30,7 +31,6 @@ import {
 import userRegistry from './userRegistry'
 import { handleApiReject, parseCode, getDtPreview } from './utils-api'
 import { keyCombination } from './utils-keyboard'
-import { showConfirmDialog } from './utils-oojs'
 import {
 	buildEditSummary,
 	cleanUpPasteDom,
@@ -978,7 +978,7 @@ class CommentForm extends EventEmitter {
 						// Mark that layout was fixed for the edit summary
 						this.layoutWasFixed = true
 						// Show success message
-						OO.ui.alert(cd.s('cf-confirm-fixindentation-success'))
+						showMessageDialog(cd.s('cf-confirm-fixindentation-success'))
 					} else {
 						// Ask user if they want to fix the broken indentation
 						const confirmed = await showConfirmDialog(cd.s('cf-confirm-fixindentation'), {
@@ -992,7 +992,7 @@ class CommentForm extends EventEmitter {
 						}
 					}
 				} catch {
-					OO.ui.alert(cd.s('cf-confirm-fixindentation-fail'))
+					showMessageDialog(cd.s('cf-confirm-fixindentation-fail'))
 				}
 			}
 

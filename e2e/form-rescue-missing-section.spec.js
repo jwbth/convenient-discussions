@@ -97,11 +97,12 @@ test.describe('Comment form rescue when section is missing after reload', () => 
 		console.log('🎯 CD re-initialized after reload')
 
 		// 8. Assert: the rescue dialog MUST be visible because the section is gone.
-		const rescueDialog = page.locator('.oo-ui-messageDialog')
+		const rescueDialog = page.getByRole('dialog').filter({ has: page.getByRole('textbox') })
 		await expect(
 			rescueDialog,
 			'The rescue dialog should appear when the target section is missing',
 		).toBeVisible({ timeout: 5000 })
+		expect(await rescueDialog.getByRole('textbox').inputValue()).toContain(TEST_TEXT)
 		console.log('✅ Rescue dialog is shown as expected')
 
 		// 9. Assert: no .cd-replyButtonWrapper-hasCommentForm should exist,

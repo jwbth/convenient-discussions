@@ -5,6 +5,7 @@ import ProcessDialog from './ProcessDialog'
 import commentFormManager from './commentFormManager'
 import controller from './controller'
 import cd from './loader/cd'
+import { showMessageDialog } from './messageDialog'
 import { areObjectsEqual } from './shared/utils-general'
 import { highlightText, removeHighlights } from './textHighlighting'
 import { saveGlobalOption, saveLocalOption } from './utils-api'
@@ -796,7 +797,7 @@ export default function getSettingsDialogClass() {
 			if (typeof Notification === 'undefined') return
 
 			if (option.getData() !== 'none' && Notification.permission !== 'granted') {
-				OO.ui.alert(cd.s('dn-grantpermission'))
+				showMessageDialog(cd.s('dn-grantpermission'))
 				Notification.requestPermission((permission) => {
 					if (permission !== 'granted') {
 						this.controls.desktopNotifications.input.selectItemByData('none')

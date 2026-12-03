@@ -10,6 +10,7 @@ import commentManager from './commentManager'
 import controller from './controller'
 import loadContextCode from './loadContextCode'
 import cd from './loader/cd'
+import { showConfirmDialog, showMessageDialog } from './messageDialog'
 import pageRegistry from './pageRegistry'
 import readStatus from './readStatus'
 import CdError from './shared/CdError'
@@ -34,7 +35,6 @@ import { extractNumeralAndConvertToNumber, removeWikiMarkup } from './shared/uti
 import userRegistry from './userRegistry'
 import { handleApiReject, loadUserGenders, parseCode } from './utils-api'
 import { formatDate, formatDateNative } from './utils-date'
-import { showConfirmDialog } from './utils-oojs'
 import { mixIntoClass } from './utils-oojs-class'
 import {
 	getExtendedRect,
@@ -1961,13 +1961,10 @@ class Comment extends mixIntoClass(
 					),
 			)
 			.children()
-		OO.ui.alert($message, {
+		showMessageDialog($message, {
 			title: cd.s('comment-diff-title'),
 			size: 'larger',
 		})
-
-		// FIXME: "wikipage.content hook should not be fired on unattached content".
-		mw.hook('wikipage.content').fire($message)
 	}
 
 	/**

@@ -127,7 +127,7 @@ test.describe('Comment form restoration after page reload', () => {
 
 		// 7. Assert: the rescue dialog must NOT be visible.
 		//    If the form was properly restored, no rescue dialog should appear.
-		const rescueDialog = page.locator('.oo-ui-messageDialog')
+		const rescueDialog = page.getByRole('dialog').filter({ has: page.getByRole('textbox') })
 		await expect(
 			rescueDialog,
 			'The rescue dialog should NOT appear when the form is properly restored',

@@ -8,7 +8,7 @@ import CheckboxInputWidget from './CheckboxInputWidget'
 import RadioOptionWidget from './RadioOptionWidget'
 import TextInputWidget from './TextInputWidget'
 import cd from './loader/cd'
-import { copyText, fireContentHooks } from './utils-window'
+import { copyText } from './utils-window'
 
 /**
  * OOjs namespace.
@@ -153,31 +153,6 @@ import { copyText, fireContentHooks } from './utils-window'
  * @memberof OO.ui
  * @see https://doc.wikimedia.org/oojs-ui/master/js/#!/api/OO.ui.ButtonMenuSelectWidget
  */
-
-/**
- * Display an OOUI message dialog where user is asked to confirm something. Compared to
- * {@link https://doc.wikimedia.org/oojs-ui/master/js/OO.ui.html#.confirm OO.ui.confirm}, returns an
- * action string, not a boolean (which helps to differentiate between more than two types of answer
- * and also a window close by pressing Esc).
- *
- * @param {string|JQuery} message
- * @param {AnyByKey} [options]
- * @returns {Promise.<'accept' | 'reject' | undefined>} `undefined` is possible when pressing Esc, I
- *   think.
- */
-export async function showConfirmDialog(message, options = {}) {
-	const dialog = new OO.ui.MessageDialog({ classes: ['cd-dialog-confirm'] })
-	cd.getWindowManager().addWindows([dialog])
-	const win = cd.getWindowManager().openWindow(dialog, { message, ...options })
-	win.opened.then(() => {
-		if (message instanceof $) {
-			fireContentHooks(message)
-		}
-	})
-	const closeData = await win.closed
-
-	return closeData?.action
-}
 
 /**
  * @typedef {object} ControlOptionsBase

@@ -48,7 +48,6 @@ a:not([href]) {
 	z-index: 101;
 }
 
-.cd-dialog-confirm.cd-dialog-confirm.cd-dialog-confirm,
 .cd-dialog-copyLink.cd-dialog-copyLink.cd-dialog-copyLink,
 .cdx-dialog-backdrop:has(> .cd-dialog-copyLink) {
 	// Avoid obstructing Instant Diffs dialogs.
@@ -59,6 +58,24 @@ a:not([href]) {
 	// The standard is 101. It should be bigger than the z-index for alerts, as an alert can link to
 	// the settings dialog.
 	z-index: 102;
+}
+
+// OOUI's "large" and "larger" dialog sizes
+.cdx-dialog.cd-dialog-large {
+	max-width: 43.75rem;
+}
+
+.cdx-dialog.cd-dialog-larger {
+	max-width: 56.25rem;
+}
+
+.cd-dialog-message-layer {
+	// Apply the z-index that messageDialog.js sets.
+	position: relative;
+}
+
+.cd-dialog-message-textArea {
+	margin-top: 8px;
 }
 
 .cd-numberInput.cd-numberInput {
