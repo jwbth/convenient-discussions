@@ -814,13 +814,16 @@ export default defineConfig(({ mode, command }) => {
 
 			// File watching configuration
 			watch: {
-				// Watch source files for changes
-				// `.claude` holds agent worktrees: on Windows, a watched directory can't be deleted.
 				ignored: [
 					'**/node_modules/**',
 					'**/playwright-report/**',
 					'**/test-results/**',
-					'**/.claude/**',
+
+					// `.claude` holds agent worktrees: on Windows, a watched directory can't be deleted.
+					// Matched relative to this checkout, as a glob would match the absolute path and so
+					// ignore every file of a worktree's own server.
+					(/** @type {string} */ filePath) =>
+						path.relative(__dirname, filePath).split(/[\\/]/)[0] === '.claude',
 				],
 			},
 		},
