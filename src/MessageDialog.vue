@@ -1,50 +1,45 @@
 <template>
-	<!--
-		The layer, set beside OOUI windows in the teleport target, stacks the dialog relative to them.
-	-->
-	<teleport :to="teleportTarget">
-		<div class="cd-dialog-message-layer" :style="{ zIndex }">
-			<cdx-dialog
-				:open="open"
-				class="cd-dialog-message"
-				:class="sizeClass"
-				:title="title || cd.s('script-name')"
-				:hide-title="!title"
-				:primary-action="
-					primaryAction
-						? { label: primaryAction.label, actionType: 'progressive' }
-						: undefined
-				"
-				:default-action="
-					defaultAction ? { label: defaultAction.label } : undefined
-				"
-				use-close-button
-				render-in-place
-				@primary="close(primaryAction?.action)"
-				@default="close(defaultAction?.action)"
-				@update:open="close()"
-			>
-				<div :id="messageId" ref="messageRef">
-					<template v-if="typeof message === 'string'">
-						{{ message }}
-					</template>
-				</div>
-				<cdx-text-area
-					v-if="textArea !== undefined"
-					v-model="textAreaValue"
-					class="cd-dialog-message-textArea"
-					:rows="textAreaRows"
-					:aria-labelledby="messageId"
-				/>
-			</cdx-dialog>
+	<layered-dialog
+		:open="open"
+		class="cd-dialog-message"
+		:class="sizeClass"
+		:title="title || cd.s('script-name')"
+		:hide-title="!title"
+		:primary-action="
+			primaryAction
+				? { label: primaryAction.label, actionType: 'progressive' }
+				: undefined
+		"
+		:default-action="
+			defaultAction ? { label: defaultAction.label } : undefined
+		"
+		use-close-button
+		:base-z-index="baseZIndex"
+		@primary="close(primaryAction?.action)"
+		@default="close(defaultAction?.action)"
+		@request-close="close()"
+		@closed="emit('closed', result)"
+	>
+		<div :id="messageId" ref="messageRef">
+			<template v-if="typeof message === 'string'">
+				{{ message }}
+			</template>
 		</div>
-	</teleport>
+		<cdx-text-area
+			v-if="textArea !== undefined"
+			v-model="textAreaValue"
+			class="cd-dialog-message-textArea"
+			:rows="textAreaRows"
+			:aria-labelledby="messageId"
+		/>
+	</layered-dialog>
 </template>
 
 <script setup>
-import { CdxDialog, CdxTextArea } from '@wikimedia/codex'
-import { inject, onMounted, ref, useId } from 'vue'
+import { CdxTextArea } from '@wikimedia/codex'
+import { ref, useId, watch } from 'vue'
 
+import LayeredDialog from './LayeredDialog.vue'
 import cd from './loader/cd'
 import { fireContentHooks } from './utils-window'
 
@@ -86,7 +81,7 @@ const props = defineProps({
 		type: Number,
 		required: true,
 	},
-	zIndex: {
+	baseZIndex: {
 		type: Number,
 		required: true,
 	},
@@ -101,9 +96,9 @@ const emit = defineEmits({
 })
 
 const open = ref(true)
+/** @type {string | undefined} */
+let result
 
-/** @type {string | HTMLElement} */
-const teleportTarget = inject('CdxTeleportTarget', 'body')
 const messageId = useId()
 const textAreaValue = ref(props.textArea)
 
@@ -118,14 +113,14 @@ const sizeClass = ['large', 'larger'].includes(props.size)
  * @param {string} [action]
  */
 function close(action) {
+	result = action
 	open.value = false
-	emit('closed', action)
 }
 
-onMounted(() => {
-	if (typeof props.message === 'string') return
+watch(messageRef, (element) => {
+	if (!element || typeof props.message === 'string') return
 
-	messageRef.value?.append(...props.message.get())
+	element.append(...props.message.get())
 	fireContentHooks(props.message)
-})
+}, { flush: 'post' })
 </script>

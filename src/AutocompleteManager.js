@@ -67,12 +67,8 @@ class AutocompleteManager {
 	 *
 	 * @param {object} options
 	 * @param {AutocompleteType[]} options.types Which values should be autocompleted.
-	 * @param {import('./TextInputWidget').default[]} options.inputs Inputs to attach the autocomplete
-	 *   to. Please note that these should be CD's {@link TextInputWidget}s, not
-	 *   {@link OO.ui.TextInputWidget OO.ui.TextInputWidget}s, since we use CD's method
-	 *   {@link TextInputWidget#cdInsertContent} on the inputs here. This is not essential, so if you
-	 *   borrow the source code, you can replace it with native
-	 *   {@link OO.ui.TextInputWidget#insertContent OO.ui.TextInputWidget#insertContent}.
+	 * @param {(import('./TextInputWidget').default | HTMLInputElement)[]} options.inputs CD widgets
+	 *   (including CodeMirror adapters) or native text inputs.
 	 * @param {Partial<Record<AutocompleteType, object>>} [options.typeConfigs] Configuration objects
 	 *   for each autocomplete type, passed to the autocomplete factory when creating instances.
 	 */
@@ -113,7 +109,7 @@ class AutocompleteManager {
 		/**
 		 * Inputs that have the autocomplete attached.
 		 *
-		 * @type {import('./TextInputWidget').default[]}
+		 * @type {(import('./TextInputWidget').default | HTMLInputElement)[]}
 		 * @private
 		 */
 		this.inputs = inputs
@@ -140,8 +136,9 @@ class AutocompleteManager {
 	 */
 	init() {
 		this.elements = this.inputs.flatMap((input) => {
-			const $element = input.getEditableElement()
-			if (cd.settings.get('useNativeAutocomplete') && input.isCodeMirrorActive()) {
+			const native = input instanceof HTMLInputElement
+			const $element = native ? $(input) : input.getEditableElement()
+			if (!native && cd.settings.get('useNativeAutocomplete') && input.isCodeMirrorActive()) {
 				if (!this.autocompleteInstances.has('mentions')) return []
 				this.nativeAutocompleteElements.add($element[0])
 			}
@@ -149,13 +146,13 @@ class AutocompleteManager {
 			this.tribute.attach($element[0])
 			$element
 				.trigger('autocomplete-attached', { autocompleteManager: this })
-				.on('tribute-active-true', () => {
+				.on('tribute-active-true.cdAutocomplete', () => {
 					AutocompleteManager.activeMenu = this.tribute.menu
 				})
-				.on('tribute-active-false', () => {
+				.on('tribute-active-false.cdAutocomplete', () => {
 					delete AutocompleteManager.activeMenu
 				})
-			if (input instanceof OO.ui.MultilineTextInputWidget) {
+			if (!native && input instanceof OO.ui.MultilineTextInputWidget) {
 				input.on('resize', () => {
 					this.tribute.menuEvents.windowResizeEvent?.()
 				})
@@ -172,7 +169,9 @@ class AutocompleteManager {
 		this.elements.forEach((element) => {
 			this.nativeAutocompleteElements.delete(element)
 			this.tribute.detach(element)
-			$(element).trigger('autocomplete-detached.cd', { autocompleteManager: this })
+			$(element)
+				.off('.cdAutocomplete')
+				.trigger('autocomplete-detached.cd', { autocompleteManager: this })
 		})
 	}
 
@@ -233,8 +232,19 @@ class AutocompleteManager {
 
 		const autocomplete = option.original.autocomplete
 
-		const element = /** @type {HTMLTextAreaElement} */ (this.tribute.current.element)
-		const input = this.inputs.find((candidate) => candidate.getEditableElement()[0] === element)
+		const element = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (
+			this.tribute.current.element
+		)
+		const input = this.inputs.find(
+			/**
+			 * @param {import('./TextInputWidget').default | HTMLInputElement} candidate
+			 * @returns {candidate is import('./TextInputWidget').default}
+			 */
+			(candidate) =>
+				!(candidate instanceof HTMLInputElement) && candidate.getEditableElement()[0] === element,
+		)
+		const from = element.selectionStart
+		const to = element.selectionEnd
 		const replacements = getReplacements({
 			getInsertion: (keys) => autocomplete.getInsertionFromEntry(option.original.entry, keys),
 			event,
@@ -242,7 +252,8 @@ class AutocompleteManager {
 			traits: autocomplete,
 			context,
 			text: element.value,
-			selectionRanges: input?.getSelectionRanges() || [],
+			selectionRanges:
+				input?.getSelectionRanges() ?? (from === null || to === null ? [] : [{ from, to }]),
 			savedSelections: input?.getAutocompleteSavedSelection() || [],
 		})
 		autocomplete.afterOptionChoose(option, event, input)

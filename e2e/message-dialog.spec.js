@@ -61,6 +61,23 @@ test.describe('Message dialog', () => {
 		expect(await page.evaluate(() => window.belowMessageDialogAction)).toBeUndefined()
 	})
 
+	test('opens simultaneous messages in order and preserves HTML content', async ({ page }) => {
+		await page.evaluate(() => {
+			const showMessage = window.convenientDiscussions.tests.showMessageDialog
+			window.belowMessageDialogAction = showMessage($('<b>').text('First message'))
+			window.messageDialogAction = showMessage('Second message')
+		})
+		const above = page.getByRole('dialog').filter({ hasText: 'Second message' })
+		await expect(above).toBeVisible({ timeout: 10_000 })
+		await expect.poll(() => above.evaluate((node) => node.contains(document.activeElement))).toBe(true)
+		await page.keyboard.press('Escape')
+		await expect(above).toBeHidden()
+		const below = page.getByRole('dialog').filter({ hasText: 'First message' })
+		await expect(below.locator('b')).toHaveText('First message')
+		await page.keyboard.press('Escape')
+		await expect(below).toBeHidden()
+	})
+
 	test('shows above an open OOUI window and gives it back the focus', async ({ page }) => {
 		await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('notifications'))
 		const settingsDialog = page.locator('.cd-dialog-settings')

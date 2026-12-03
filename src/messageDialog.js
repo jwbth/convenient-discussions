@@ -8,7 +8,7 @@
 import MessageDialog from './MessageDialog.vue'
 import cd from './loader/cd'
 import { defined } from './shared/utils-general'
-import { canUseCodex, showVueDialog } from './utils-vue'
+import { canUseCodex, getDialogZIndex, showVueDialog } from './utils-vue'
 import { fireContentHooks } from './utils-window'
 
 /**
@@ -38,20 +38,6 @@ import { fireContentHooks } from './utils-window'
 const baseZIndex = 100
 
 const textAreaRows = 20
-
-/**
- * Get the z-index of a message dialog: above any open OOUI window, as the message comes from it.
- *
- * @returns {number}
- */
-function getZIndex() {
-	return Math.max(
-		baseZIndex,
-		...[...document.querySelectorAll('.oo-ui-window-active')].map(
-			(element) => (Number(getComputedStyle(element).zIndex) || 0) + 1,
-		),
-	)
-}
 
 /**
  * @returns {MessageDialogAction}
@@ -119,7 +105,6 @@ export async function showMessageDialog(message, options = {}) {
 		primaryAction:
 			options.primaryAction ||
 			(options.defaultAction ? undefined : getAcceptAction()),
-		zIndex: getZIndex(),
 	}
 
 	if (canUseCodex()) {
@@ -127,7 +112,7 @@ export async function showMessageDialog(message, options = {}) {
 			return /** @type {string | undefined} */ (
 				await showVueDialog(
 					MessageDialog,
-					{ message, textAreaRows, ...fullOptions },
+				{ message, textAreaRows, baseZIndex, ...fullOptions },
 					{ allowMultiple: true },
 				)
 			)
@@ -136,7 +121,7 @@ export async function showMessageDialog(message, options = {}) {
 		}
 	}
 
-	return showOoUiMessageDialog(message, fullOptions)
+	return showOoUiMessageDialog(message, { ...fullOptions, zIndex: getDialogZIndex(baseZIndex) })
 }
 
 /**

@@ -1,4 +1,5 @@
 import Button from './Button'
+import CodexMoveSectionDialog from './CodexMoveSectionDialog.vue'
 import Comment from './Comment'
 import CommentForm from './CommentForm'
 import LiveTimestamp from './LiveTimestamp'
@@ -19,6 +20,7 @@ import { encodeWikilink } from './shared/utils-wikitext'
 import toc from './toc'
 import { handleApiReject } from './utils-api'
 import { formatDate } from './utils-date'
+import { canUseCodex, showVueDialog } from './utils-vue'
 import { getRangeContents, isItemProbablyEditableAtAll } from './utils-window'
 
 /**
@@ -1552,6 +1554,23 @@ class Section extends SectionSkeleton {
 	showMoveDialog(action = 'move') {
 		if (cd.loader.isPageOverlayOn()) return
 
+		if (canUseCodex()) {
+			showVueDialog(CodexMoveSectionDialog, { section: this, action }).catch((/** @type {unknown} */ error) => {
+				cd.debug.logWarn(error)
+				this.showOoUiMoveDialog(action)
+			})
+
+			return
+		}
+
+		this.showOoUiMoveDialog(action)
+	}
+
+	/**
+	 * @param {import('./moveSectionDialogContent').MoveSectionAction} action
+	 * @private
+	 */
+	showOoUiMoveDialog(action) {
 		const dialog = new (getMoveSectionDialogClass())(this)
 		const windowManager = cd.getWindowManager()
 		windowManager.addWindows([dialog])

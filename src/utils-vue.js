@@ -61,6 +61,21 @@ export function canUseCodex() {
 }
 
 /**
+ * Place a dialog above windows that are already open.
+ *
+ * @param {number} baseZIndex Layer to use when no other window is open.
+ * @returns {number}
+ */
+export function getDialogZIndex(baseZIndex) {
+	return Math.max(
+		baseZIndex,
+		...[...document.querySelectorAll('.oo-ui-window-active, .cd-dialog-layer-open')].map(
+			(element) => (Number(getComputedStyle(element).zIndex) || 0) + 1,
+		),
+	)
+}
+
+/**
  * Load Vue and Codex, then mount a component as an app of its own, in a new container at the end of
  * the body.
  *
@@ -123,14 +138,19 @@ export async function showVueDialog(component, props, { allowMultiple = false } 
 		resolveClosed = resolve
 	})
 
-	/** @type {MountedApp | undefined} */
-	let mountedApp
+	/** @type {{ mountedApp?: MountedApp, closed: boolean }} */
+	const state = { closed: false }
 	try {
-		mountedApp = await mountVueApp(component, {
+		state.mountedApp = await mountVueApp(component, {
 			...props,
 			onClosed: (/** @type {unknown} */ value) => {
+				if (state.closed) return
+
+				state.closed = true
 				shownComponents.delete(component)
-				closedApps.push(/** @type {MountedApp} */ (mountedApp))
+				if (state.mountedApp) {
+					closedApps.push(state.mountedApp)
+				}
 				resolveClosed(value)
 			},
 		})
@@ -140,7 +160,7 @@ export async function showVueDialog(component, props, { allowMultiple = false } 
 	}
 
 	closedApps.forEach(unmountVueApp)
-	closedApps = []
+	closedApps = state.closed ? [state.mountedApp] : []
 
 	return closed
 }
