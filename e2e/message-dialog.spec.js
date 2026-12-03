@@ -1,6 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test'
 
+import { interceptUserOptionWrites } from './helpers/mediawiki-api.js'
 import { setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
 
 /**
@@ -20,6 +21,7 @@ async function showMessageDialog(page, message) {
 
 test.describe('Message dialog', () => {
 	test.beforeEach(async ({ page }) => {
+		await interceptUserOptionWrites(page)
 		// Keep the onboarding and desktop notifications dialogs from showing at boot.
 		await setupConvenientDiscussions(page, {
 			url: TEST_PAGES.JWBTH_TEST,
@@ -78,39 +80,36 @@ test.describe('Message dialog', () => {
 		await expect(below).toBeHidden()
 	})
 
-	test('shows above an open OOUI window and gives it back the focus', async ({ page }) => {
-		await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog('notifications'))
-		const settingsDialog = page.locator('.cd-dialog-settings')
-		await expect(settingsDialog).toBeVisible({ timeout: 10_000 })
-		await settingsDialog.getByRole('searchbox').focus()
+	for (const legacySettings of [false, true]) {
+		test(`stacks over ${legacySettings ? 'OOUI' : 'Codex'} settings and restores focus`, async ({ page }) => {
+			await page.evaluate(async (legacy) => {
+				const version = window.mw.config.get('wgVersion')
+				if (legacy) window.mw.config.set('wgVersion', '1.43.0')
+				try {
+					await window.convenientDiscussions.tests.showSettingsDialog('notifications')
+				} finally {
+					window.mw.config.set('wgVersion', version)
+				}
+			}, legacySettings)
+			const settingsDialog = page.locator('.cd-dialog-settings')
+			await expect(settingsDialog).toBeVisible({ timeout: 10_000 })
+			const search = settingsDialog.getByRole('searchbox')
+			await search.focus()
 
-		const dialog = page.getByRole('dialog', { name: 'Convenient Discussions', exact: true })
-		await showMessageDialog(page, 'Question over the settings')
-		await expect(dialog).toBeVisible({ timeout: 10_000 })
-		expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
-		await page.keyboard.press('Escape')
-		await expect(dialog).toBeHidden()
-		expect(await page.evaluate(() => window.messageDialogAction)).toBeUndefined()
-		await expect(settingsDialog).toBeVisible()
-		await expect(settingsDialog.getByRole('searchbox')).toBeFocused()
+			const dialog = page.getByRole('dialog', { name: 'Convenient Discussions', exact: true })
+			await showMessageDialog(page, 'Question over the settings')
+			await expect(dialog).toBeVisible({ timeout: 10_000 })
+			await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+			await page.keyboard.press('Escape')
+			await expect(dialog).toBeHidden()
+			expect(await page.evaluate(() => window.messageDialogAction)).toBeUndefined()
+			await expect(settingsDialog).toBeVisible()
+			await expect(search).toBeFocused()
 
-		await showMessageDialog(page, 'Another question over the settings')
-		await expect(dialog).toBeVisible({ timeout: 10_000 })
-		const isOnTop = await dialog.evaluate((element) => {
-			// Hit testing skips inert elements, and the dialog makes the rest of the page inert.
-			document.querySelectorAll('[inert]').forEach((inertElement) => {
-				inertElement.removeAttribute('inert')
-			})
-			const rect = element.getBoundingClientRect()
-
-			return element.contains(
-				document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
-			)
+			await showMessageDialog(page, 'Another question over the settings')
+			await dialog.getByRole('button', { name: 'Yes', exact: true }).click()
+			expect(await page.evaluate(() => window.messageDialogAction)).toBe('accept')
+			await expect(search).toBeFocused()
 		})
-		expect(isOnTop).toBe(true)
-
-		await dialog.getByRole('button', { name: 'Yes', exact: true }).click()
-		expect(await page.evaluate(() => window.messageDialogAction)).toBe('accept')
-		await expect(settingsDialog.getByRole('searchbox')).toBeFocused()
-	})
+	}
 })

@@ -353,6 +353,8 @@
 	"sd-search-noresults": "Message displayed in the settings dialog when no settings match the search query.",
 	"sd-search-jump": "Accessible label and tooltip for an arrow button that opens a setting in its section of the settings dialog. $1 is the setting's label.",
 	"sd-search-jump-unlabeled": "Accessible label and tooltip for an arrow button that opens a setting that has no visible label in its section of the settings dialog.",
+	"sd-number-decrease": "Accessible label for the minus button in a numeric setting.",
+	"sd-number-increase": "Accessible label for the plus button in a numeric setting.",
 	"sd-page-comment": "Name of the settings group for individual comment appearance.",
 	"sd-page-talkpage": "Settings group name in the script settings dialog.",
 	"sd-page-commentform": "Settings group name in the script settings dialog.",

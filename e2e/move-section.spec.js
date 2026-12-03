@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { test, expect } from '@playwright/test'
 
+import { getApiRequestParams, interceptUserOptionWrites, MEDIAWIKI_API } from './helpers/mediawiki-api.js'
 import {
 	DEV_STARTUP_URL,
 	openSectionMoreMenu,
@@ -15,7 +16,6 @@ const TARGET_PAGE = 'User talk:JWBTH/CD test page 2'
 const TARGET_PREFIX = 'User talk:JWBTH/CD test'
 const ARCHIVE_PAGE = SOURCE_PAGE + '/Archive 1'
 const DISCARD_PROMPT = 'Discard your changes?'
-const API = /\/w\/api\.php(?:\?|$)/
 const success = { edit: { result: 'Success' } }
 const settings = { commentDisplay: 'spacious', desktopNotifications: 'none' }
 
@@ -31,29 +31,8 @@ const settings = { commentDisplay: 'spacious', desktopNotifications: 'none' }
 async function interceptMoves(page, editResponse = () => success, queryResponse = () => undefined) {
 	/** @type {URLSearchParams[]} */
 	const edits = []
-	await page.route(API, async (route) => {
-		const request = route.request()
-		const url = new URL(request.url())
-		const params = url.searchParams
-		const body = request.postDataBuffer()
-		if (body) {
-			const contentType = request.headers()['content-type']
-			if (contentType?.startsWith('multipart/form-data')) {
-				const form = await new Request(url, {
-					method: 'POST',
-					headers: { 'content-type': contentType },
-					body: new Uint8Array(body),
-				}).formData()
-				for (const [key, value] of form) {
-					if (typeof value === 'string') params.set(key, value)
-				}
-			} else {
-				for (const [key, value] of new URLSearchParams(body.toString())) {
-					params.set(key, value)
-				}
-			}
-		}
-
+	await page.route(MEDIAWIKI_API, async (route) => {
+		const params = await getApiRequestParams(route.request())
 		if (params.get('action') === 'edit') {
 			edits.push(params)
 			await route.fulfill({ json: await editResponse(params) })
@@ -120,6 +99,7 @@ function editedPages(edits) {
 
 test.describe('Move section', () => {
 	test.beforeEach(async ({ page }) => {
+		await interceptUserOptionWrites(page)
 		await setupConvenientDiscussions(page, { settings })
 	})
 
@@ -269,7 +249,10 @@ test.describe('Move section', () => {
 	test('stacks message dialogs and confirms discarding changes in a narrow dark window', async ({
 		page,
 	}) => {
-		await interceptMoves(page)
+		// An open lookup menu handles Escape before the dialog.
+		await interceptMoves(page, undefined, (params) =>
+			params.get('list') === 'prefixsearch' ? { query: { prefixsearch: [] } } : undefined,
+		)
 		await page.setViewportSize({ width: 420, height: 680 })
 		await page.evaluate(() => {
 			const root = document.documentElement
@@ -433,6 +416,7 @@ test.describe('Move section', () => {
 })
 
 test('uses the OOUI dialog to move a section on MediaWiki 1.43', async ({ page }) => {
+	await interceptUserOptionWrites(page)
 	await page.route(
 		DEV_STARTUP_URL,
 		async (route) => {

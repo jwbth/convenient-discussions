@@ -1,0 +1,302 @@
+import LocalStorageItem from './LocalStorageItem'
+import controller from './controller'
+import cd from './loader/cd'
+import { showMessageDialog } from './messageDialog'
+import CdError from './shared/CdError'
+import { areObjectsEqual } from './shared/utils-general'
+import { saveGlobalOption, saveOptions } from './utils-api'
+
+/** @typedef {Partial<import('./settings').SettingsValues>} Settings */
+/** @typedef {import('./settings').OnlySettingsOfType<'number'>} NumberSetting */
+/** @typedef {import('./settings').UiControlData['name']} SettingControlName */
+
+/**
+ * @typedef {Partial<
+ *   Omit<import('./settings').DocumentedSettingsValues, NumberSetting | 'insertButtons'> &
+ *   Record<NumberSetting, string | number> &
+ *   { insertButtons: string[] }
+ * >} SettingsDialogValues
+ */
+
+/**
+ * @returns {Promise<Settings>}
+ */
+export async function loadSettingsDialog() {
+	const loaded = await cd.settings.load({ omitLocal: true })
+	cd.settings.initUi()
+
+	// The user may have cleared their persisted settings from a previous dialog.
+	return Object.keys(loaded).length ? loaded : { ...cd.settings.get() }
+}
+
+/**
+ * @param {Settings} settings
+ * @returns {SettingsDialogValues}
+ */
+export function getSettingsDialogValues(settings) {
+	const { scheme } = cd.settings
+	const values = { ...scheme.default, ...settings }
+
+	return Object.fromEntries(
+		scheme.ui.flatMap(({ controls }) =>
+			controls
+				.filter((field) => field.type !== 'button')
+				.map((field) => {
+					switch (field.type) {
+						case 'multitag':
+							return [
+								field.name,
+								field.dataToUi(Array.isArray(values[field.name]) ? values[field.name] : []),
+							]
+						case 'multicheckbox':
+							return [field.name, Array.isArray(values[field.name]) ? [...values[field.name]] : []]
+						default:
+							return [field.name, values[field.name]]
+					}
+				}),
+		),
+	)
+}
+
+/**
+ * @returns {SettingsDialogValues}
+ */
+export function getSettingsDialogResetValues() {
+	return getSettingsDialogValues(cd.settings.scheme.resetsTo)
+}
+
+/**
+ * @param {string | JQuery | undefined} content
+ * @returns {string}
+ */
+export function getSettingsText(content) {
+	return typeof content === 'string' ? content : content?.text() || ''
+}
+
+/**
+ * @param {{ min: number, max: number }} bounds
+ * @param {string | number | undefined} value
+ * @returns {boolean}
+ */
+export function isSettingsNumberValid({ min, max }, value) {
+	const number = Number(value)
+
+	return Number.isInteger(number) && number >= min && number <= max
+}
+
+/**
+ * @param {SettingsDialogValues} values
+ * @param {Settings} loaded
+ * @returns {Settings}
+ */
+export function collectSettingsDialogValues(values, loaded) {
+	const { scheme } = cd.settings
+	const result = { ...scheme.default }
+	scheme.ui.forEach(({ controls }) =>
+		controls.forEach((field) => {
+			if (field.type === 'button') return
+
+			switch (field.type) {
+				case 'number':
+					result[field.name] = Number(values[field.name])
+					break
+				case 'radio': {
+					const value = values[field.name]
+					Object.assign(result, {
+						[field.name]: field.options.some(({ data }) => data === value)
+							? value
+							: scheme.default[field.name],
+					})
+					break
+				}
+				case 'multicheckbox':
+					result[field.name] = field.options
+						.filter(({ data }) => values[field.name]?.includes(data))
+						.map(({ data }) => data)
+					break
+				case 'multitag': {
+					const tags = values[field.name] ?? []
+					const defaults = scheme.default.insertButtons
+					const original = Array.isArray(loaded.insertButtons) ? loaded.insertButtons : defaults
+					// A plain snippet and a snippet with a label can have the same tag text.
+					if (areObjectsEqual(tags, field.dataToUi(original))) {
+						result.insertButtons = original
+					} else if (!areObjectsEqual(tags, field.dataToUi(defaults))) {
+						const existing = new Map([defaults, original].flatMap((buttons) =>
+							field.dataToUi(buttons).map((tag, index) => [tag, buttons[index]]),
+						))
+						result.insertButtons = tags.flatMap((tag) => {
+							const button = existing.get(tag)
+
+							return button === undefined ? field.uiToData([tag]) : [button]
+						})
+					}
+					result['insertButtons-altered'] = !areObjectsEqual(result.insertButtons, defaults)
+					break
+				}
+				default:
+					Object.assign(result, { [field.name]: values[field.name] })
+			}
+		}),
+	)
+	scheme.states.forEach((name) => {
+		if (name !== 'insertButtons-altered' && name in loaded) {
+			Object.assign(result, { [name]: loaded[name] })
+		}
+	})
+
+	return result
+}
+
+/**
+ * @param {SettingsDialogValues} values
+ * @returns {Set<SettingControlName>}
+ */
+function getDisabledSettingsDialogControls(values) {
+	/** @type {[SettingControlName, boolean][]} */
+	const dependencies = [
+		['collapseThreads', !values.enableThreads],
+		['collapseThreadsLevel', !values.enableThreads || !values.collapseThreads],
+		['collapseThreadsByMutees', !values.enableThreads],
+		['hideTimezone', values.timestampFormat === 'relative'],
+		[
+			'notifyCollapsedThreads',
+			values.desktopNotifications === 'none' && values.notifications === 'none',
+		],
+		['outdentLevel', !values.outdent],
+		['showContribsLink', values.commentDisplay !== 'spacious'],
+		['useTemplateData', !values.autocompleteTypes?.includes('templates')],
+	]
+
+	return new Set(dependencies.filter(([, disabled]) => disabled).map(([name]) => name))
+}
+
+/**
+ * @param {SettingsDialogValues} values
+ * @param {Settings} loaded
+ * @returns {{ save: boolean, reset: boolean, unsaved: boolean, disabled: Set<SettingControlName> }}
+ */
+export function getSettingsDialogAbilities(values, loaded) {
+	const initial = getSettingsDialogValues(loaded)
+	const collected = collectSettingsDialogValues(values, loaded)
+	const numbers = cd.settings.scheme.ui
+		.flatMap(({ controls }) => controls)
+		.filter((field) => field.type === 'number')
+	const invalid = numbers.some((field) => !isSettingsNumberValid(field, values[field.name]))
+	const invalidEdit =
+		invalid && numbers.some(({ name }) => String(values[name]) !== String(initial[name]))
+	const unsaved =
+		invalidEdit || !areObjectsEqual(collected, collectSettingsDialogValues(initial, loaded))
+
+	return {
+		save: unsaved && !invalid,
+		reset:
+			invalidEdit ||
+			!areObjectsEqual(
+				collected,
+				collectSettingsDialogValues(getSettingsDialogResetValues(), loaded),
+			),
+		unsaved,
+		disabled: getDisabledSettingsDialogControls(values),
+	}
+}
+
+/**
+ * @param {SettingsDialogValues} values
+ * @param {Settings} loaded
+ * @returns {Promise<boolean>} Whether the current page must reboot to apply the changes.
+ */
+export async function saveSettingsDialog(values, loaded) {
+	const next = collectSettingsDialogValues(values, loaded)
+	const initial = collectSettingsDialogValues(getSettingsDialogValues(loaded), loaded)
+	const shouldReboot = cd.settings.scheme.ui.some(({ controls }) =>
+		controls.some(
+			({ name, requiresReboot }) =>
+				name !== 'removeData' && requiresReboot && !areObjectsEqual(next[name], initial[name]),
+		),
+	)
+
+	await cd.settings.save(next)
+	cd.settings.set(next)
+
+	return shouldReboot
+}
+
+/**
+ * @returns {Promise<void>}
+ */
+export async function rebootAfterSettingsSave() {
+	if (!(await controller.rebootPage())) {
+		location.reload()
+	}
+}
+
+/**
+ * @returns {Promise<void>}
+ */
+export async function removeSettingsDialogData() {
+	const results = await Promise.allSettled([
+		saveOptions({
+			[cd.g.localSettingsOptionName]: null,
+			[cd.g.visitsOptionName]: null,
+			[cd.g.subscriptionsOptionName]: null,
+		}),
+		saveGlobalOption(cd.g.settingsOptionName, null),
+	])
+	const failure = results.find((result) => result.status === 'rejected')
+	if (failure) throw failure.reason
+
+	for (const name of [
+		'commentForms',
+		'thanks',
+		'seenRenderedChanges',
+		'collapsedThreads',
+		'mutedUsers',
+	]) {
+		new LocalStorageItem(name).removeItem()
+	}
+}
+
+/**
+ * @param {import('./settings').SettingsValues['desktopNotifications']} value
+ * @param {() => void} onDenied Revert the selection if it still needs permission.
+ */
+export function requestSettingsDesktopNotifications(value, onDenied) {
+	if (
+		value === 'none' ||
+		typeof Notification === 'undefined' ||
+		Notification.permission === 'granted'
+	)
+		return
+
+	showMessageDialog(cd.s('dn-grantpermission'))
+	Notification.requestPermission((permission) => {
+		if (permission !== 'granted') onDenied()
+	})
+}
+
+/**
+ * @param {unknown} error
+ * @param {'load' | 'save' | 'remove'} action
+ * @returns {import('./processDialogError').ProcessDialogError}
+ */
+export function describeSettingsDialogError(error, action) {
+	cd.debug.logWarn(error)
+	const recoverable = error instanceof CdError && action !== 'remove'
+	const messageKey = {
+		load: 'error-settings-load',
+		save: 'error-settings-save',
+		remove: 'sd-error-removedata',
+	}[action]
+	const message =
+		error instanceof CdError
+			? cd.s(messageKey) +
+				(error.getType() === 'network' ? cd.mws('word-separator') + cd.s('error-network') : '')
+			: cd.s('error-javascript')
+
+	return {
+		message,
+		recoverable,
+		closeOnDismiss: action === 'remove' || (action === 'load' && !recoverable),
+	}
+}

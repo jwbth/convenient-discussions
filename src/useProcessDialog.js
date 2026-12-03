@@ -2,7 +2,7 @@ import { onMounted, onUnmounted, readonly, ref, shallowReadonly, shallowRef } fr
 
 import controller from './controller'
 import cd from './loader/cd'
-import { showDiscardDialog } from './messageDialog'
+import { showConfirmDialog, showDiscardDialog } from './messageDialog'
 import { shouldCloseOnErrorDismiss } from './processDialogError'
 
 /** @typedef {import('./processDialogError').ProcessDialogError} ProcessDialogError */
@@ -14,6 +14,7 @@ import { shouldCloseOnErrorDismiss } from './processDialogError'
  * @property {Readonly<import('vue').ShallowRef<ProcessDialogError | undefined>>} error
  * @property {() => void} close
  * @property {() => Promise<void>} requestClose
+ * @property {(message: string) => Promise<boolean>} confirm
  * @property {(task: () => unknown, describeError?: (reason: unknown) => ProcessDialogError) => Promise<void>} run
  * @property {() => void} retry
  * @property {() => void} dismiss
@@ -38,13 +39,15 @@ const unloadKey = 'codex-dialog'
  * the dialog directly, for example after saving. The `isUnsaved` predicate controls the
  * confirmation and CD's beforeunload protection. It should
  * reflect changes the current panel can still lose, including after a successful save.
+ * Use `confirm(message)` to ask for confirmation before running an action.
  *
  * @param {object} options
  * @param {() => void} options.onClose Called after the dialog layer closes.
  * @param {() => boolean} [options.isUnsaved]
+ * @param {string} [options.discardMessage] Localized close confirmation prompt.
  * @returns {ProcessDialogState}
  */
-export function useProcessDialog({ onClose, isUnsaved }) {
+export function useProcessDialog({ onClose, isUnsaved, discardMessage }) {
 	const open = ref(true)
 	const pending = ref(false)
 	const confirming = ref(false)
@@ -108,6 +111,23 @@ export function useProcessDialog({ onClose, isUnsaved }) {
 	}
 
 	/**
+	 * Hold the process while the confirmation is open.
+	 *
+	 * @param {() => Promise<boolean>} ask
+	 * @returns {Promise<boolean>}
+	 */
+	async function confirmWhileOpen(ask) {
+		if (!open.value || pending.value || error.value || confirming.value) return false
+
+		confirming.value = true
+		try {
+			return (await ask()) && open.value
+		} finally {
+			confirming.value = false
+		}
+	}
+
+	/**
 	 * Request dismissal from a close button, Escape, or the backdrop.
 	 *
 	 * @returns {Promise<void>}
@@ -118,13 +138,8 @@ export function useProcessDialog({ onClose, isUnsaved }) {
 		if (error.value) {
 			dismiss()
 		} else if (isUnsaved?.()) {
-			confirming.value = true
-			try {
-				if (await showDiscardDialog()) {
-					close()
-				}
-			} finally {
-				confirming.value = false
+			if (await confirmWhileOpen(() => showDiscardDialog(discardMessage))) {
+				close()
 			}
 		} else {
 			close()
@@ -176,6 +191,7 @@ export function useProcessDialog({ onClose, isUnsaved }) {
 		error: shallowReadonly(error),
 		close,
 		requestClose,
+		confirm: (message) => confirmWhileOpen(async () => await showConfirmDialog(message) === 'accept'),
 		run,
 		retry,
 		dismiss,

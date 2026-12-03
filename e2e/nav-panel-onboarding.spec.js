@@ -1,9 +1,11 @@
 // @ts-check
 import { expect, test } from '@playwright/test'
 
+import { interceptUserOptionWrites } from './helpers/mediawiki-api.js'
 import { setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
 
 test.beforeEach(async ({ page }) => {
+	await interceptUserOptionWrites(page)
 	await setupConvenientDiscussions(page, {
 		url: `${TEST_PAGES.JWBTH_TEST}?uselang=en`,
 		settings: { 'newCommentJump-onboarded': false },

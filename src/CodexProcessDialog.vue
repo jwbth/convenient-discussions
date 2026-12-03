@@ -5,6 +5,7 @@
 		:base-z-index="102"
 		:class="[`cd-dialog-${size}`, 'cd-processDialog']"
 		@request-close="requestClose"
+		@opened="layerOpened = true"
 		@closed="dialog.finishClose()"
 	>
 		<template #header>
@@ -81,7 +82,7 @@
 <script setup>
 import { CdxButton, CdxIcon, CdxMessage, CdxProgressBar } from '@wikimedia/codex'
 import { cdxIconClose } from '@wikimedia/codex-icons'
-import { computed, nextTick, useTemplateRef, watch, watchPostEffect } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch, watchPostEffect } from 'vue'
 
 import LayeredDialog from './LayeredDialog.vue'
 import cd from './loader/cd'
@@ -102,7 +103,7 @@ import { fireContentHooks } from './utils-window'
  * Process dialog shell. Pass the state from `useProcessDialog()` and render the current panel in
  * the default slot. The shell keeps the panel mounted while it shows an error, and disables panel
  * controls and header actions during pending work. Mark a control with `data-process-dialog-focus`
- * to receive focus when its panel becomes active or returns after an error.
+ * or provide `getPanelFocus` for a target that depends on where the dialog was opened from.
  *
  * The icon-only safe action, Escape and the backdrop all use the same close request. Set
  * `canClose` per panel. An error always allows dismissal.
@@ -132,6 +133,10 @@ const props = defineProps({
 		type: Boolean,
 		default: true,
 	},
+	getPanelFocus: {
+		type: /** @type {import('vue').PropType<(content: HTMLElement) => HTMLElement | undefined>} */ (Function),
+		default: undefined,
+	},
 })
 
 const { open, pending, error } = props.dialog
@@ -151,6 +156,8 @@ const errorContent = useTemplateRef('errorContent')
 
 const processDismissLabel = OO.ui.msg('ooui-dialog-process-dismiss')
 const processRetryLabel = OO.ui.msg('ooui-dialog-process-retry')
+const layerOpened = ref(false)
+let focusRequest = 0
 
 /**
  * Escape and backdrop dismissal follow the same panel rules as the header action.
@@ -161,6 +168,22 @@ function requestClose() {
 	}
 }
 
+/**
+ * Focus the current panel or its requested control after its contents are rendered.
+ */
+function focusPanel() {
+	if (!layerOpened.value || !open.value) return
+
+	const content = error.value ? errorPanel.value : panelContent.value
+	if (!content || content.closest('[inert]')) return
+
+	const target = pending.value || error.value
+		? undefined
+		: props.getPanelFocus?.(content) ?? content.querySelector('[data-process-dialog-focus]')
+	const focusTarget = target instanceof HTMLElement ? target : content
+	focusTarget.focus()
+}
+
 watchPostEffect(() => {
 	if (errorContent.value && error.value && typeof error.value.message !== 'string') {
 		errorContent.value.replaceChildren(...error.value.message.get())
@@ -168,19 +191,12 @@ watchPostEffect(() => {
 	}
 })
 
-watch([() => props.panel, pending, error], async () => {
+watch([layerOpened, () => props.panel, pending, error], async () => {
 	// The panel is rendered through the layered dialog's slot.
+	const request = ++focusRequest
 	await nextTick()
-	if (!open.value) return
-
-	const content = error.value ? errorPanel.value : panelContent.value
-	if (!content || content.closest('[inert]')) return
-
-	const target = content.querySelector('[data-process-dialog-focus]')
-	if (!pending.value && target instanceof HTMLElement) {
-		target.focus()
-	} else {
-		content.focus()
+	if (request === focusRequest) {
+		focusPanel()
 	}
 }, { flush: 'post' })
 </script>

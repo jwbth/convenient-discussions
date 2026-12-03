@@ -636,6 +636,9 @@ export function wrapHtml(html, options = {}) {
 			} else if (!$link.length) {
 				$link = $linkWrapper.wrapInner('<a>').children().first()
 			}
+			if (!$link.attr('href')) {
+				$link.attr({ role: 'button', tabindex: '0' })
+			}
 			new Button({ buttonElement: $link[0] }).setAction(callbacks[className])
 		})
 	}

@@ -2,6 +2,23 @@
 const highlightedNodes = new WeakMap()
 
 /**
+ * @param {string} query
+ * @returns {RegExp}
+ */
+function getHighlightPattern(query) {
+	return new RegExp(query.trim().replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`), 'giu')
+}
+
+/**
+ * @param {string} text
+ * @param {string} query
+ * @returns {boolean} Whether the text contains the same phrase that highlighting would mark.
+ */
+export function matchesHighlightText(text, query) {
+	return Boolean(query.trim()) && getHighlightPattern(query).test(text)
+}
+
+/**
  * Highlight a trimmed, case-insensitive phrase in an element's text.
  * Remove this element's highlights before highlighting it again.
  *
@@ -13,8 +30,7 @@ export function highlightText(element, query) {
 	const phrase = query.trim()
 	if (!phrase) return false
 
-	const pattern = new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`), 'giu')
-	const matches = [...element.textContent.matchAll(pattern)].map((match) => ({
+	const matches = [...element.textContent.matchAll(getHighlightPattern(phrase))].map((match) => ({
 		start: match.index,
 		end: match.index + match[0].length,
 	}))

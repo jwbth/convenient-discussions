@@ -142,11 +142,12 @@ export function showConfirmDialog(message, options = {}) {
 }
 
 /**
+ * @param {string} [message] Localized prompt for the dialog being closed.
  * @returns {Promise<boolean>} Whether the user chose to discard unsaved changes.
  */
-export async function showDiscardDialog() {
+export async function showDiscardDialog(message = cd.s('dialog-discard-confirm')) {
 	const discardAction = { action: 'discard', label: cd.s('dialog-discard') }
-	const action = await showMessageDialog(cd.s('dialog-discard-confirm'), {
+	const action = await showMessageDialog(message, {
 		primaryAction: discardAction,
 		defaultAction: getRejectAction(),
 	})

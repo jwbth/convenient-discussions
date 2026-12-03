@@ -55,7 +55,7 @@ const props = defineProps({
 	},
 })
 
-const emit = defineEmits(['request-close', 'closed'])
+const emit = defineEmits(['request-close', 'opened', 'closed'])
 
 /** @type {string | HTMLElement} */
 const teleportTarget = inject('CdxTeleportTarget', 'body')
@@ -156,6 +156,7 @@ onMounted(() => {
 		await nextTick()
 		// Codex waits for a tick after mounting to set inertness and focus.
 		await nextTick()
+		emit('opened')
 	})
 })
 watch(() => props.open, (open) => {

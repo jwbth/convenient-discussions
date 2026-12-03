@@ -1,11 +1,13 @@
 import { cdxIconArrowDown } from '@wikimedia/codex-icons'
 
+import CodexSettingsDialog from './CodexSettingsDialog.vue'
 import EventEmitter from './EventEmitter'
 import getSettingsDialogClass from './SettingsDialog'
 import TextMasker from './TextMasker'
 import cd from './loader/cd'
 import { showMessageDialog } from './messageDialog'
 import pageRegistry from './pageRegistry'
+import { loadSettingsDialog } from './settingsDialogContent'
 import {
 	areObjectsEqual,
 	defined,
@@ -16,6 +18,7 @@ import {
 } from './shared/utils-general'
 import { getUserInfo, saveGlobalOption, saveLocalOption } from './utils-api'
 import { formatDateImproved, formatDateNative, formatDateRelative } from './utils-date'
+import { canUseCodex, showVueDialog } from './utils-vue'
 import { createIcon, wrapHtml } from './utils-window'
 
 /**
@@ -35,7 +38,7 @@ import { createIcon, wrapHtml } from './utils-window'
  * @property {boolean} hideTimezone
  * @property {number} highlightNewInterval
  * @property {boolean} improvePerformance
- * @property {Array.<string|[string, string]>} insertButtons
+ * @property {Array.<string|[string]|[string, string]>} insertButtons
  * @property {boolean} insertButtons-altered
  * @property {boolean} manyForms-onboarded
  * @property {boolean} modifyToc
@@ -78,10 +81,33 @@ import { createIcon, wrapHtml } from './utils-window'
  */
 
 /**
+ * @template {ControlType} T
+ * @typedef {{ name: OnlySettingsOfType<T>, type: T }} UiControlIdentity
+ */
+
+/**
+ * @template {string} T
+ * @typedef {{ data: T, label: string, help?: string | JQuery }} UiControlOption
+ */
+
+/**
  * @typedef {(
- *     import('./utils-oojs').ControlOptionsBase
- *   & { name: keyof Settings['scheme']['controlTypes'] }
- *   & AnyByKey
+ *   (UiControlIdentity<'checkbox'> & Omit<import('./utils-oojs').CheckboxControlOptions, 'value'>) |
+ *   (UiControlIdentity<'radio'> & Omit<import('./utils-oojs').RadioControlOptions, 'options'> & {
+ *     options: UiControlOption<string>[],
+ *   }) |
+ *   (UiControlIdentity<'text'> & Omit<import('./utils-oojs').TextControlOptions, 'value'>) |
+ *   (UiControlIdentity<'number'> & Omit<import('./utils-oojs').NumberControlOptions, 'value'> & {
+ *     labelledBy?: OnlySettingsOfType<'checkbox'>,
+ *   }) |
+ *   (UiControlIdentity<'multicheckbox'> & Omit<import('./utils-oojs').MulticheckboxControlOptions, 'options'> & {
+ *     options: UiControlOption<import('./AutocompleteManager').AutocompleteType>[],
+ *   }) |
+ *   (UiControlIdentity<'multitag'> & Omit<import('./utils-oojs').MultitagControlOptions, 'dataToUi' | 'uiToData'> & {
+ *     dataToUi: (value: SettingsValues['insertButtons']) => string[],
+ *     uiToData: (value: string[]) => SettingsValues['insertButtons'],
+ *   }) |
+ *   (UiControlIdentity<'button'> & import('./utils-oojs').ButtonControlOptions)
  * )} UiControlData
  */
 
@@ -119,6 +145,12 @@ class Settings extends EventEmitter {
 	 * @private
 	 */
 	initPromise
+
+	/**
+	 * @type {Promise<void> | undefined}
+	 * @private
+	 */
+	dialogPromise
 
 	/**
 	 * @typedef {object} Scheme
@@ -417,6 +449,7 @@ class Settings extends EventEmitter {
 					{
 						name: 'collapseThreadsLevel',
 						type: this.scheme.controlTypes.collapseThreadsLevel,
+						labelledBy: 'collapseThreads',
 						min: 0,
 						max: 999,
 						classes: ['cd-setting--indented-twice', 'cd-setting-collapseThreadsLevel'],
@@ -513,6 +546,7 @@ class Settings extends EventEmitter {
 					{
 						name: 'outdentLevel',
 						type: this.scheme.controlTypes.outdentLevel,
+						labelledBy: 'outdent',
 						min: 0,
 						max: 999,
 						classes: ['cd-setting--indented'],
@@ -576,20 +610,26 @@ class Settings extends EventEmitter {
 								' ' +
 								cd.sParse('sd-localsetting'),
 						),
-						dataToUi: (/** @type {Array<string|string[]>} */ value) =>
+						dataToUi: (value) =>
 							value.map((button) => (Array.isArray(button) ? button.join(';') : button)),
-						uiToData: (/** @type {string[]} */ value) =>
+						uiToData: (value) =>
 							value
-								.map((v) => {
-									const textMasker = new TextMasker(v).mask(/\\[+;\\]/g)
-									let [, snippet, label] = textMasker.getText().match(/^(.*?)(?:;(.+))?$/) || []
-									if (!snippet.replace(/^ +$/, '')) return
+								.map(
+									/**
+									 * @param {string} v
+									 * @returns {[string] | [string, string] | undefined}
+									 */
+									(v) => {
+										const textMasker = new TextMasker(v).mask(/\\[+;\\]/g)
+										let [, snippet, label] = textMasker.getText().match(/^(.*?)(?:;(.+))?$/) || []
+										if (!snippet.replace(/^ +$/, '')) return
 
-									snippet = textMasker.unmaskText(snippet)
-									label &&= textMasker.unmaskText(label)
+										snippet = textMasker.unmaskText(snippet)
+										label &&= textMasker.unmaskText(label)
 
-									return [snippet, label].filter(defined)
-								})
+										return label ? [snippet, label] : [snippet]
+									},
+								)
 								.filter(defined),
 					},
 					{
@@ -961,16 +1001,15 @@ class Settings extends EventEmitter {
 				}
 			})
 
-			await Promise.all(
-				/** @type {Promise<void>[]} */ ([]).concat(
-					scope === 'local' || scope === undefined
-						? saveLocalOption(cd.g.localSettingsOptionName, JSON.stringify(localSettings))
-						: [],
-					scope === 'global' || scope === undefined
-						? saveGlobalOption(cd.g.settingsOptionName, JSON.stringify(globalSettings))
-						: [],
-				),
-			)
+			// Both requests must settle before the dialog can retry a failed save.
+			const results = await Promise.allSettled([
+				scope !== 'global' &&
+					saveLocalOption(cd.g.localSettingsOptionName, JSON.stringify(localSettings)),
+				scope !== 'local' &&
+					saveGlobalOption(cd.g.settingsOptionName, JSON.stringify(globalSettings)),
+			])
+			const failure = results.find((result) => result.status === 'rejected')
+			if (failure) throw failure.reason
 		} else {
 			await saveLocalOption(cd.g.localSettingsOptionName, JSON.stringify(settings))
 		}
@@ -998,27 +1037,54 @@ class Settings extends EventEmitter {
 	/**
 	 * Show a settings dialog.
 	 *
-	 * @param {string} [initalPageName]
+	 * @param {string} [initialPageName]
 	 * @param {string} [focusSelector]
 	 * @returns {Promise.<void>}
 	 */
-	async showDialog(initalPageName, focusSelector) {
-		if (this.dialogPromise) return
+	async showDialog(initialPageName, focusSelector) {
+		if (this.dialogPromise) return this.dialogPromise
 
-		this.dialogPromise = Promise.all([this.load({ omitLocal: true })])
+		this.dialogPromise = this.openDialog(initialPageName, focusSelector)
+		try {
+			await this.dialogPromise
+		} finally {
+			this.dialogPromise = undefined
+		}
+	}
+
+	/**
+	 * @param {string} [initialPageName]
+	 * @param {string} [focusSelector]
+	 * @returns {Promise<void>}
+	 * @private
+	 */
+	async openDialog(initialPageName, focusSelector) {
+		if (canUseCodex()) {
+			try {
+				await new Promise((resolve, reject) => {
+					showVueDialog(CodexSettingsDialog, {
+						initialPageName,
+						focusSelector,
+						onReady: () => resolve(undefined),
+					}).then(resolve, reject)
+				})
+
+				return
+			} catch (error) {
+				cd.debug.logWarn(error)
+			}
+		}
 
 		let loadedSettings
 		try {
-			;[loadedSettings] = await this.dialogPromise
+			loadedSettings = await loadSettingsDialog()
 		} catch {
 			mw.notify(cd.prependScriptName(cd.s('error-settings-load')), { type: 'error' })
 
 			return
-		} finally {
-			delete this.dialogPromise
 		}
 
-		const dialog = new (getSettingsDialogClass())(initalPageName, focusSelector)
+		const dialog = new (getSettingsDialogClass())(initialPageName, focusSelector)
 		const windowManager = cd.getWindowManager('settings')
 		windowManager.addWindows([dialog])
 		const instance = windowManager.openWindow(dialog, { loadedSettings })
@@ -1085,7 +1151,11 @@ class Settings extends EventEmitter {
 										this.showDialogOnButtonClick(button, 'talkPage')
 									},
 									'cd-notification-settings-compactComments': (_event, button) => {
-										this.showDialogOnButtonClick(button, 'comment', '[data-cd-setting="commentDisplay"]')
+										this.showDialogOnButtonClick(
+											button,
+											'comment',
+											'[data-cd-setting="commentDisplay"]',
+										)
 									},
 								},
 							}).children(),

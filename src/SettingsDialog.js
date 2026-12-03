@@ -1,14 +1,19 @@
 import { cdxIconArrowNext } from '@wikimedia/codex-icons'
 
-import LocalStorageItem from './LocalStorageItem'
 import ProcessDialog from './ProcessDialog'
 import commentFormManager from './commentFormManager'
 import controller from './controller'
 import cd from './loader/cd'
-import { showMessageDialog } from './messageDialog'
-import { areObjectsEqual } from './shared/utils-general'
+import {
+	getSettingsDialogAbilities,
+	getSettingsDialogResetValues,
+	getSettingsDialogValues,
+	rebootAfterSettingsSave,
+	removeSettingsDialogData,
+	requestSettingsDesktopNotifications,
+	saveSettingsDialog,
+} from './settingsDialogContent'
 import { highlightText, removeHighlights } from './textHighlighting'
-import { saveGlobalOption, saveLocalOption } from './utils-api'
 import {
 	createButtonControl,
 	createCheckboxControl,
@@ -106,8 +111,7 @@ export default function getSettingsDialogClass() {
 		/** @type {Partial<import('./settings').SettingsValues>} */
 		loadedSettings
 
-		/** @type {Partial<import('./settings').SettingsValues>} */
-		collectedSettings
+		unsaved = false
 
 		/**
 		 * Create a settings dialog.
@@ -229,13 +233,7 @@ export default function getSettingsDialogClass() {
 		 */
 		getReadyProcess() {
 			return super.getReadyProcess().next(() => {
-				// this.settings can be empty after removing the data using the relevant functionality in the
-				// UI.
-				if (!Object.keys(this.loadedSettings).length) {
-					this.loadedSettings = cd.settings.get()
-				}
-
-				this.renderControls(this.loadedSettings)
+				this.renderControls(getSettingsDialogValues(this.loadedSettings))
 
 				this.stack.setItem(this.settingsPanel)
 				document.addEventListener('click', this.clearSettingHighlight, true)
@@ -293,9 +291,10 @@ export default function getSettingsDialogClass() {
 				return
 			}
 			$field.addClass('cd-setting-highlight')
-			const $focusable = !$target.is($field) && OO.ui.isFocusableElement($target)
-				? $target
-				: OO.ui.findFocusable($field.find('.oo-ui-fieldLayout-field'))
+			const $focusable =
+				!$target.is($field) && OO.ui.isFocusableElement($target)
+					? $target
+					: OO.ui.findFocusable($field.find('.oo-ui-fieldLayout-field'))
 			if ($focusable.length) {
 				$focusable.trigger('focus')
 			} else {
@@ -320,10 +319,10 @@ export default function getSettingsDialogClass() {
 						this.pushPending()
 
 						try {
-							const collectedSettings = this.collectSettings()
-							const requiresReboot = this.areRebootSettingsChanged(collectedSettings)
-							await cd.settings.save(collectedSettings)
-							cd.settings.set(collectedSettings)
+							const requiresReboot = await saveSettingsDialog(
+								this.getControlValues(),
+								this.loadedSettings,
+							)
 
 							controller.removePreventUnloadCondition('dialog')
 
@@ -345,9 +344,7 @@ export default function getSettingsDialogClass() {
 				case 'reboot': {
 					return new OO.ui.Process(async () => {
 						this.close()
-						if (!(await controller.rebootPage())) {
-							location.reload()
-						}
+						await rebootAfterSettingsSave()
 					})
 				}
 				case 'close': {
@@ -359,7 +356,7 @@ export default function getSettingsDialogClass() {
 					return new OO.ui.Process(() => {
 						if (confirm(cd.s('sd-reset-confirm'))) {
 							const pageName = this.bookletLayout.getCurrentPageName()
-							this.renderControls(cd.settings.scheme.default)
+							this.renderControls(getSettingsDialogResetValues())
 							this.bookletLayout.setPage(/** @type {string} */ (pageName))
 							this.updateSearchResults()
 						}
@@ -374,7 +371,7 @@ export default function getSettingsDialogClass() {
 		/**
 		 * Create widget fields with states of controls set according to setting values.
 		 *
-		 * @param {Partial<import('./settings').SettingsValues>} settingValues Values of settings
+		 * @param {import('./settingsDialogContent').SettingsDialogValues} settingValues Values of settings
 		 *   according to which to set the states of controls.
 		 * @returns {OO.ui.PageLayout[]}
 		 * @protected
@@ -386,86 +383,54 @@ export default function getSettingsDialogClass() {
 					const name = data.name
 
 					switch (data.type) {
-						case 'checkbox': {
-							const nameTyped = /** @type {import('./settings').OnlySettingsOfType<'checkbox'>} */ (
-								name
-							)
-							this.controls[nameTyped] = createCheckboxControl({
-								.../** @type {import('./utils-oojs').CheckboxControlOptions} */ (data),
-								selected: /** @type {boolean} */ (settingValues[nameTyped]),
+						case 'checkbox':
+							this.controls[data.name] = createCheckboxControl({
+								...data,
+								value: '',
+								selected: settingValues[data.name],
 							})
-							this.controls[nameTyped].input.on('change', this.updateAbilities)
+							this.controls[data.name].input.on('change', this.updateAbilities)
 							break
-						}
-
-						case 'radio': {
-							const nameTyped = /** @type {import('./settings').OnlySettingsOfType<'radio'>} */ (
-								name
-							)
-							this.controls[nameTyped] = createRadioControl({
-								.../** @type {import('./utils-oojs').RadioControlOptions} */ (data),
-								selected: /** @type {string} */ (settingValues[nameTyped]),
+						case 'radio':
+							this.controls[data.name] = createRadioControl({
+								...data,
+								selected: settingValues[data.name] ?? undefined,
 							})
-							this.controls[nameTyped].input.on('select', this.updateAbilities)
+							this.controls[data.name].input.on('select', this.updateAbilities)
 							break
-						}
-
-						case 'text': {
-							const nameTyped = /** @type {import('./settings').OnlySettingsOfType<'text'>} */ (
-								name
-							)
-							this.controls[nameTyped] = createTextControl({
-								.../** @type {import('./utils-oojs').TextControlOptions} */ (data),
-								value: /** @type {string} */ (settingValues[nameTyped]),
+						case 'text':
+							this.controls[data.name] = createTextControl({
+								...data,
+								value: settingValues[data.name],
 							})
-							this.controls[nameTyped].input.on('change', this.updateAbilities)
+							this.controls[data.name].input.on('change', this.updateAbilities)
 							break
-						}
-
-						case 'number': {
-							const nameTyped = /** @type {import('./settings').OnlySettingsOfType<'number'>} */ (
-								name
-							)
-							this.controls[nameTyped] = createNumberControl({
-								.../** @type {import('./utils-oojs').NumberControlOptions} */ (data),
-								value: /** @type {string} */ (/** @type {unknown} */ (settingValues[nameTyped])),
+						case 'number':
+							this.controls[data.name] = createNumberControl({
+								...data,
+								value: String(settingValues[data.name]),
 							})
-							this.controls[nameTyped].input.on('change', this.updateAbilities)
+							this.controls[data.name].input.on('change', this.updateAbilities)
 							break
-						}
-
-						case 'multicheckbox': {
-							const nameTyped =
-								/** @type {import('./settings').OnlySettingsOfType<'multicheckbox'>} */ (name)
-							this.controls[nameTyped] = createMulticheckboxControl({
-								.../** @type {import('./utils-oojs').MulticheckboxControlOptions} */ (data),
-								selected: /** @type {string[]} */ (settingValues[nameTyped]),
+						case 'multicheckbox':
+							this.controls[data.name] = createMulticheckboxControl({
+								...data,
+								selected: settingValues[data.name],
 							})
-							this.controls[nameTyped].input.on('select', this.updateAbilities)
+							this.controls[data.name].input.on('select', this.updateAbilities)
 							break
-						}
-
-						case 'multitag': {
-							const nameTyped = /** @type {import('./settings').OnlySettingsOfType<'multitag'>} */ (
-								name
-							)
-							this.controls[nameTyped] = createMultitagControl({
-								.../** @type {import('./utils-oojs').MultitagControlOptions} */ (data),
-								selected: /** @type {string[]} */ (settingValues[nameTyped]),
+						case 'multitag':
+							this.controls[data.name] = createMultitagControl({
+								...data,
+								dataToUi: undefined,
+								uiToData: undefined,
+								selected: settingValues[data.name],
 							})
-							this.controls[nameTyped].input.on('change', this.updateAbilities)
+							this.controls[data.name].input.on('change', this.updateAbilities)
 							break
-						}
-
-						case 'button': {
-							const nameTyped = /** @type {import('./settings').OnlySettingsOfType<'button'>} */ (
-								name
-							)
-							this.controls[nameTyped] = createButtonControl({
-								.../** @type {import('./utils-oojs').ButtonControlOptions} */ (data),
-							})
+						case 'button':
+							this.controls[data.name] = createButtonControl(data)
 							break
-						}
 					}
 
 					return this.controls[name].field.$element.attr('data-cd-setting', name)
@@ -505,13 +470,11 @@ export default function getSettingsDialogClass() {
 		/**
 		 * Render control widgets.
 		 *
-		 * @param {Partial<import('./settings').SettingsValues>} settingValues Values of settings
+		 * @param {import('./settingsDialogContent').SettingsDialogValues} settingValues Values of settings
 		 *   according to which to set the states of controls.
 		 * @protected
 		 */
 		renderControls(settingValues) {
-			cd.settings.initUi()
-
 			this.bookletLayout = new OO.ui.BookletLayout({
 				outlined: true,
 			})
@@ -549,7 +512,8 @@ export default function getSettingsDialogClass() {
 			this.searchHighlightElements = []
 			this.searchResultsPanel.$element.find('.cd-settings-search-jump').remove()
 			if (query && !this.pageBeforeSearch) {
-				this.pageBeforeSearch = this.bookletLayout.getCurrentPageName() || cd.settings.scheme.ui[0].name
+				this.pageBeforeSearch =
+					this.bookletLayout.getCurrentPageName() || cd.settings.scheme.ui[0].name
 			}
 
 			cd.settings.scheme.ui.forEach((pageData) => {
@@ -597,7 +561,9 @@ export default function getSettingsDialogClass() {
 					.map(({ name }) => {
 						const { field, input } = this.controls[name]
 						const settingLabel = field.$label.text()
-						const label = settingLabel ? cd.s('sd-search-jump', settingLabel) : cd.s('sd-search-jump-unlabeled')
+						const label = settingLabel
+							? cd.s('sd-search-jump', settingLabel)
+							: cd.s('sd-search-jump-unlabeled')
 						const button = new OO.ui.ButtonWidget({
 							classes: ['cd-settings-search-jump', 'cd-icon'],
 							framed: false,
@@ -622,115 +588,36 @@ export default function getSettingsDialogClass() {
 		}
 
 		/**
-		 * Get an object with settings related to states (see {@link cd.settings.scheme}).
-		 *
-		 * @returns {Partial<import('./settings').SettingsValues>}
+		 * @returns {import('./settingsDialogContent').SettingsDialogValues}
 		 * @protected
 		 */
-		getStateSettings() {
-			return cd.settings.scheme.states.reduce((obj, state) => {
-				obj[state] = /** @type {any} */ (this.loadedSettings[state])
-
-				return obj
-			}, /** @type {Partial<import('./settings').SettingsValues>} */ ({}))
-		}
-
-		/**
-		 * Get setting values from controls.
-		 *
-		 * @returns {Partial<import('./settings').SettingsValues>}
-		 * @protected
-		 */
-		collectSettings() {
-			this.collectedSettings = Object.entries(this.controls).reduce(
-				(settingsValues, [name, control]) => {
-					const n = /** @type {keyof import('./settings').DocumentedSettingsValues} */ (name)
-					/**
-					 * @typedef {Partial<import('./settings').DocumentedSettingsValues>[keyof import('./settings').DocumentedSettingsValues]} RelevantSettingType
-					 */
-
+		getControlValues() {
+			return Object.fromEntries(
+				Object.entries(this.controls).flatMap(([name, control]) => {
 					switch (control.type) {
-						case 'checkbox': {
-							const nTyped = /** @type {import('./settings').OnlySettingsOfType<'checkbox'>} */ (n)
-							settingsValues[nTyped] = control.input.isSelected()
-							break
-						}
-
-						case 'radio': {
-							const nTyped = /** @type {import('./settings').OnlySettingsOfType<'radio'>} */ (n)
-							settingsValues[nTyped] = /** @type {any} */ (
-								control.input.findSelectedItem()?.getData() || cd.settings.scheme.default[nTyped]
-							)
-							break
-						}
-
-						case 'text': {
-							const nTyped = /** @type {import('./settings').OnlySettingsOfType<'text'>} */ (n)
-							settingsValues[nTyped] = control.input.getValue()
-							break
-						}
-
-						case 'number': {
-							const nTyped = /** @type {import('./settings').OnlySettingsOfType<'number'>} */ (n)
-							settingsValues[nTyped] = Number(control.input.getValue())
-							break
-						}
-
-						case 'multicheckbox': {
-							const nTyped =
-								/** @type {import('./settings').OnlySettingsOfType<'multicheckbox'>} */ (n)
-							settingsValues[nTyped] = /** @type {any} */ (control.input.findSelectedItemsData())
-							break
-						}
-
-						case 'multitag': {
-							const nTyped = /** @type {import('./settings').OnlySettingsOfType<'multitag'>} */ (n)
-							settingsValues[nTyped] = (control.uiToData || ((val) => val)).call(
-								null,
-								/** @type {string[]} */ (control.input.getValue()),
-							)
-							break
-						}
+						case 'checkbox':
+							return [[name, control.input.isSelected()]]
+						case 'radio':
+							return [[name, control.input.findSelectedItem()?.getData()]]
+						case 'multicheckbox':
+							return [[name, control.input.findSelectedItemsData()]]
+						case 'text':
+						case 'number':
+						case 'multitag':
+							return [[name, control.input.getValue()]]
+						default:
+							return []
 					}
-
-					return settingsValues
-				},
-				/** @type {Partial<import('./settings').SettingsValues>} */ ({}),
+				}),
 			)
-
-			return {
-				...cd.settings.scheme.default,
-				...this.collectedSettings,
-				...this.getStateSettings(),
-				'insertButtons-altered':
-					JSON.stringify(this.collectedSettings.insertButtons) !==
-					JSON.stringify(cd.settings.scheme.default.insertButtons),
-			}
 		}
 
 		/**
-		 * Check if any setting whose control requires reboot has been changed.
-		 *
-		 * @param {Partial<import('./settings').SettingsValues>} collectedSettings
+		 * @override
 		 * @returns {boolean}
-		 * @protected
 		 */
-		areRebootSettingsChanged(collectedSettings) {
-			const loadedSettings = {
-				...cd.settings.scheme.default,
-				...this.loadedSettings,
-			}
-
-			return cd.settings.scheme.ui
-				.flatMap((pageData) => pageData.controls)
-				.some((controlData) => {
-					const name = /** @type {keyof import('./settings').SettingsValues} */ (controlData.name)
-
-					return (
-						controlData.requiresReboot &&
-						!areObjectsEqual(collectedSettings[name], loadedSettings[name])
-					)
-				})
+		isUnsaved() {
+			return this.stack.getCurrentItem() === this.settingsPanel && this.unsaved
 		}
 
 		/**
@@ -738,53 +625,16 @@ export default function getSettingsDialogClass() {
 		 *
 		 * @protected
 		 */
-		updateAbilities = async () => {
-			const threadsEnabled = this.controls.enableThreads.input.isSelected()
-			this.controls.collapseThreads.input.setDisabled(!threadsEnabled)
-			this.controls.collapseThreadsLevel.input.setDisabled(
-				!threadsEnabled || !this.controls.collapseThreads.input.isSelected(),
+		updateAbilities = () => {
+			const { save, reset, unsaved, disabled } = getSettingsDialogAbilities(
+				this.getControlValues(),
+				this.loadedSettings,
 			)
-			this.controls.collapseThreadsByMutees.input.setDisabled(!threadsEnabled)
-			this.controls.hideTimezone.input.setDisabled(
-				this.controls.timestampFormat.input.findSelectedItem()?.getData() === 'relative',
-			)
-			this.controls.notifyCollapsedThreads.input.setDisabled(
-				this.controls.desktopNotifications.input.findSelectedItem()?.getData() === 'none' &&
-					this.controls.notifications.input.findSelectedItem()?.getData() === 'none',
-			)
-			this.controls.outdentLevel.input.setDisabled(!this.controls.outdent.input.isSelected())
-			this.controls.showContribsLink.input.setDisabled(
-				this.controls.commentDisplay.input.findSelectedItem()?.getData() !== 'spacious',
-			)
-			this.controls.useTemplateData.input.setDisabled(
-				!(
-					/** @type {import('./RadioOptionWidget').default} */ (
-						this.controls.autocompleteTypes.input.findItemFromData('templates')
-					).isSelected()
-				),
-			)
-
-			let valid = true
-			await Promise.all(
-				Object.values(this.controls)
-					.filter((control) => control.type === 'number')
-					.map((control) => control.input.getValidity()),
-			).catch(() => {
-				valid = false
+			this.unsaved = unsaved
+			cd.settings.scheme.ui.forEach(({ controls }) => {
+				controls.forEach(({ name }) => this.controls[name].input.setDisabled(disabled.has(name)))
 			})
-
-			const collectedSettings = this.collectSettings()
-			this.actions.setAbilities({
-				save: !areObjectsEqual(collectedSettings, this.loadedSettings) && valid,
-				reset: !areObjectsEqual(
-					{ ...collectedSettings },
-					{
-						...cd.settings.scheme.default,
-						...cd.settings.scheme.resetsTo,
-						...this.getStateSettings(),
-					},
-				),
-			})
+			this.actions.setAbilities({ save, reset })
 		}
 
 		/**
@@ -794,16 +644,12 @@ export default function getSettingsDialogClass() {
 		 * @protected
 		 */
 		onDesktopNotificationsSelectChange = (option) => {
-			if (typeof Notification === 'undefined') return
-
-			if (option.getData() !== 'none' && Notification.permission !== 'granted') {
-				showMessageDialog(cd.s('dn-grantpermission'))
-				Notification.requestPermission((permission) => {
-					if (permission !== 'granted') {
-						this.controls.desktopNotifications.input.selectItemByData('none')
-					}
-				})
-			}
+			const value = /** @type {import('./settings').SettingsValues['desktopNotifications']} */ (
+				option.getData()
+			)
+			requestSettingsDesktopNotifications(value, () => {
+				this.controls.desktopNotifications.input.selectItemByData('none')
+			})
 		}
 
 		/**
@@ -816,23 +662,12 @@ export default function getSettingsDialogClass() {
 				this.pushPending()
 
 				try {
-					await Promise.all([
-						saveLocalOption(cd.g.localSettingsOptionName, null),
-						saveLocalOption(cd.g.visitsOptionName, null),
-						saveLocalOption(cd.g.subscriptionsOptionName, null),
-						saveGlobalOption(cd.g.settingsOptionName, null),
-					])
+					await removeSettingsDialogData()
 				} catch (error) {
 					this.handleError(error, 'sd-error-removedata', false)
 
 					return
 				}
-
-				new LocalStorageItem('commentForms').removeItem()
-				new LocalStorageItem('thanks').removeItem()
-				new LocalStorageItem('seenRenderedChanges').removeItem()
-				new LocalStorageItem('collapsedThreads').removeItem()
-				new LocalStorageItem('mutedUsers').removeItem()
 
 				this.stack.setItem(this.dataDeletedPanel)
 				this.actions.setMode('dataRemoved')

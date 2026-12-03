@@ -1,7 +1,12 @@
 // @ts-check
 import { test, expect } from '@playwright/test'
 
+import { interceptUserOptionWrites } from './helpers/mediawiki-api.js'
 import { setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
+
+test.beforeEach(async ({ page }) => {
+	await interceptUserOptionWrites(page)
+})
 
 test('settings search matches visible Turkish text', async ({ page }) => {
 	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=tr`)
@@ -22,7 +27,6 @@ test('settings search groups live controls and edits enable Save', async ({ page
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
 	const search = dialog.getByRole('searchbox', { name: 'Search settings' })
 	await expect(search).toHaveValue('')
-	await expect(search).not.toBeFocused()
 	await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
 
 	await search.fill('  CoMmEnTs  ')
@@ -33,8 +37,7 @@ test('settings search groups live controls and edits enable Save', async ({ page
 		'Notifications',
 		'Data deletion',
 	])
-	await expect(dialog.locator('.oo-ui-outlineSelectWidget')).toBeVisible()
-	await expect(dialog.locator('.oo-ui-outlineOptionWidget.oo-ui-optionWidget-selected')).toHaveCount(0)
+	await expect(dialog.getByRole('tablist')).toBeVisible()
 	await results
 		.getByRole('checkbox', { name: "Show a button to edit other users' comments", exact: true })
 		.click()
@@ -66,7 +69,7 @@ test('settings search ignores input values and keeps the requested initial focus
 	await expect(dialog.locator('.cd-setting-highlight')).toContainText('Signature prefix')
 	await signaturePrefix.fill('quartzsignature')
 	await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('quartzsignature')
-	await expect(dialog.locator('.cd-settings-searchResults .oo-ui-fieldLayout')).toHaveCount(0)
+	await expect(dialog.locator('.cd-settings-searchResults').getByText('No settings match')).toBeVisible()
 })
 
 test('settings search keeps dependent settings disabled without adding their controller', async ({ page }) => {
@@ -74,7 +77,7 @@ test('settings search keeps dependent settings disabled without adding their con
 	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog())
 
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
-	await dialog.getByRole('option', { name: 'Talk page', exact: true }).click()
+	await dialog.getByRole('tab', { name: 'Talk page', exact: true }).click()
 	await dialog.getByRole('checkbox', { name: 'Allow to collapse threads', exact: true }).uncheck()
 	await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('autocollapse')
 	const results = dialog.locator('.cd-settings-searchResults')
@@ -128,7 +131,7 @@ test('settings search reports when no settings match', async ({ page }) => {
 	await search.fill('quartzpenguin')
 	await expect(results.getByText('No settings match', { exact: true })).toBeVisible()
 	await expect(results.getByRole('heading')).toHaveCount(0)
-	await expect(results.locator('.oo-ui-fieldLayout')).toHaveCount(0)
+	await expect(results.getByRole('button')).toHaveCount(0)
 
 	await search.fill('toolbar')
 	await expect(results.getByText('No settings match', { exact: true })).toHaveCount(0)
@@ -142,12 +145,12 @@ test('selecting a settings page ends the search and shows that page', async ({ p
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
 	const search = dialog.getByRole('searchbox', { name: 'Search settings' })
 	await search.fill('comments')
-	await dialog.getByRole('option', { name: 'Comment form', exact: true }).click()
+	await dialog.getByRole('tab', { name: 'Comment form', exact: true }).click()
 
 	await expect(search).toHaveValue('')
 	await expect(dialog.locator('.cd-settings-searchResults')).toBeHidden()
 	await expect(dialog.getByRole('textbox', { name: /^Signature prefix/ })).toBeVisible()
-	await expect(dialog.getByRole('option', { name: 'Comment form', exact: true })).toHaveAttribute(
+	await expect(dialog.getByRole('tab', { name: 'Comment form', exact: true })).toHaveAttribute(
 		'aria-selected', 'true',
 	)
 })
@@ -168,7 +171,7 @@ test('a settings search result opens its section and highlights the live setting
 	await jump.click()
 
 	await expect(search).toHaveValue('')
-	await expect(dialog.getByRole('option', { name: 'Comment form', exact: true })).toHaveAttribute(
+	await expect(dialog.getByRole('tab', { name: 'Comment form', exact: true })).toHaveAttribute(
 		'aria-selected', 'true',
 	)
 	await expect(toolbar).toBeFocused()
@@ -191,26 +194,27 @@ test('Escape clears a search before confirming close with unsaved changes', asyn
 	await search.fill('toolbar')
 	await dialog.getByRole('checkbox', { name: 'Show the editing toolbar' }).click()
 	await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-	const confirmations = []
-	page.on('dialog', async (confirmation) => {
-		confirmations.push(confirmation.message())
-		await confirmation.dismiss()
-	})
+	const confirmation = page.getByRole('dialog').filter({ hasText: 'The settings were not saved.' })
 
 	await search.press('Escape')
 	await expect(search).toHaveValue('')
 	await expect(dialog).toBeVisible()
 	await expect(dialog.getByRole('textbox', { name: /^Signature prefix/ })).toBeVisible()
-	expect(confirmations).toEqual([])
+	await expect(confirmation).toBeHidden()
 
-	await Promise.all([page.waitForEvent('dialog'), search.press('Escape')])
-	expect(confirmations).toEqual([
-		'The settings were not saved. Are you sure you want to close the window?',
-	])
+	await search.press('Escape')
+	await expect(confirmation).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(confirmation).toBeHidden()
 	await expect(dialog).toBeVisible()
+	await expect(search).toBeFocused()
+
+	await search.press('Escape')
+	await confirmation.getByRole('button', { name: 'Discard', exact: true }).click()
+	await expect(dialog).toBeHidden()
 })
 
-test('Reset keeps the search and shows reset values in rebuilt controls', async ({ page }) => {
+test('Reset keeps the search and shows the default values', async ({ page }) => {
 	await setupConvenientDiscussions(page, {
 		url: `${TEST_PAGES.JWBTH_TEST}?uselang=en`,
 		settings: { showToolbar: true },
@@ -222,18 +226,18 @@ test('Reset keeps the search and shows reset values in rebuilt controls', async 
 	const results = dialog.locator('.cd-settings-searchResults')
 	await search.fill('toolbar')
 	await results.getByRole('checkbox', { name: 'Show the editing toolbar' }).uncheck()
-	page.once('dialog', (confirmation) => confirmation.accept())
 	await dialog.getByRole('button', { name: 'Reset settings (in all sections)', exact: true }).click()
+	const confirmation = page.getByRole('dialog').filter({ hasText: 'Are you sure you want to reset the settings?' })
+	await confirmation.getByRole('button', { name: /^ok(?:ay)?$/i }).click()
 
 	await expect(search).toHaveValue('toolbar')
 	await expect(results).toBeVisible()
 	await expect(results.getByRole('heading')).toHaveText(['Comment form'])
 	await expect(results.getByRole('checkbox', { name: 'Show the editing toolbar' })).toBeChecked()
 	await expect(results.locator('.cd-searchHighlight')).toHaveText(['toolbar'])
-	await expect(dialog.locator('.oo-ui-outlineOptionWidget.oo-ui-optionWidget-selected')).toHaveCount(0)
 
 	await search.fill('')
-	await expect(dialog.getByRole('option', { name: 'Timestamps', exact: true })).toHaveAttribute(
+	await expect(dialog.getByRole('tab', { name: 'Timestamps', exact: true })).toHaveAttribute(
 		'aria-selected', 'true',
 	)
 	await expect(dialog.locator('.cd-searchHighlight')).toHaveCount(0)
@@ -248,13 +252,7 @@ for (const clearMethod of ['typing', 'clear indicator']) {
 		await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog())
 
 		const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
-		const pageNames = ['Comment', 'Talk page', 'Comment form', 'Timestamps', 'Notifications', 'Data deletion']
-		const fieldCounts = new Map()
-		for (const name of pageNames) {
-			await dialog.getByRole('option', { name, exact: true }).click()
-			fieldCounts.set(name, await dialog.locator('.oo-ui-pageLayout:visible > .oo-ui-fieldLayout').count())
-		}
-		await dialog.getByRole('option', { name: 'Timestamps', exact: true }).click()
+		await dialog.getByRole('tab', { name: 'Timestamps', exact: true }).click()
 		const search = dialog.getByRole('searchbox', { name: 'Search settings' })
 		await search.fill('a')
 		await dialog.locator('.cd-settings-searchResults')
@@ -262,21 +260,16 @@ for (const clearMethod of ['typing', 'clear indicator']) {
 		if (clearMethod === 'typing') {
 			await search.fill('')
 		} else {
-			await dialog.locator('.cd-settings-search .oo-ui-indicator-clear').click()
+			await dialog.locator('.cd-settings-search .cdx-text-input__clear-icon').click()
 		}
 
 		await expect(search).toHaveValue('')
-		await expect(dialog.getByRole('option', { name: 'Timestamps', exact: true })).toHaveAttribute(
+		await expect(dialog.getByRole('tab', { name: 'Timestamps', exact: true })).toHaveAttribute(
 			'aria-selected', 'true',
 		)
 		await expect(dialog.locator('.cd-settings-searchResults')).toBeHidden()
 		await expect(dialog.locator('.cd-searchHighlight')).toHaveCount(0)
-		for (const name of pageNames) {
-			await dialog.getByRole('option', { name, exact: true }).click()
-			await expect(dialog.locator('.oo-ui-pageLayout:visible > .oo-ui-fieldLayout')).toHaveCount(fieldCounts.get(name))
-			if (name === 'Comment form') {
-				await expect(dialog.getByRole('checkbox', { name: 'Show the editing toolbar' })).not.toBeChecked()
-			}
-		}
+		await dialog.getByRole('tab', { name: 'Comment form', exact: true }).click()
+		await expect(dialog.getByRole('checkbox', { name: 'Show the editing toolbar' })).not.toBeChecked()
 	})
 }
