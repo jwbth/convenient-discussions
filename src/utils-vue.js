@@ -19,6 +19,35 @@ const shownComponents = new Set()
  */
 let closedApps = []
 
+let isResizeObserverNotificationHidden = false
+
+/**
+ * Hide notifications of an error that Codex dialogs cause and that breaks nothing, for users whose
+ * scripts show errors as notifications. A dialog observes its body's size and adds dividers when the
+ * body scrolls, which resizes the body again in the same frame. MediaWiki's `window.onerror`,
+ * registered before CD, reports the error before CD could stop it.
+ */
+function hideResizeObserverNotifications() {
+	if (isResizeObserverNotificationHidden) return
+
+	isResizeObserverNotificationHidden = true
+	window.addEventListener('error', (event) => {
+		if (!event.message.startsWith('ResizeObserver loop')) return
+
+		// Error-reporting scripts show the notification asynchronously; mutation callbacks run before
+		// the browser paints it.
+		const hide = () => {
+			$('.mw-notification:contains("ResizeObserver loop completed")').hide()
+		}
+		hide()
+		const observer = new MutationObserver(hide)
+		observer.observe(document.body, { childList: true, subtree: true })
+		setTimeout(() => {
+			observer.disconnect()
+		}, 3000)
+	})
+}
+
 /**
  * Check whether the wiki's MediaWiki ships Vue and Codex recent enough for CD's Vue components.
  * MediaWiki 1.44 ships the versions package.json pins, so that the components are compiled and
@@ -42,6 +71,7 @@ export function canUseCodex() {
  */
 export async function mountVueApp(component, props) {
 	await loadMwModules()
+	hideResizeObserverNotifications()
 
 	const container = document.createElement('div')
 	document.body.append(container)
