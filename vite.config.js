@@ -557,7 +557,8 @@ export default defineConfig(({ mode, command }) => {
 			// use. plugin-vue takes isProduction from the resolved config, ignoring its own option.
 			name: 'vue-production-components',
 			configResolved() {
-				vuePlugin.api.options = { ...vuePlugin.api.options, isProduction: true }
+				const api = /** @type {NonNullable<typeof vuePlugin.api>} */ (vuePlugin.api)
+				api.options = { ...api.options, isProduction: true }
 			},
 		},
 		buildNotificationPlugin(),
