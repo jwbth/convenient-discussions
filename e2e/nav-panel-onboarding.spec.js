@@ -4,10 +4,16 @@ import { expect, test } from '@playwright/test'
 import { interceptUserOptionWrites } from './helpers/mediawiki-api.js'
 import { setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
 
-test.beforeEach(async ({ page }) => {
+const testPageUrl = `${TEST_PAGES.JWBTH_TEST}?uselang=en`
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} [url]
+ */
+async function setUpNewComment(page, url = testPageUrl) {
 	await interceptUserOptionWrites(page)
 	await setupConvenientDiscussions(page, {
-		url: `${TEST_PAGES.JWBTH_TEST}?uselang=en&useskin=vector-2022`,
+		url,
 		settings: { 'newCommentJump-onboarded': false, firstLastNewCommentButtons: false },
 	})
 	await page.evaluate(async () => {
@@ -25,9 +31,10 @@ test.beforeEach(async ({ page }) => {
 		readStatus.announceVisitStart()
 		window.scrollTo({ top: 0, behavior: 'instant' })
 	})
-})
+}
 
 test('new comment onboarding stays beside the next button while scrolling', async ({ page }) => {
+	await setUpNewComment(page)
 	const popup = page.locator('.cdx-popover.cd-popup-onboarding')
 	await expect(popup).toBeInViewport()
 	const before = await popup.evaluate((element) => element.getBoundingClientRect().top)
@@ -55,6 +62,7 @@ test('new comment onboarding stays beside the next button while scrolling', asyn
 })
 
 test('new comment onboarding opens and focuses the separate jump buttons setting', async ({ page }) => {
+	await setUpNewComment(page)
 	const popup = page.locator('.cd-popup-onboarding')
 	await popup.getByRole('link', { name: 'enable separate buttons for these actions' }).press('Enter')
 
@@ -70,6 +78,7 @@ for (const theme of ['day', 'night']) {
 	test(`a navigation arrow stays pressed until mouse release in the ${theme} theme`, async ({
 		page,
 	}) => {
+		await setUpNewComment(page, `${testPageUrl}&useskin=vector-2022`)
 		await page.evaluate((theme) => {
 			const root = document.documentElement
 			root.classList.remove(
@@ -110,5 +119,16 @@ for (const theme of ['day', 'night']) {
 		await expect(previous).toHaveCSS('background-color', pressedColor)
 		await page.mouse.up()
 		await expect(previous).toHaveCSS('background-color', restingColor)
+
+		const next = page.locator('#cd-navPanel-nextButton')
+		await expect(next).toBeEnabled()
+		await next.hover()
+		await expect(next).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+		await page.keyboard.press('s')
+		await expect(next).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+		await page.mouse.down()
+		await expect(next).toHaveCSS('background-color', pressedColor)
+		await page.mouse.up()
+		await expect(next).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 	})
 }
