@@ -4,26 +4,20 @@ import { writeFile } from 'node:fs/promises'
 
 import { chromium } from 'playwright'
 
-import { devPort } from '../dev-port.js'
-import { getAuthStatePath } from './helpers/auth-state.js'
-import prepareHomepageScreenshot, { homepageCommentIds } from './helpers/homepage-screenshot-scene.js'
+import prepareHomepageScreenshot, {
+	homepageCommentIds,
+} from './helpers/homepage-screenshot-scene.js'
+import { loadScreenshotBuild, openScreenshotPage } from './helpers/screenshot-page.js'
 
 const sectionId = 'Proposal_to_update_the_main_infobox_image'
 const captureClass = 'cd-homepage-screenshot'
 const wikiPage = new URL('https://test.wikipedia.org/wiki/User_talk:JWBTH/CD_example_page')
-wikiPage.search = '?useskin=vector-2022&uselang=en'
 wikiPage.hash = sectionId
 
 const width = 840
 const left = 24
 const right = 20
 const bottom = 14
-const viewport = { width: 1440, height: 1200 }
-const authFile = getAuthStatePath()
-if (!authFile) {
-	throw new Error('Run the Playwright setup project to save a Test Wikipedia login first.')
-}
-const startup = `http://localhost:${devPort}/src/loader/startup.js`
 const variants = [
 	{ dark: false, filename: 'hero.png' },
 	{ dark: true, filename: 'hero-dark.png' },
@@ -33,28 +27,11 @@ const browser = await chromium.launch({ channel: 'chrome' })
 try {
 	const captures = []
 	for (const { dark, filename } of variants) {
-		const context = await browser.newContext({
-			viewport,
-			deviceScaleFactor: 1,
-			timezoneId: 'UTC',
-			locale: 'en-US',
-			colorScheme: dark ? 'dark' : 'light',
-			storageState: authFile,
-			bypassCSP: true,
-		})
-		const page = await context.newPage()
-		const devtools = await context.newCDPSession(page)
-		const { targetInfo } = await devtools.send('Target.getTargetInfo')
-		await devtools.send('Browser.setPermission', {
-			permission: { name: 'loopback-network' },
-			setting: 'granted',
-			origin: wikiPage.origin,
-			browserContextId: targetInfo.browserContextId,
-		})
 		// Show the example a few minutes after its latest comment.
-		await page.clock.setFixedTime(new Date('2026-04-08T19:11:00Z'))
-		await page.goto(wikiPage.href)
-		await page.waitForFunction(() => 'mw' in window)
+		const page = await openScreenshotPage(browser, wikiPage, {
+			dark,
+			fixedTime: new Date('2026-04-08T19:11:00Z'),
+		})
 		const section = page.locator(`section:has(> .mw-heading > #${sectionId})`)
 		await section.evaluate((element, className) => element.classList.add(className), captureClass)
 		await page.addStyleTag({
@@ -82,47 +59,22 @@ try {
 				}
 			`,
 		})
-		await page.evaluate(
-			async ({ night, startupUrl }) => {
-				const mw = /** @type {{ config: { get: (name: string) => unknown } }} */ (
-					Reflect.get(window, 'mw')
-				)
-				if (!mw.config.get('wgUserName')) {
-					throw new Error('The saved Test Wikipedia login has expired. Refresh the browser test login.')
-				}
-				const root = document.documentElement
-				root.classList.remove(
-					'skin-theme-clientpref-day',
-					'skin-theme-clientpref-night',
-					'skin-theme-clientpref-os',
-					'vector-feature-custom-font-size-clientpref-1',
-					'vector-feature-custom-font-size-clientpref-2',
-				)
-				root.classList.add(
-					'skin-theme-clientpref-' + (night ? 'night' : 'day'),
-					'vector-feature-custom-font-size-clientpref-0',
-				)
-				Object.assign(window, {
-					cdLocalCommentDisplay: night ? 'compact' : 'spacious',
-					cdLocalTimestampFormat: night ? 'improved' : 'relative',
-					cdLocalUseUiTime: false,
-					cdLocalHideTimezone: night,
-					cdLocalAutopreview: false,
-					cdLocalShowContribsLink: true,
-					cdLocalAllowEditOthersComments: true,
-					cdLocalUseCodeMirror: true,
-				})
-				// Retain the authenticated UI without loading or saving visits at the capture time.
-				const { default: visits } = /** @type {{ default: { load: () => Promise<undefined> } }} */ (
-					await import(new URL('../visits.js', startupUrl).href)
-				)
-				visits.load = () => Promise.resolve(undefined)
-				await import(startupUrl)
-			},
-			{ night: dark, startupUrl: startup },
-		)
+		await loadScreenshotBuild(page, {
+			cdLocalCommentDisplay: dark ? 'compact' : 'spacious',
+			cdLocalTimestampFormat: dark ? 'improved' : 'relative',
+			cdLocalUseUiTime: false,
+			cdLocalHideTimezone: dark,
+			cdLocalAutopreview: false,
+			cdLocalShowContribsLink: true,
+			cdLocalAllowEditOthersComments: true,
+			cdLocalUseCodeMirror: true,
+		})
 		await section.locator('.cd-section-bar-button-subscribe').waitFor()
-		await page.evaluate(prepareHomepageScreenshot, { dark, sectionId, commentIds: homepageCommentIds })
+		await page.evaluate(prepareHomepageScreenshot, {
+			dark,
+			sectionId,
+			commentIds: homepageCommentIds,
+		})
 		await page.waitForFunction((selector) => {
 			const bell = document.querySelector(selector)
 
