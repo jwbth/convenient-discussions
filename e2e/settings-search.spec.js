@@ -125,17 +125,20 @@ test('settings search aligns jump arrows across indentation levels', async ({ pa
 	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=en`)
 	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog())
 
-	const dialog = page.locator('.cdx-dialog.cd-dialog-settings')
-	await dialog.getByRole('searchbox').fill('talk page')
-	const results = dialog.locator('.cd-settings-searchResults > section').filter({
-		has: page.getByRole('heading', { name: 'Talk page', exact: true }),
+	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
+	await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('talk page')
+	const topLevel = dialog.getByRole('button', {
+		name: 'Go to the setting “Allow to collapse threads”', exact: true,
 	})
-	const arrows = results.locator('.cd-settings-search-jump')
-	await expect(
-		results.locator('[data-cd-setting="collapseThreadsLevel"] .cd-settings-search-jump'),
-	).toBeVisible()
+	const indented = dialog.getByRole('button', {
+		name: 'Go to the setting “Autocollapse threads at level”', exact: true,
+	})
+	const twiceIndented = dialog.getByRole('button', { name: 'Go to setting', exact: true })
+	await expect(topLevel).toBeVisible()
+	await expect(indented).toBeVisible()
+	await expect(twiceIndented).toBeVisible()
 
-	const rightEdges = await arrows.evaluateAll((buttons) =>
+	const rightEdges = await topLevel.or(indented).or(twiceIndented).evaluateAll((buttons) =>
 		buttons.map((button) => button.getBoundingClientRect().right),
 	)
 	expect(Math.max(...rightEdges)).toBeCloseTo(Math.min(...rightEdges), 1)
