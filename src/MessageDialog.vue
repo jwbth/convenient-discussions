@@ -20,7 +20,13 @@
 		@request-close="close()"
 		@closed="emit('closed', result)"
 	>
-		<div :id="messageId" ref="messageRef" :tabindex="messageTabIndex" @focus.once="messageTabIndex = -1">
+		<div
+			:id="messageId"
+			ref="messageRef"
+			class="cd-dialog-message-content"
+			:tabindex="messageTabIndex"
+			@focus.once="messageTabIndex = -1"
+		>
 			<template v-if="typeof message === 'string'">
 				{{ message }}
 			</template>
@@ -128,3 +134,9 @@ watch(messageRef, (element) => {
 	fireContentHooks(props.message)
 }, { flush: 'post' })
 </script>
+
+<style lang="less">
+.cd-dialog-message-content:focus {
+	outline: none;
+}
+</style>
