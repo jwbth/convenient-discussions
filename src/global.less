@@ -88,7 +88,8 @@ a:not([href]) {
 	> .cdx-dialog__body {
 		grid-area: 1 / 1;
 		// The close button's center is 32px from the header's top (16px padding + half the button).
-		padding-block-start: calc(32px - 0.5lh);
+		// Shift the first line down by a fraction of the x-height for optical alignment.
+		padding-block-start: calc(32px - 0.5lh + 0.25ex);
 		overflow-wrap: anywhere;
 	}
 
