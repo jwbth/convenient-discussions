@@ -1109,7 +1109,7 @@ class Settings extends EventEmitter {
 					label: cd.s('educationpopup-dismiss'),
 					action: 'accept',
 				},
-				size: 'large',
+				size: 'larger',
 			},
 		)
 
