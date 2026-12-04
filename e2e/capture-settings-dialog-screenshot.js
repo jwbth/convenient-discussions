@@ -1,12 +1,16 @@
 // With npm run dev running, run node e2e/capture-settings-dialog-screenshot.js.
-// Uses the browser tests' saved Test Wikipedia login.
+// Captures both tabs using the browser tests' saved Test Wikipedia login.
 import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright'
 
 import { loadScreenshotBuild, openScreenshotPage } from './helpers/screenshot-page.js'
 
-const output = new URL('../assets/settings-dialog.png', import.meta.url)
+const captures = [
+	// Keep the insert-button examples in view below the newer comment-form controls.
+	{ tab: 'Comment form', filename: 'settings-dialog.png', height: '56.75rem' },
+	{ tab: 'Talk page', filename: 'settings-dialog-talk-page.png', height: '' },
+]
 
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
@@ -27,18 +31,26 @@ try {
 	await page.locator('.cd-section-bar').first().waitFor()
 	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog())
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
-	await dialog.getByRole('tab', { name: 'Comment form', exact: true }).click()
-	// Keep the insert-button examples in view below the newer comment-form controls.
-	await dialog.evaluate((element) => {
-		element.style.blockSize = '56.75rem'
-	})
+	const heading = dialog.getByRole('heading', { name: 'Convenient Discussions settings' })
 
-	// An unsaved change shows the primary Save action enabled, as in the reference.
-	await dialog.getByRole('checkbox', { name: 'Preview the comment as I type', exact: true }).check()
-	await dialog.getByRole('heading', { name: 'Convenient Discussions settings' }).click()
-	await page.mouse.move(0, 0)
-	await dialog.screenshot({ path: fileURLToPath(output), animations: 'disabled' })
-	console.log('assets/settings-dialog.png')
+	for (const { tab, filename, height } of captures) {
+		await dialog.getByRole('tab', { name: tab, exact: true }).click()
+		await dialog.evaluate((element, blockSize) => {
+			element.style.blockSize = blockSize
+		}, height)
+
+		if (tab === 'Comment form') {
+			// An unsaved change shows the primary Save action enabled, as in the reference.
+			await dialog
+				.getByRole('checkbox', { name: 'Preview the comment as I type', exact: true })
+				.check()
+		}
+		await heading.click()
+		await page.mouse.move(0, 0)
+		const output = new URL(`../assets/${filename}`, import.meta.url)
+		await dialog.screenshot({ path: fileURLToPath(output), animations: 'disabled' })
+		console.log(`assets/${filename}`)
+	}
 } finally {
 	await browser.close()
 }
