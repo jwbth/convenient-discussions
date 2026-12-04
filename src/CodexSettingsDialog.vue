@@ -437,11 +437,11 @@ onMounted(async () => {
 	}
 
 	.cd-settings-field + .cd-settings-field {
-		margin-block-start: 8px;
+		margin-block-start: 12px;
 	}
 
 	.cd-settings-field + .cd-settings-field--labelless {
-		margin-block-start: 4px;
+		margin-block-start: 6px;
 	}
 }
 </style>

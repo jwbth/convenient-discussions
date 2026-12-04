@@ -203,14 +203,18 @@ function adjustNumber(direction) {
 </script>
 
 <style lang="less">
-.cd-settings-field .cdx-field {
-	margin-block-start: 0;
-	min-inline-size: 0;
-}
+.cd-settings-field {
+	display: flow-root;
 
-.cd-settings-field .cd-settings-search-jump {
-	float: inline-end;
-	margin-inline-start: 4px;
+	.cdx-field {
+		margin-block-start: 0;
+		min-inline-size: 0;
+	}
+
+	.cd-settings-search-jump {
+		float: inline-end;
+		margin-inline-start: 4px;
+	}
 }
 
 .cd-settings-number {

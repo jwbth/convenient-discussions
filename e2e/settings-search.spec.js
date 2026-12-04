@@ -121,6 +121,26 @@ test('settings search shows every setting when the settings page name matches', 
 	await expect(results.getByRole('radio')).toHaveCount(6)
 })
 
+test('settings search aligns jump arrows across indentation levels', async ({ page }) => {
+	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=en`)
+	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog())
+
+	const dialog = page.locator('.cdx-dialog.cd-dialog-settings')
+	await dialog.getByRole('searchbox').fill('talk page')
+	const results = dialog.locator('.cd-settings-searchResults > section').filter({
+		has: page.getByRole('heading', { name: 'Talk page', exact: true }),
+	})
+	const arrows = results.locator('.cd-settings-search-jump')
+	await expect(
+		results.locator('[data-cd-setting="collapseThreadsLevel"] .cd-settings-search-jump'),
+	).toBeVisible()
+
+	const rightEdges = await arrows.evaluateAll((buttons) =>
+		buttons.map((button) => button.getBoundingClientRect().right),
+	)
+	expect(Math.max(...rightEdges)).toBeCloseTo(Math.min(...rightEdges), 1)
+})
+
 test('settings search reports when no settings match', async ({ page }) => {
 	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=en`)
 	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog())
