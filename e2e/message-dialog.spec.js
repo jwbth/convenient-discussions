@@ -29,20 +29,23 @@ test.describe('Message dialog', () => {
 		})
 	})
 
-	test('resolves with the action picked, or with undefined when dismissed with Esc', async ({ page }) => {
-		const dialog = page.getByRole('dialog', { name: 'Convenient Discussions', exact: true })
+	for (const legacy of [false, true]) {
+		test(`${legacy ? 'OOUI' : 'Codex'} resolves a message with the picked action or dismissal`, async ({ page }) => {
+			if (legacy) await page.evaluate(() => window.mw.config.set('wgVersion', '1.43.0'))
+			const dialog = page.locator(legacy ? '.oo-ui-dialog.cd-dialog-message' : '.cdx-dialog.cd-dialog-message')
 
-		await showMessageDialog(page, 'First question')
-		await dialog.getByRole('button', { name: 'No', exact: true }).click()
-		await expect(dialog).toBeHidden()
-		expect(await page.evaluate(() => window.messageDialogAction)).toBe('reject')
+			await showMessageDialog(page, 'First question')
+			await dialog.getByRole('button', { name: 'No', exact: true }).click()
+			await expect(dialog).toBeHidden()
+			expect(await page.evaluate(() => window.messageDialogAction)).toBe('reject')
 
-		await showMessageDialog(page, 'Second question')
-		await expect(dialog).toBeVisible({ timeout: 10_000 })
-		await page.keyboard.press('Escape')
-		await expect(dialog).toBeHidden()
-		expect(await page.evaluate(() => window.messageDialogAction)).toBeUndefined()
-	})
+			await showMessageDialog(page, 'Second question')
+			await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+			await page.keyboard.press('Escape')
+			await expect(dialog).toBeHidden()
+			expect(await page.evaluate(() => window.messageDialogAction)).toBeUndefined()
+		})
+	}
 
 	test('gives Esc back to the dialog below once the dialog above closes', async ({ page }) => {
 		await page.evaluate(() => {
