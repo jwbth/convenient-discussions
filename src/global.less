@@ -87,7 +87,8 @@ a:not([href]) {
 
 	> .cdx-dialog__body {
 		grid-area: 1 / 1;
-		padding-block-start: 1rem;
+		// The close button's center is 32px from the header's top (16px padding + half the button).
+		padding-block-start: calc(32px - 0.5lh);
 		overflow-wrap: anywhere;
 	}
 
