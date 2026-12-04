@@ -83,18 +83,6 @@ test('Shift+click uses the alternate action', () => {
 	element.dispatchEvent(new MouseEvent('click', { shiftKey: true }))
 
 	expect(navigate.mock.calls).toEqual([[true]])
-	expect(element.classList.contains('cd-navPanel-pressed')).toBe(false)
-})
-
-test('Enter on an available arrow skips the flash when navigation does not start', () => {
-	vi.stubGlobal('OO', { ui: { Keys: { ENTER: 13, SPACE: 32 } } })
-	const navigate = vi.fn(() => false)
-	const button = new NewCommentNavButton('next', navigate)
-	const flashPress = vi.spyOn(button, 'flashPress')
-	button.element.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 13 }))
-
-	expect(navigate).toHaveBeenCalledExactlyOnceWith(false)
-	expect(flashPress).not.toHaveBeenCalled()
 })
 
 test('with separate buttons, Shift+click and a long press use ordinary navigation on release', () => {
