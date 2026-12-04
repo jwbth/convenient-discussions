@@ -50,14 +50,15 @@ function hideResizeObserverNotifications() {
 }
 
 /**
- * Check whether the wiki's MediaWiki ships Vue and Codex recent enough for CD's Vue components.
+ * Check whether Codex is enabled and the wiki's MediaWiki ships Vue and Codex recent enough for
+ * CD's Vue components.
  * MediaWiki 1.44 ships the versions package.json pins, so that the components are compiled and
  * type-checked against them.
  *
  * @returns {boolean}
  */
 export function canUseCodex() {
-	return cd.utils.isMwVersionEqualOrHigher('1.44')
+	return cd.g.codexEnabled && cd.utils.isMwVersionEqualOrHigher('1.44')
 }
 
 /**

@@ -251,6 +251,9 @@ const globalProperties = {
 
 	debug: getQueryParamBooleanValue('cddebug') ?? IS_DEV,
 
+	/** Use `cdcodex=0` to exercise the OOUI fallback on any MediaWiki version. */
+	codexEnabled: getQueryParamBooleanValue('cdcodex') !== false,
+
 	isArchive: getQueryParamBooleanValue('cdarchive'),
 
 	/**

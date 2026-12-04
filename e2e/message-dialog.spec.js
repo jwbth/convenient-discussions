@@ -7,6 +7,19 @@ import { setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
 const preCodexMediaWikiVersion = '1.43.0'
 
 /**
+ * Open the talk page with onboarding and desktop notifications suppressed.
+ *
+ * @param {import('@playwright/test').Page} page
+ * @param {string} [query]
+ */
+async function loadTalkPage(page, query = '') {
+	await setupConvenientDiscussions(page, {
+		url: TEST_PAGES.JWBTH_TEST + query,
+		settings: { commentDisplay: 'spacious', desktopNotifications: 'none' },
+	})
+}
+
+/**
  * Show a message dialog and keep the promise of the action it resolves with on the page.
  *
  * @param {import('@playwright/test').Page} page
@@ -24,16 +37,21 @@ async function showMessageDialog(page, message) {
 test.describe('Message dialog', () => {
 	test.beforeEach(async ({ page }) => {
 		await interceptUserOptionWrites(page)
-		// Keep the onboarding and desktop notifications dialogs from showing at boot.
-		await setupConvenientDiscussions(page, {
-			url: TEST_PAGES.JWBTH_TEST,
-			settings: { commentDisplay: 'spacious', desktopNotifications: 'none' },
-		})
 	})
 
-	for (const legacy of [false, true]) {
-		test(`${legacy ? 'OOUI' : 'Codex'} resolves a message with the picked action or dismissal`, async ({ page }) => {
-			if (legacy) {
+	for (const { scenario, query, oldMediaWiki, dialogClass } of [
+		{ scenario: 'Codex by default', dialogClass: /\bcdx-dialog\b/ },
+		{ scenario: 'OOUI with Codex disabled', query: '?cdcodex=0', dialogClass: /\boo-ui-dialog\b/ },
+		{
+			scenario: 'OOUI on old MediaWiki even with cdcodex=1',
+			query: '?cdcodex=1',
+			oldMediaWiki: true,
+			dialogClass: /\boo-ui-dialog\b/,
+		},
+	]) {
+		test(`${scenario} resolves a message with the picked action or dismissal`, async ({ page }) => {
+			await loadTalkPage(page, query)
+			if (oldMediaWiki) {
 				await page.evaluate((version) => window.mw.config.set('wgVersion', version), preCodexMediaWikiVersion)
 			}
 			const dialog = page.getByRole('dialog').filter({
@@ -41,7 +59,7 @@ test.describe('Message dialog', () => {
 			})
 
 			await showMessageDialog(page, 'First question')
-			await expect(dialog).toHaveClass(legacy ? /\boo-ui-dialog\b/ : /\bcdx-dialog\b/)
+			await expect(dialog).toHaveClass(dialogClass)
 			await dialog.getByRole('button', { name: 'No', exact: true }).click()
 			await expect(dialog).toBeHidden()
 			expect(await page.evaluate(() => window.messageDialogAction)).toBe('reject')
@@ -55,6 +73,7 @@ test.describe('Message dialog', () => {
 	}
 
 	test('gives Esc back to the dialog below once the dialog above closes', async ({ page }) => {
+		await loadTalkPage(page)
 		await page.evaluate(() => {
 			window.belowMessageDialogAction = window.convenientDiscussions.tests.showMessageDialog('Below')
 		})
@@ -74,6 +93,7 @@ test.describe('Message dialog', () => {
 	})
 
 	test('opens simultaneous messages in order and preserves HTML content', async ({ page }) => {
+		await loadTalkPage(page)
 		await page.evaluate(() => {
 			const showMessage = window.convenientDiscussions.tests.showMessageDialog
 			window.belowMessageDialogAction = showMessage($('<b>').text('First message'))
@@ -92,8 +112,8 @@ test.describe('Message dialog', () => {
 
 	for (const legacy of [false, true]) {
 		test(`opens the comment diff with focus inside the ${legacy ? 'OOUI' : 'Codex'} dialog and no focused link`, async ({ page }) => {
-			await page.evaluate((legacyVersion) => {
-				if (legacyVersion) window.mw.config.set('wgVersion', legacyVersion)
+			await loadTalkPage(page, legacy ? '?cdcodex=0' : '')
+			await page.evaluate(() => {
 				const comment = /** @type {import('../src/Comment.js').default} */ (
 					/** @type {unknown} */ (window.convenientDiscussions.comments[0])
 				)
@@ -103,7 +123,7 @@ test.describe('Message dialog', () => {
 				source.compareRevisions = async () => ''
 				comment.scrubDiff = () => $('<div>').append($('<div class="diff-addedline">').text('A change'))
 				comment.markAsChanged('changed', true, 1, /** @type {import('../src/updateChecker.js').CommentsData} */ ({}))
-			}, legacy ? preCodexMediaWikiVersion : undefined)
+			})
 			await page.locator('.cd-changeNote').getByRole('button', { name: 'Diff', exact: true }).first().press('Enter')
 			const dialog = page.locator('.cd-dialog-message')
 			const links = dialog.locator('.cd-commentDiffView-below').getByRole('link')
@@ -121,6 +141,8 @@ test.describe('Message dialog', () => {
 
 	for (const legacySettings of [false, true]) {
 		test(`stacks over ${legacySettings ? 'OOUI' : 'Codex'} settings and restores focus`, async ({ page }) => {
+			await loadTalkPage(page)
+			// Exercise a Codex message over either settings implementation.
 			await page.evaluate(async (legacyVersion) => {
 				const version = window.mw.config.get('wgVersion')
 				if (legacyVersion) window.mw.config.set('wgVersion', legacyVersion)
