@@ -4,6 +4,8 @@ import { test, expect } from '@playwright/test'
 import { interceptUserOptionWrites } from './helpers/mediawiki-api.js'
 import { setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
 
+const preCodexMediaWikiVersion = '1.43.0'
+
 /**
  * Show a message dialog and keep the promise of the action it resolves with on the page.
  *
@@ -31,16 +33,21 @@ test.describe('Message dialog', () => {
 
 	for (const legacy of [false, true]) {
 		test(`${legacy ? 'OOUI' : 'Codex'} resolves a message with the picked action or dismissal`, async ({ page }) => {
-			if (legacy) await page.evaluate(() => window.mw.config.set('wgVersion', '1.43.0'))
-			const dialog = page.locator(legacy ? '.oo-ui-dialog.cd-dialog-message' : '.cdx-dialog.cd-dialog-message')
+			if (legacy) {
+				await page.evaluate((version) => window.mw.config.set('wgVersion', version), preCodexMediaWikiVersion)
+			}
+			const dialog = page.getByRole('dialog').filter({
+				has: page.getByText(/^(First|Second) question$/),
+			})
 
 			await showMessageDialog(page, 'First question')
+			await expect(dialog).toHaveClass(legacy ? /\boo-ui-dialog\b/ : /\bcdx-dialog\b/)
 			await dialog.getByRole('button', { name: 'No', exact: true }).click()
 			await expect(dialog).toBeHidden()
 			expect(await page.evaluate(() => window.messageDialogAction)).toBe('reject')
 
 			await showMessageDialog(page, 'Second question')
-			await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+			await expect(dialog.and(page.locator(':focus-within'))).toBeVisible()
 			await page.keyboard.press('Escape')
 			await expect(dialog).toBeHidden()
 			expect(await page.evaluate(() => window.messageDialogAction)).toBeUndefined()
@@ -85,8 +92,8 @@ test.describe('Message dialog', () => {
 
 	for (const legacy of [false, true]) {
 		test(`opens the comment diff with focus inside the ${legacy ? 'OOUI' : 'Codex'} dialog and no focused link`, async ({ page }) => {
-			await page.evaluate((legacyDialog) => {
-				if (legacyDialog) window.mw.config.set('wgVersion', '1.43.0')
+			await page.evaluate((legacyVersion) => {
+				if (legacyVersion) window.mw.config.set('wgVersion', legacyVersion)
 				const comment = /** @type {import('../src/Comment.js').default} */ (
 					/** @type {unknown} */ (window.convenientDiscussions.comments[0])
 				)
@@ -96,12 +103,12 @@ test.describe('Message dialog', () => {
 				source.compareRevisions = async () => ''
 				comment.scrubDiff = () => $('<div>').append($('<div class="diff-addedline">').text('A change'))
 				comment.markAsChanged('changed', true, 1, /** @type {import('../src/updateChecker.js').CommentsData} */ ({}))
-			}, legacy)
+			}, legacy ? preCodexMediaWikiVersion : undefined)
 			await page.locator('.cd-changeNote').getByRole('button', { name: 'Diff', exact: true }).first().press('Enter')
 			const dialog = page.locator('.cd-dialog-message')
 			const links = dialog.locator('.cd-commentDiffView-below').getByRole('link')
 			await expect(links).toHaveCount(2)
-			await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+			await expect(dialog.and(page.locator(':focus-within'))).toBeVisible()
 			await expect(dialog.getByRole('link').and(dialog.locator(':focus'))).toHaveCount(0)
 			if (!legacy) {
 				await page.keyboard.press('Tab')
@@ -114,15 +121,15 @@ test.describe('Message dialog', () => {
 
 	for (const legacySettings of [false, true]) {
 		test(`stacks over ${legacySettings ? 'OOUI' : 'Codex'} settings and restores focus`, async ({ page }) => {
-			await page.evaluate(async (legacy) => {
+			await page.evaluate(async (legacyVersion) => {
 				const version = window.mw.config.get('wgVersion')
-				if (legacy) window.mw.config.set('wgVersion', '1.43.0')
+				if (legacyVersion) window.mw.config.set('wgVersion', legacyVersion)
 				try {
 					await window.convenientDiscussions.tests.showSettingsDialog('notifications')
 				} finally {
 					window.mw.config.set('wgVersion', version)
 				}
-			}, legacySettings)
+			}, legacySettings ? preCodexMediaWikiVersion : undefined)
 			const settingsDialog = page.locator('.cd-dialog-settings')
 			await expect(settingsDialog).toBeVisible({ timeout: 10_000 })
 			const search = settingsDialog.getByRole('searchbox')
@@ -131,7 +138,7 @@ test.describe('Message dialog', () => {
 			const dialog = page.getByRole('dialog', { name: 'Convenient Discussions', exact: true })
 			await showMessageDialog(page, 'Question over the settings')
 			await expect(dialog).toBeVisible({ timeout: 10_000 })
-			await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+			await expect(dialog.and(page.locator(':focus-within'))).toBeVisible()
 			await page.keyboard.press('Escape')
 			await expect(dialog).toBeHidden()
 			expect(await page.evaluate(() => window.messageDialogAction)).toBeUndefined()
