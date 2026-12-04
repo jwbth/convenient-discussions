@@ -1115,6 +1115,14 @@ class Settings extends EventEmitter {
 		const { commentDisplay } = await this.load({ reuse: true })
 		if (definedAndNotNull(commentDisplay)) return
 
+		/**
+		 * @param {string} src
+		 * @param {number} height
+		 * @returns {JQuery}
+		 */
+		const createPreview = (src, height) =>
+			$('<img>').addClass('cd-rcnotice-img').attr({ src, width: 350, height })
+
 		const action = await showMessageDialog(
 			$('<div>')
 				.addClass('cd-rcnotice')
@@ -1122,23 +1130,17 @@ class Settings extends EventEmitter {
 					$('<div>')
 						.addClass('cd-rcnotice-preview')
 						.append(
-							$('<img>')
-								.attr({
-									width: 350,
-									height: 40,
-									src: '//upload.wikimedia.org/wikipedia/commons/0/08/Convenient_Discussions_comment_-_old_format.png',
-								})
-								.addClass('cd-rcnotice-img'),
+							createPreview(
+								'//upload.wikimedia.org/wikipedia/commons/0/08/Convenient_Discussions_comment_-_old_format.png',
+								40,
+							),
 							$('<div>')
 								.addClass('cd-rcnotice-arrow cd-icon')
 								.append(createIcon(cdxIconArrowDown, 30)),
-							$('<img>')
-								.attr({
-									width: 350,
-									height: 72,
-									src: '//upload.wikimedia.org/wikipedia/commons/d/da/Convenient_Discussions_comment_-_new_format.png',
-								})
-								.addClass('cd-rcnotice-img'),
+							createPreview(
+								'//upload.wikimedia.org/wikipedia/commons/d/da/Convenient_Discussions_comment_-_new_format.png',
+								72,
+							),
 						),
 					$('<div>')
 						.addClass('cd-rcnotice-text')
