@@ -565,6 +565,8 @@ export default class Page {
 	 * @param {number} revisionId Revision to mark as read (setting all newer revisions unread).
 	 */
 	async markAsRead(revisionId) {
+		if (!cd.user.isRegistered()) return
+
 		await cd.getApi().postWithEditToken({
 			action: 'setnotificationtimestamp',
 			titles: this.name,
