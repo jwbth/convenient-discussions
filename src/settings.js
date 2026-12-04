@@ -1160,6 +1160,7 @@ class Settings extends EventEmitter {
 				)
 				.children(),
 			{
+				title: cd.s('sd-commentdisplay'),
 				defaultAction: {
 					label: cd.s('educationpopup-dismiss'),
 					action: 'accept',

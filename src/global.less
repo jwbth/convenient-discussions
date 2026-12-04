@@ -73,6 +73,29 @@ a:not([href]) {
 	position: relative;
 }
 
+.cdx-dialog.cd-dialog-message--titleless {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-rows: minmax(0, 1fr) auto;
+
+	> .cdx-dialog__header {
+		grid-area: 1 / 2;
+		align-self: start;
+		padding-inline-start: 0;
+		border-block-end: 0;
+	}
+
+	> .cdx-dialog__body {
+		grid-area: 1 / 1;
+		padding-block-start: 1rem;
+		overflow-wrap: anywhere;
+	}
+
+	> .cdx-dialog__footer {
+		grid-column: 1 / -1;
+	}
+}
+
 .cd-dialog-message-textArea {
 	margin-top: 8px;
 }

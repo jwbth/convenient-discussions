@@ -515,6 +515,7 @@ class CommentFormManager extends EventEmitter {
 		if (!content?.length) return
 
 		showMessageDialog(cd.s('rd-intro'), {
+			title: cd.s('rd-title'),
 			textArea: content
 				.map(
 					(data) =>

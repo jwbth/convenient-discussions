@@ -2,7 +2,7 @@
 	<layered-dialog
 		:open="open"
 		class="cd-dialog-message"
-		:class="sizeClass"
+		:class="[sizeClass, { 'cd-dialog-message--titleless': !title }]"
 		:title="title || cd.s('script-name')"
 		:hide-title="!title"
 		:primary-action="
