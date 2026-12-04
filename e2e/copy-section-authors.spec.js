@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test'
 
+import { interceptUserOptionWrites } from './helpers/mediawiki-api.js'
 import { setupConvenientDiscussions } from './helpers/test-utils.js'
 
 test('copies the reply-to template in the current author sort order', async ({ context, page }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+	await interceptUserOptionWrites(page)
 	await setupConvenientDiscussions(page)
 
 	await page.locator('.cd-section-metadata-authorcount-link').first().click()

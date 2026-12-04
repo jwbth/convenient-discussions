@@ -37,34 +37,37 @@ test('the section authors popover toggles from the keyboard and goes away on pag
 	await expect(popover).toHaveCount(0)
 })
 
-test('copying author mentions keeps the temporary textarea offscreen', async ({
-	page,
-	context,
-}) => {
+test('copying author mentions keeps the input method toggle out of view', async ({ page, context }) => {
 	await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 	await setupConvenientDiscussions(page)
 	await page.locator('.cd-section-metadata-authorcount-link a').first().click()
 	const popover = page.locator('.cdx-popover.cd-popup-authors')
 	const copyButton = popover.locator('.cd-popup-authors-copy')
 
-	await copyButton.evaluate((button) => {
+	const toggleVisibility = await page.evaluateHandle(async () => {
+		await mw.loader.using('ext.uls.ime')
+		Reflect.get(mw, 'ime').setup()
+		Reflect.get($, 'ime').preferences.enable()
+		/** @type {boolean[]} */
+		const visibility = []
 		document.addEventListener(
 			'copy',
-			({ target }) => {
-				if (target instanceof HTMLTextAreaElement) {
-					button.setAttribute(
-						'data-copy-textarea-offscreen',
-						String(target.getBoundingClientRect().bottom < 0),
+			() => {
+				for (const toggle of document.querySelectorAll('.imeselector')) {
+					const { top, right, bottom, left } = toggle.getBoundingClientRect()
+					visibility.push(
+						bottom > 0 && right > 0 && top < window.innerHeight && left < window.innerWidth,
 					)
 				}
 			},
 			{ once: true },
 		)
+
+		return visibility
 	})
 	await copyButton.click()
 
-	await expect(copyButton).toHaveAttribute('data-copy-textarea-offscreen', 'true')
+	expect(await toggleVisibility.jsonValue()).toEqual([false])
 	await expect(copyButton).toBeFocused()
 	await expect(popover).toBeVisible()
-	expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^\{\{Ping\|/i)
 })
