@@ -159,9 +159,3 @@ async function handleKeydown(event) {
 	getChipElements()[nextIndex]?.focus()
 }
 </script>
-
-<style lang="less">
-.cd-settings-chipInput [draggable='true'] {
-	cursor: grab;
-}
-</style>

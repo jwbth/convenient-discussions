@@ -298,19 +298,3 @@ onMounted(() => {
 	}, describeError)
 })
 </script>
-
-<style lang="less">
-.cd-dialog-moveSection-suggestions {
-	display: flex;
-	flex-wrap: wrap;
-	margin-block: 4px 12px;
-}
-
-.cd-dialog-moveSection .cdx-checkbox {
-	margin-block: 8px;
-}
-
-.cd-autocompleteContainer[inert] {
-	visibility: hidden;
-}
-</style>

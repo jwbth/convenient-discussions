@@ -134,9 +134,3 @@ watch(messageRef, (element) => {
 	fireContentHooks(props.message)
 }, { flush: 'post' })
 </script>
-
-<style lang="less">
-.cd-dialog-message-content:focus {
-	outline: none;
-}
-</style>

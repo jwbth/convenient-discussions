@@ -1,0 +1,38 @@
+.cd-settings-field {
+	display: flow-root;
+
+	.cdx-field {
+		margin-block-start: 0;
+		min-inline-size: 0;
+	}
+
+	.cd-settings-search-jump {
+		float: inline-end;
+		margin-inline-start: 4px;
+	}
+
+	&:not(.cd-settings-field--labelless) .cd-settings-search-jump {
+		// Center the button on the first line of the Codex label (1.375em).
+		translate: 0 calc(0.6875em - 50%);
+	}
+}
+
+.cd-settings-number {
+	display: flex;
+	gap: 4px;
+	inline-size: min(14em, 100%);
+}
+
+.cd-settings-number-input {
+	min-inline-size: 0;
+	flex: 1;
+
+	input {
+		appearance: textfield;
+
+		&::-webkit-inner-spin-button,
+		&::-webkit-outer-spin-button {
+			appearance: none;
+		}
+	}
+}

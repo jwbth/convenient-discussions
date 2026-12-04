@@ -1,0 +1,39 @@
+.cdx-dialog.cd-dialog-small {
+	max-width: 24rem;
+}
+
+.cdx-dialog.cd-processDialog > .cdx-dialog__header {
+	padding: 0;
+}
+
+.cd-processDialog-header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	padding: 12px 16px;
+
+	.cdx-dialog__header__title {
+		flex: 1;
+	}
+}
+
+.cd-processDialog-actions,
+.cd-processDialog-errorActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.cd-processDialog-progress {
+	margin-block-end: 12px;
+}
+
+.cd-processDialog-panel:focus {
+	outline: none;
+}
+
+.cd-processDialog-errorActions {
+	justify-content: end;
+	margin-block-start: 12px;
+}
