@@ -8,7 +8,7 @@ import { loadScreenshotBuild, openScreenshotPage } from './helpers/screenshot-pa
 
 const captures = [
 	// Keep the insert-button examples in view below the newer comment-form controls.
-	{ tab: 'Comment form', filename: 'settings-dialog.png', height: '56.75rem' },
+	{ tab: 'Comment form', filename: 'settings-dialog-comment-form.png', height: '56.75rem' },
 	{ tab: 'Talk page', filename: 'settings-dialog-talk-page.png', height: '' },
 ]
 
