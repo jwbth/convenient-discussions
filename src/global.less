@@ -120,9 +120,8 @@ a:not([href]) {
 }
 
 .cd-settings-search-jump.oo-ui-buttonWidget {
-	margin-inline-start: 2px;
-	transform: translateY(-1px);
-	vertical-align: middle;
+	float: inline-end;
+	margin-inline: 4px 0;
 
 	> .oo-ui-buttonElement-button {
 		display: inline-flex;
@@ -132,19 +131,27 @@ a:not([href]) {
 	}
 }
 
+.cd-field-labelless .cd-settings-search-jump.oo-ui-buttonWidget {
+	margin-block-start: 4px;
+}
+
 .cd-dialog-settings .oo-ui-outlineSelectWidget {
 	height: auto;
 }
 
-// Make the empty space between lines of checkbox labels clickable, T312740
-.cd-dialog-settings
-	.oo-ui-fieldLayout-header
-	> .oo-ui-labelElement-label:first-child {
-	display: inline-block;
+.cd-dialog-settings .oo-ui-fieldLayout-header {
+	> .cd-settings-search-jump.oo-ui-buttonWidget {
+		// Center the button on the first line of the OOUI label (20px).
+		translate: 0 calc(10px - 50%);
+	}
 
-	// Let the search arrow share the label's last line when it fits.
-	&:has(+ .cd-settings-search-jump) {
-		display: inline;
+	// Make the empty space between lines of checkbox labels clickable, T312740
+	> .oo-ui-labelElement-label:first-child {
+		display: inline-block;
+	}
+
+	> .cd-settings-search-jump + .oo-ui-labelElement-label {
+		display: flow-root;
 	}
 }
 

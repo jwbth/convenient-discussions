@@ -215,6 +215,11 @@ function adjustNumber(direction) {
 		float: inline-end;
 		margin-inline-start: 4px;
 	}
+
+	&:not(.cd-settings-field--labelless) .cd-settings-search-jump {
+		// Center the button on the first line of the Codex label (1.375em).
+		translate: 0 calc(0.6875em - 50%);
+	}
 }
 
 .cd-settings-number {

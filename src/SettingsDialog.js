@@ -566,7 +566,7 @@ export default function getSettingsDialogClass() {
 						button.$button.append(createIcon(cdxIconArrowNext, 16).attr('aria-hidden', 'true'))
 						button.on('click', () => this.goToSetting(name))
 						const $anchor = settingLabel ? field.$label : input.$element
-						$anchor.after(button.$element)
+						$anchor.parent().prepend(button.$element)
 
 						return field.$element
 					})

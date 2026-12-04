@@ -121,28 +121,68 @@ test('settings search shows every setting when the settings page name matches', 
 	await expect(results.getByRole('radio')).toHaveCount(6)
 })
 
-test('settings search aligns jump arrows across indentation levels', async ({ page }) => {
-	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=en`)
-	await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog())
+for (const legacy of [false, true]) {
+	for (const theme of ['day', 'night']) {
+		test(`settings search aligns ${legacy ? 'OOUI' : 'Codex'} jump arrows in the ${theme} theme`, async ({ page }) => {
+			const url = `${TEST_PAGES.JWBTH_TEST}?uselang=en&useskin=vector-2022`
+			await setupConvenientDiscussions(page, legacy ? `${url}&cdcodex=0` : url)
+			await page.evaluate((theme) => {
+				const { classList } = document.documentElement
+				classList.remove('skin-theme-clientpref-day', 'skin-theme-clientpref-night', 'skin-theme-clientpref-os')
+				classList.add(`skin-theme-clientpref-${theme}`)
+			}, theme)
+			await page.evaluate(() => window.convenientDiscussions.tests.showSettingsDialog())
 
-	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
-	await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('talk page')
-	const topLevel = dialog.getByRole('button', {
-		name: 'Go to the setting “Allow to collapse threads”', exact: true,
-	})
-	const indented = dialog.getByRole('button', {
-		name: 'Go to the setting “Autocollapse threads at level”', exact: true,
-	})
-	const twiceIndented = dialog.getByRole('button', { name: 'Go to setting', exact: true })
-	await expect(topLevel).toBeVisible()
-	await expect(indented).toBeVisible()
-	await expect(twiceIndented).toBeVisible()
+			const dialog = page.locator('.cd-dialog-settings')
+			await expect(dialog).toHaveClass(legacy ? /\boo-ui-dialog\b/ : /\bcdx-dialog\b/)
+			const search = dialog.getByRole('searchbox', { name: 'Search settings' })
+			const [topLevel, indented, mutedUsers] = [
+				'Allow to collapse threads',
+				'Autocollapse threads at level',
+				'Autocollapse threads started by muted users',
+			].map((label) => dialog.getByRole('button', {
+				name: `Go to the setting “${label}”`, exact: true,
+			}))
 
-	const rightEdges = await topLevel.or(indented).or(twiceIndented).evaluateAll((buttons) =>
-		buttons.map((button) => button.getBoundingClientRect().right),
-	)
-	expect(Math.max(...rightEdges)).toBeCloseTo(Math.min(...rightEdges), 1)
-})
+			await search.fill('thr')
+			for (const width of [1280, 420]) {
+				await page.setViewportSize({ width, height: 720 })
+				for (const arrow of [topLevel, indented, mutedUsers]) {
+					await expect(arrow).toBeVisible()
+					const { offset, wraps } = await arrow.evaluate((button) => {
+						const field = button.closest('.cd-settings-field, .oo-ui-fieldLayout')
+						const label = field?.querySelector(
+							'.cdx-label__label, .oo-ui-fieldLayout-header > .oo-ui-labelElement-label',
+						)
+						if (!label) throw new Error('Missing settings label')
+						const range = document.createRange()
+						range.selectNodeContents(label)
+						const lines = Array.from(range.getClientRects())
+						const firstLine = lines[0]
+						const icon = button.querySelector('svg')
+						if (!icon) throw new Error('Missing jump icon')
+						const { y, height } = icon.getBoundingClientRect()
+						return {
+							offset: Math.abs(y + height / 2 - (firstLine.y + firstLine.height / 2)),
+							wraps: lines.some((line) => line.y > firstLine.y),
+						}
+					})
+					expect(offset).toBeLessThanOrEqual(1)
+					if (width === 420 && arrow === mutedUsers) expect(wraps).toBe(true)
+				}
+			}
+
+			await search.fill('talk page')
+			const twiceIndented = dialog.getByRole('button', { name: 'Go to setting', exact: true })
+			await expect(twiceIndented).toBeVisible()
+			const rightEdges = await topLevel.or(indented).or(twiceIndented).evaluateAll((buttons) =>
+				buttons.map((button) => button.getBoundingClientRect().right),
+			)
+			expect(rightEdges).toHaveLength(3)
+			expect(Math.max(...rightEdges)).toBeCloseTo(Math.min(...rightEdges), 1)
+		})
+	}
+}
 
 test('settings search reports when no settings match', async ({ page }) => {
 	await setupConvenientDiscussions(page, `${TEST_PAGES.JWBTH_TEST}?uselang=en`)
