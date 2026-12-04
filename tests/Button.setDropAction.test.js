@@ -21,7 +21,7 @@ describe('Button#setDropAction', () => {
 	let dropAction
 
 	beforeEach(() => {
-		button = new Button({ label: 'Reply' })
+		button = new Button({ element: document.createElement('span'), label: 'Reply' })
 		dropAction = { accepts: vi.fn(() => true), drop: vi.fn() }
 		button.setDropAction(dropAction)
 	})
@@ -31,7 +31,8 @@ describe('Button#setDropAction', () => {
 		button.buttonElement.dispatchEvent(event)
 		expect(event.defaultPrevented).toBe(true)
 		expect(event.dataTransfer?.dropEffect).toBe('copy')
-		expect(button.element.classList.contains('cd-button-dropTarget')).toBe(true)
+		expect(button.buttonElement.classList.contains('cd-button-dropTarget')).toBe(true)
+		expect(button.element.classList.contains('cd-button-dropTarget')).toBe(false)
 	})
 
 	test('rejects a drag with data it does not accept', () => {
@@ -39,7 +40,7 @@ describe('Button#setDropAction', () => {
 		const event = createDragEvent('dragover')
 		button.buttonElement.dispatchEvent(event)
 		expect(event.defaultPrevented).toBe(false)
-		expect(button.element.classList.contains('cd-button-dropTarget')).toBe(false)
+		expect(button.buttonElement.classList.contains('cd-button-dropTarget')).toBe(false)
 	})
 
 	test('rejects a drag when disabled', () => {
@@ -55,7 +56,7 @@ describe('Button#setDropAction', () => {
 		button.buttonElement.dispatchEvent(event)
 		expect(event.defaultPrevented).toBe(true)
 		expect(dropAction.drop).toHaveBeenCalledWith(event.dataTransfer)
-		expect(button.element.classList.contains('cd-button-dropTarget')).toBe(false)
+		expect(button.buttonElement.classList.contains('cd-button-dropTarget')).toBe(false)
 	})
 
 	test('keeps the highlight while the drag moves onto a child', () => {
@@ -63,9 +64,9 @@ describe('Button#setDropAction', () => {
 		button.buttonElement.append(child)
 		button.buttonElement.dispatchEvent(createDragEvent('dragover'))
 		button.buttonElement.dispatchEvent(createDragEvent('dragleave', { relatedTarget: child }))
-		expect(button.element.classList.contains('cd-button-dropTarget')).toBe(true)
+		expect(button.buttonElement.classList.contains('cd-button-dropTarget')).toBe(true)
 		button.buttonElement.dispatchEvent(createDragEvent('dragleave'))
-		expect(button.element.classList.contains('cd-button-dropTarget')).toBe(false)
+		expect(button.buttonElement.classList.contains('cd-button-dropTarget')).toBe(false)
 	})
 
 	test('stops being a drop target when unset', () => {

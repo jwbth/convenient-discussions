@@ -301,7 +301,7 @@ class Button {
 				event.type === 'dragleave' &&
 				!this.buttonElement.contains(/** @type {Node | null} */ (event.relatedTarget))
 			) {
-				this.element.classList.remove('cd-button-dropTarget')
+				this.buttonElement.classList.remove('cd-button-dropTarget')
 			}
 			if (
 				event.type === 'dragleave' ||
@@ -313,12 +313,12 @@ class Button {
 
 			event.preventDefault()
 			if (event.type === 'drop') {
-				this.element.classList.remove('cd-button-dropTarget')
+				this.buttonElement.classList.remove('cd-button-dropTarget')
 				event.stopPropagation()
 				dropAction.drop(dataTransfer)
 			} else {
 				dataTransfer.dropEffect = 'copy'
-				this.element.classList.add('cd-button-dropTarget')
+				this.buttonElement.classList.add('cd-button-dropTarget')
 			}
 		}
 		for (const type of Button.dragEventTypes) {
