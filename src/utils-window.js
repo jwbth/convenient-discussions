@@ -935,8 +935,13 @@ export function getHigherNodeAndOffsetInSelection(selection) {
 export function copyText(text, messages, container = document.body) {
 	const activeElement = document.activeElement
 
+	// Keep any input method selector attached on focus outside the viewport.
 	// eslint-disable-next-line no-one-time-vars/no-one-time-vars
-	const $textarea = $('<textarea>').val(text).appendTo(container).trigger('select')
+	const $textarea = $('<textarea>')
+		.css({ position: 'fixed', top: '-9999px' })
+		.val(text)
+		.appendTo(container)
+		.trigger('select')
 	// eslint-disable-next-line @typescript-eslint/no-deprecated
 	const successful = document.execCommand('copy')
 	$textarea.remove()
