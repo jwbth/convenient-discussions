@@ -5,7 +5,7 @@ description: Use when the user asks to publish a CD release.
 
 Publishing a GitHub release triggers [`prod-build.yml`](../../../.github/workflows/prod-build.yml), which builds, tests, and deploys to the wikis. `deploy.js` takes the version from the release's tag for its edit summaries.
 
-1. `git pull --rebase --autostash origin main`: Translatewiki pushes localisation commits to `origin`. Resolve trivial conflicts yourself; on a non-trivial one, stop and ask the user. Then `git push origin main`.
+1. `git fetch origin main`. If `origin/main` is an ancestor of `HEAD`, skip to the push. Otherwise `git pull --rebase=merges --autostash origin main`: Translatewiki pushes localisation commits to `origin`, and a plain `--rebase` would flatten your merges into conflicts they already resolved. Resolve trivial conflicts yourself; on a non-trivial one, stop and ask the user. Then `git push origin main`.
 2. Find the previous release: `gh release list --limit 1 --json tagName -q '.[0].tagName'`.
 3. Pick the version: minor bump if `git log <prev>..HEAD` has any `feat` commit that isn't reverted, patch bump otherwise. If any commit is breaking (`!` before the colon, or `BREAKING CHANGE` in the body), stop and ask the user.
 4. Create the release on the pushed commit, title equal to the tag:
