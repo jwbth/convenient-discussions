@@ -11,6 +11,7 @@ test.beforeEach(async ({ page }) => {
 test('the section authors popover toggles from the keyboard and goes away on page reboot', async ({
 	page,
 }) => {
+	await interceptUserOptionWrites(page)
 	await setupConvenientDiscussions(page)
 
 	const button = page.locator('.cd-section-metadata-authorcount-link a').first()
@@ -31,7 +32,12 @@ test('the section authors popover toggles from the keyboard and goes away on pag
 	await expect(button).toBeFocused()
 	await expect(button).toHaveAttribute('aria-expanded', 'false')
 
-	await page.keyboard.press('Enter')
+	await button.press('Enter')
+	await expect(popover).toBeVisible()
+	await page.locator('#firstHeading').click()
+	await expect(popover).toBeHidden()
+
+	await button.press('Enter')
 	await expect(popover).toBeVisible()
 	await page.evaluate(() => window.convenientDiscussions.tests.controller.rebootPage())
 	await expect(popover).toHaveCount(0)

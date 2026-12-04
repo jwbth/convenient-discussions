@@ -1,10 +1,12 @@
 // @ts-check
 import { test, expect } from '@playwright/test'
 
+import { interceptUserOptionWrites } from './helpers/mediawiki-api.js'
 import { openReplyForms, setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
 
 test.describe('Comment form help popover', () => {
 	test.beforeEach(async ({ page }) => {
+		await interceptUserOptionWrites(page)
 		await setupConvenientDiscussions(page, { url: TEST_PAGES.JWBTH_TEST })
 	})
 
@@ -30,6 +32,11 @@ test.describe('Comment form help popover', () => {
 		await expect(helpButton).toBeFocused()
 		await expect(helpButton).toHaveAttribute('aria-expanded', 'false')
 		await expect(form).toBeVisible()
+
+		await helpButton.press('Enter')
+		await expect(popover).toBeVisible()
+		await page.locator('#firstHeading').click()
+		await expect(popover).toBeHidden()
 	})
 
 	test('shows one form\'s popover at a time and toggles it with its button', async ({ page }) => {
