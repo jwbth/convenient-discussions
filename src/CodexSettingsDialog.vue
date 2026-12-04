@@ -140,7 +140,7 @@ const activePanel = /** @type {Readonly<import('vue').ShallowRef<HTMLElement[] |
 
 /** @type {import('vue').Ref<string | undefined>} */
 const highlightedSetting = ref()
-let initialFocusPending = Boolean(props.settingName)
+let initialFocusPending = true
 let searchHandledEscape = false
 
 /** @type {import('vue').ShallowRef<import('./settings').UiPageData[]>} */
@@ -295,12 +295,10 @@ function getSettingFocus(content, name) {
 function getPanelFocus(content) {
 	if (panel.value !== 'settings' || !initialFocusPending) return
 
-	const target = getSettingFocus(content.querySelector('.cd-settings-page') ?? undefined, props.settingName)
-	if (target) {
-		initialFocusPending = false
-	}
+	initialFocusPending = false
 
-	return target
+	return getSettingFocus(content.querySelector('.cd-settings-page') ?? undefined, props.settingName) ??
+		searchRegion.value?.querySelector('input') ?? undefined
 }
 
 /**

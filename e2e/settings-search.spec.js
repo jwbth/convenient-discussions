@@ -27,6 +27,7 @@ test('settings search groups live controls and edits enable Save', async ({ page
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
 	const search = dialog.getByRole('searchbox', { name: 'Search settings' })
 	await expect(search).toHaveValue('')
+	await expect(search).toBeFocused()
 	await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
 
 	await search.fill('  CoMmEnTs  ')
@@ -136,6 +137,7 @@ for (const legacy of [false, true]) {
 			const dialog = page.locator('.cd-dialog-settings')
 			await expect(dialog).toHaveClass(legacy ? /\boo-ui-dialog\b/ : /\bcdx-dialog\b/)
 			const search = dialog.getByRole('searchbox', { name: 'Search settings' })
+			await expect(search).toBeFocused()
 			const [topLevel, indented, mutedUsers] = [
 				'Allow to collapse threads',
 				'Autocollapse threads at level',

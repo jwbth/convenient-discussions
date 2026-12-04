@@ -242,6 +242,9 @@ export default function getSettingsDialogClass() {
 				this.actions.setAbilities({ close: true })
 
 				this.popPending()
+				if (!this.settingName) {
+					this.searchInput.focus()
+				}
 
 				controller.addPreventUnloadCondition('dialog', () => this.isUnsaved())
 			})
