@@ -110,31 +110,31 @@ test.describe('Copy link', () => {
 		// Check initial fields
 		const wikilinkInput = dialog.getByLabel('Wikilink from another page', { exact: true })
 		await expect(wikilinkInput).toHaveValue(
-			'[[User talk:JWBTH/CD test page#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024100|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
+			'[[User talk:JWBTH/CD test page#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024200|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
 		)
 
 		const wikilinkSamePageInput = dialog.getByLabel('Wikilink from the same page', { exact: true })
 		await expect(wikilinkSamePageInput).toHaveValue(
-			'[[#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024100|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
+			'[[#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024200|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
 		)
 
 		const permanentWikilinkInput = dialog.getByLabel('Permanent wikilink', { exact: true })
 		await expect(permanentWikilinkInput).toHaveValue(
-			'[[Special:GoToComment/c-Jack who built the house-20250827060900-Jack who built the house-20241120024100|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
+			'[[Special:GoToComment/c-Jack who built the house-20250827060900-Jack who built the house-20241120024200|Jack who built the house @ 06:09, 27 August 2025 (UTC)]]',
 		)
 
 		const regularLinkInput = dialog.getByLabel('Regular link', { exact: true })
 		await expect(regularLinkInput).toHaveValue(
-			'https://test.wikipedia.org/wiki/User_talk:JWBTH/CD_test_page#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024100',
+			'https://test.wikipedia.org/wiki/User_talk:JWBTH/CD_test_page#c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024200',
 		)
 
 		const permanentLinkInput = dialog.getByLabel('Permanent link', { exact: true })
 		await expect(permanentLinkInput).toHaveValue(
-			'https://test.wikipedia.org/wiki/Special:GoToComment/c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024100',
+			'https://test.wikipedia.org/wiki/Special:GoToComment/c-Jack_who_built_the_house-20250827060900-Jack_who_built_the_house-20241120024200',
 		)
 
-		// The "Diff" tab shows a progress bar until the diff loads.
-		const diffTab = dialog.getByRole('tab', { name: 'Diff' })
+		// The "Diff link" tab shows a progress bar until the diff loads.
+		const diffTab = dialog.getByRole('tab', { name: 'Diff link', exact: true })
 
 		await diffTab.click()
 		await expect(diffTab).toHaveAttribute('aria-selected', 'true')
