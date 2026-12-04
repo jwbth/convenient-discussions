@@ -1,6 +1,6 @@
 import Button from './Button'
 
-/** A navigation panel button with feedback on activation. */
+/** A navigation panel button with feedback for keyboard activation. */
 export default class NavPanelButton extends Button {
 	/**
 	 * @type {number | undefined}
@@ -22,7 +22,9 @@ export default class NavPanelButton extends Button {
 	 */
 	maybeExecuteAction(action, event) {
 		super.maybeExecuteAction((actionEvent, button) => {
-			if (action(actionEvent, button) !== false) this.flashPress(actionEvent.shiftKey)
+			if (action(actionEvent, button) !== false && actionEvent instanceof KeyboardEvent) {
+				this.flashPress(actionEvent.shiftKey)
+			}
 		}, event)
 	}
 
