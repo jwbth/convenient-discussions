@@ -141,7 +141,7 @@ test.each([false, true])(
 			const event = new KeyboardEvent('keydown', { keyCode: 83, shiftKey })
 			vi.mocked(commentManager.goToNewCommentInDirection).mockReturnValueOnce(false)
 			controller.emit('keyDown', event)
-			expect(button?.classList.contains('cd-navPanel-keyboardPressed')).toBe(false)
+			expect(button?.classList.contains('cd-navPanel-pressed')).toBe(false)
 		}
 
 		const [newComment] = commentManager.getAll()
@@ -151,7 +151,7 @@ test.each([false, true])(
 		const button = document.getElementById(
 			separateButtons ? 'cd-navPanel-jumpToLastButton' : 'cd-navPanel-nextButton',
 		)
-		expect(button?.classList.contains('cd-navPanel-keyboardPressed')).toBe(true)
+		expect(button?.classList.contains('cd-navPanel-pressed')).toBe(true)
 	},
 )
 

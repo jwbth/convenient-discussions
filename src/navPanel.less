@@ -81,7 +81,7 @@
 		background-color: var(--background-color-interactive, #eaecf0);
 	}
 
-	&.cd-navPanel-keyboardPressed {
+	&.cd-navPanel-pressed {
 		background-color: var(--background-color-interactive-subtle--active, #dadde3);
 	}
 
@@ -119,7 +119,7 @@
 }
 
 .cd-navPanel-newCommentButton {
-	@jumpActionSelectors: ~'.cd-navPanel-combinedJump:is(.cd-navPanel-shift:hover *, .cd-navPanel-longPress, .cd-navPanel-keyboardShift)';
+	@jumpActionSelectors: ~'.cd-navPanel-combinedJump:is(.cd-navPanel-shift:hover *, .cd-navPanel-longPress, .cd-navPanel-pressedShift)';
 
 	touch-action: manipulation;
 
@@ -135,7 +135,7 @@
 		color: var(--color-disabled, #72777d);
 		cursor: default;
 
-		&:not(.cd-navPanel-keyboardPressed) {
+		&:not(.cd-navPanel-pressed) {
 			background-color: transparent;
 		}
 	}

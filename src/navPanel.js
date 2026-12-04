@@ -124,7 +124,7 @@ class NavPanel {
 
 					// R
 					if (keyCombination(event, 82)) {
-						state.refreshButton.flashKeyboardPress()
+						state.refreshButton.flashPress()
 						this.refreshClick()
 					}
 
@@ -143,22 +143,22 @@ class NavPanel {
 						if (useSeparateButton) {
 							const button =
 								direction === 'previous' ? state.jumpToFirstButton : state.jumpToLastButton
-							button.flashKeyboardPress()
+							button.flashPress()
 						} else {
-							state[`${direction}Button`].flashKeyboardPress(event.shiftKey)
+							state[`${direction}Button`].flashPress(event.shiftKey)
 						}
 					}
 
 					// F
 					if (keyCombination(event, 70)) {
-						state.firstUnreadButton.flashKeyboardPress()
+						state.firstUnreadButton.flashPress()
 						commentManager.goToFirstUnreadComment()
 					}
 
 					// C
 					if (keyCombination(event, 67)) {
 						event.preventDefault()
-						state.commentFormButton.flashKeyboardPress()
+						state.commentFormButton.flashPress()
 						commentFormManager.goToNextCommentForm(true)
 					}
 				})

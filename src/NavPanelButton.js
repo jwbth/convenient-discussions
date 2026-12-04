@@ -1,12 +1,12 @@
 import Button from './Button'
 
-/** A navigation panel button with feedback for keyboard activation. */
+/** A navigation panel button with feedback on activation. */
 export default class NavPanelButton extends Button {
 	/**
 	 * @type {number | undefined}
 	 * @private
 	 */
-	keyboardPressTimeout
+	pressFlashTimeout
 
 	/** @param {import('./Button').ButtonConfig} config */
 	constructor({ classes = [], ...config }) {
@@ -20,19 +20,19 @@ export default class NavPanelButton extends Button {
 	 */
 	maybeExecuteAction(action, event) {
 		super.maybeExecuteAction((actionEvent, button) => {
-			if (actionEvent instanceof KeyboardEvent) this.flashKeyboardPress(actionEvent.shiftKey)
+			this.flashPress(actionEvent.shiftKey)
 			action(actionEvent, button)
 		}, event)
 	}
 
 	/** @param {boolean} [shifted] Whether to display the Shift action on navigation arrows. */
-	flashKeyboardPress(shifted = false) {
+	flashPress(shifted = false) {
 		const { classList } = this.element
-		classList.add('cd-navPanel-keyboardPressed')
-		classList.toggle('cd-navPanel-keyboardShift', shifted)
-		clearTimeout(this.keyboardPressTimeout)
-		this.keyboardPressTimeout = window.setTimeout(() => {
-			classList.remove('cd-navPanel-keyboardPressed', 'cd-navPanel-keyboardShift')
+		classList.add('cd-navPanel-pressed')
+		classList.toggle('cd-navPanel-pressedShift', shifted)
+		clearTimeout(this.pressFlashTimeout)
+		this.pressFlashTimeout = window.setTimeout(() => {
+			classList.remove('cd-navPanel-pressed', 'cd-navPanel-pressedShift')
 		}, 300)
 	}
 }
