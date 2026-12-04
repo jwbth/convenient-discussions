@@ -427,6 +427,11 @@ async function openReplyForms(page, commentIndexes) {
 		.toBe(true)
 }
 
+/** @param {import('@playwright/test').Page} page */
+function canUnload(page) {
+	return page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+}
+
 export {
 	DEV_STARTUP_URL,
 	TEST_PAGES,
@@ -446,4 +451,5 @@ export {
 	openSectionMoreMenu,
 	getSectionButtonContainer,
 	openReplyForms,
+	canUnload,
 }

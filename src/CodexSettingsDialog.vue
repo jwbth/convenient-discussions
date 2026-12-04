@@ -8,10 +8,13 @@
 		:get-panel-focus="getPanelFocus"
 		size="larger"
 		class="cd-dialog-settings"
-		@click.capture="highlightedSetting = undefined"
+		@pointerdown.capture="highlightedSetting = undefined"
+		@keydown.enter.capture="highlightedSetting = undefined"
+		@keydown.space.capture="highlightedSetting = undefined"
 	>
 		<template v-if="panel === 'settings' && values && abilities">
 			<div
+				ref="searchRegion"
 				class="cd-settings-search"
 				@keydown.esc="clearSearchOnEscape"
 				@keyup.esc="keepEscapeInSearch"
@@ -22,59 +25,73 @@
 					:start-icon="cdxIconSearch"
 					:aria-label="cd.s('sd-search-placeholder')"
 					:placeholder="cd.s('sd-search-placeholder')"
-					clearable
 				/>
+				<cdx-button
+					v-if="searchInput"
+					class="cd-settings-search-clear"
+					type="button"
+					weight="quiet"
+					:aria-label="cd.s('sd-search-clear')"
+					@click="clearSearch"
+				>
+					<cdx-icon :icon="cdxIconClear" />
+				</cdx-button>
 			</div>
-			<cdx-tabs :active="activePage" @update:active="selectPage" @click="endSearchOnTabClick">
-				<cdx-tab v-for="page in pages" :key="page.name" :name="page.name" :label="page.label">
-					<div v-if="!query && activePage === page.name" ref="activePanel" class="cd-settings-page">
+			<component
+				:is="query ? 'div' : CdxTabs"
+				v-bind="query ? { class: 'cd-settings-searchResults' } : { active: activePage }"
+				@update:active="selectPage"
+			>
+				<component
+					:is="query ? 'section' : CdxTab"
+					v-for="page in query ? results : pages"
+					:key="page.name"
+					v-bind="query ? {} : { name: page.name, label: page.label }"
+				>
+					<h3 v-if="query">
+						<settings-dialog-text :content="page.label" :query="query" />
+					</h3>
+					<div v-if="query || activePage === page.name" ref="activePanel" class="cd-settings-page">
 						<codex-setting-field
 							v-for="field in page.controls"
 							:key="field.name"
 							:field="field"
-							:value="field.type === 'button' ? undefined : values[field.name]"
+							:value="getControlValue(field)"
 							:disabled="abilities.disabled.has(field.name)"
 							:fallback-label="getFallbackLabel(field)"
+							:query="query"
 							:class="{ 'cd-setting-highlight': highlightedSetting === field.name }"
 							@change="setValue(field, $event)"
+							@jump="goToSetting(field.name)"
 							@activate="deleteData"
 						/>
 					</div>
-				</cdx-tab>
-			</cdx-tabs>
-			<div v-if="query" class="cd-settings-searchResults">
-				<template v-for="page in results" :key="page.name">
-					<h3>
-						<settings-dialog-text :content="page.label" :query="query" />
-					</h3>
-					<codex-setting-field
-						v-for="field in page.controls"
-						:key="field.name"
-						:field="field"
-						:value="field.type === 'button' ? undefined : values[field.name]"
-						:disabled="abilities.disabled.has(field.name)"
-						:fallback-label="getFallbackLabel(field)"
-						:query="query"
-						@change="setValue(field, $event)"
-						@jump="goToSetting(page.name, `[data-cd-setting='${field.name}']`)"
-						@activate="deleteData"
-					/>
-				</template>
-				<p v-if="!results.length" role="status">{{ cd.s('sd-search-noresults') }}</p>
-			</div>
+				</component>
+				<p v-if="query && !results.length" role="status">{{ cd.s('sd-search-noresults') }}</p>
+			</component>
 		</template>
 		<p v-else-if="panel === 'reboot'">
 			{{ cd.s('sd-saved', commentFormManager.maybeGetFormDataWontBeLostString()) }}
 		</p>
 		<p v-else-if="panel === 'dataRemoved'">{{ cd.s('sd-dataremoved') }}</p>
 		<template v-else>{{ cd.s('loading-ellipsis') }}</template>
+		<template v-if="panel === 'settings' && !dialog.error.value" #footer>
+			<cdx-button
+				type="button"
+				action="destructive"
+				:disabled="dialog.pending.value || !abilities?.reset"
+				@click="reset"
+			>
+				{{ cd.s('sd-reset') }}
+			</cdx-button>
+		</template>
 	</codex-process-dialog>
 </template>
 
 <script setup>
-import { CdxTab, CdxTabs, CdxTextInput } from '@wikimedia/codex'
-import { cdxIconSearch } from '@wikimedia/codex-icons'
-import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { CdxButton, CdxIcon, CdxTab, CdxTabs, CdxTextInput } from '@wikimedia/codex'
+import { cdxIconClear, cdxIconSearch } from '@wikimedia/codex-icons'
+import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 
 import CodexProcessDialog from './CodexProcessDialog.vue'
 import CodexSettingField from './CodexSettingField.vue'
@@ -83,15 +100,19 @@ import commentFormManager from './commentFormManager'
 import cd from './loader/cd'
 import {
 	describeSettingsDialogError,
+	getInsertButtonTags,
 	getSettingsDialogAbilities,
+	getSettingsDialogPage,
 	getSettingsDialogResetValues,
 	getSettingsDialogValues,
 	getSettingsText,
+	hasSettingsOptions,
 	loadSettingsDialog,
 	rebootAfterSettingsSave,
 	removeSettingsDialogData,
 	requestSettingsDesktopNotifications,
 	saveSettingsDialog,
+	updateSettingsInsertButtons,
 } from './settingsDialogContent'
 import { matchesHighlightText } from './textHighlighting'
 import { useProcessDialog } from './useProcessDialog'
@@ -100,8 +121,10 @@ import { useProcessDialog } from './useProcessDialog'
 /** @typedef {ReturnType<typeof getSettingsDialogValues>} DialogValues */
 
 const props = defineProps({
-	initialPageName: { type: String, default: undefined },
-	focusSelector: { type: String, default: undefined },
+	settingName: {
+		type: /** @type {import('vue').PropType<UiControlData['name']>} */ (String),
+		default: undefined,
+	},
 })
 
 const emit = defineEmits(['ready', 'closed'])
@@ -109,13 +132,15 @@ const panel = ref('loading')
 const activePage = ref('')
 const searchInput = ref('')
 const query = computed(() => searchInput.value.trim())
+/** @type {Readonly<import('vue').ShallowRef<HTMLElement | null>>} */
+const searchRegion = useTemplateRef('searchRegion')
 const activePanel = /** @type {Readonly<import('vue').ShallowRef<HTMLElement[] | null>>} */ (
 	useTemplateRef('activePanel')
 )
 
 /** @type {import('vue').Ref<string | undefined>} */
 const highlightedSetting = ref()
-let initialFocusPending = Boolean(props.focusSelector)
+let initialFocusPending = Boolean(props.settingName)
 let searchHandledEscape = false
 
 /** @type {import('vue').ShallowRef<import('./settings').UiPageData[]>} */
@@ -131,18 +156,9 @@ const abilities = computed(() =>
 const dialog = useProcessDialog({
 	onClose: () => emit('closed'),
 	isUnsaved: () => panel.value === 'settings' && (abilities.value?.unsaved || dialog.pending.value),
-	discardMessage: cd.s('sd-close-confirm'),
 })
 
 const actions = computed(() => /** @type {import('./CodexProcessDialog.vue').ProcessDialogAction[]} */ ([
-	{
-		id: 'reset',
-		panels: ['settings'],
-		label: cd.s('sd-reset'),
-		action: 'destructive',
-		disabled: !abilities.value?.reset,
-		onClick: reset,
-	},
 	{
 		id: 'save',
 		panels: ['settings'],
@@ -198,7 +214,7 @@ function fieldMatches(field) {
 	const labels = [field.label, field.help]
 	if (field.type === 'button') {
 		labels.push(field.buttonLabel)
-	} else if (field.type === 'radio' || field.type === 'multicheckbox') {
+	} else if (hasSettingsOptions(field)) {
 		labels.push(...field.options.flatMap(({ label, help }) => [label, help]))
 	}
 
@@ -214,16 +230,16 @@ function selectPage(pageName) {
 	highlightedSetting.value = undefined
 }
 
-/**
- * Codex reports a changed tab through update:active. The current tab also ends a search.
- *
- * @param {MouseEvent} event
- */
-function endSearchOnTabClick(event) {
-	if (event.target instanceof Element && event.target.closest('[role="tab"]')) {
-		searchInput.value = ''
-	}
+/** Return focus to the input because the clear button disappears with the query. */
+function clearSearch() {
+	searchInput.value = ''
+	searchRegion.value?.querySelector('input')?.focus()
 }
+
+watch([searchRegion, searchInput], () => {
+	// Codex rewrites the input's classes as its value changes. ULS checks the input itself.
+	searchRegion.value?.querySelector('input')?.classList.add('noime')
+}, { flush: 'post' })
 
 /**
  * @param {KeyboardEvent} event
@@ -233,7 +249,7 @@ function clearSearchOnEscape(event) {
 		searchHandledEscape = true
 		event.preventDefault()
 		event.stopPropagation()
-		searchInput.value = ''
+		clearSearch()
 	}
 }
 
@@ -253,22 +269,17 @@ const focusable = 'input:not(:disabled), button:not(:disabled), a[href], select:
 
 /**
  * @param {Element | undefined} content
- * @param {string | undefined} selector
+ * @param {UiControlData['name'] | undefined} name
  * @returns {HTMLElement | undefined}
  */
-function getSettingFocus(content, selector) {
-	if (!selector) return
+function getSettingFocus(content, name) {
+	if (!name) return
 
-	const target = content?.querySelector(selector)
-	if (!(target instanceof HTMLElement)) return
+	const field = content?.querySelector(`[data-cd-setting="${CSS.escape(name)}"]`)
+	if (!(field instanceof HTMLElement)) return
 
-	const field = /** @type {HTMLElement | null} */ (target.closest('[data-cd-setting]'))
-	if (!field) return target
-
-	highlightedSetting.value = field.dataset.cdSetting
+	highlightedSetting.value = name
 	field.scrollIntoView({ block: 'nearest' })
-
-	if (target.matches(focusable)) return target
 
 	const input = field.querySelector('input:checked:not(:disabled)') ||
 		field.querySelector('input:not(:disabled)') ||
@@ -284,7 +295,7 @@ function getSettingFocus(content, selector) {
 function getPanelFocus(content) {
 	if (panel.value !== 'settings' || !initialFocusPending) return
 
-	const target = getSettingFocus(content.querySelector('.cd-settings-page') ?? undefined, props.focusSelector)
+	const target = getSettingFocus(content.querySelector('.cd-settings-page') ?? undefined, props.settingName)
 	if (target) {
 		initialFocusPending = false
 	}
@@ -293,13 +304,24 @@ function getPanelFocus(content) {
 }
 
 /**
- * @param {string} pageName
- * @param {string} selector
+ * @param {UiControlData['name']} name
  */
-async function goToSetting(pageName, selector) {
-	selectPage(pageName)
+async function goToSetting(name) {
+	selectPage(getSettingsDialogPage(name).name)
 	await nextTick()
-	getSettingFocus(activePanel.value?.[0], selector)?.focus()
+	getSettingFocus(activePanel.value?.[0], name)?.focus()
+}
+
+/**
+ * @param {UiControlData} field
+ * @returns {import('./CodexSettingField.vue').FieldValue | undefined}
+ */
+function getControlValue(field) {
+	if (field.type === 'button') return
+
+	return field.type === 'multitag'
+		? getInsertButtonTags(values.value?.insertButtons ?? [])
+		: values.value?.[field.name]
 }
 
 /**
@@ -308,6 +330,16 @@ async function goToSetting(pageName, selector) {
  */
 function setValue(field, value) {
 	if (!values.value || field.name === 'removeData') return
+
+	if (field.type === 'multitag' && Array.isArray(value)) {
+		const insertButtons = updateSettingsInsertButtons(
+			values.value.insertButtons ?? [],
+			value.map(String),
+		)
+		values.value = { ...values.value, insertButtons }
+
+		return
+	}
 
 	values.value = { ...values.value, [field.name]: value }
 	if (field.name === 'desktopNotifications') {
@@ -337,18 +369,14 @@ function save() {
 	}, (error) => describeSettingsDialogError(error, 'save'))
 }
 
-/**
- * Reset all the settings in the draft.
- */
+/** @returns {Promise<void>} */
 async function reset() {
 	if (await dialog.confirm(cd.s('sd-reset-confirm'))) {
 		values.value = getSettingsDialogResetValues()
 	}
 }
 
-/**
- * Confirm deletion before running it as a pending operation.
- */
+/** @returns {Promise<void>} */
 async function deleteData() {
 	if (await dialog.confirm(cd.s('sd-removedata-confirm'))) {
 		dialog.run(async () => {
@@ -363,9 +391,7 @@ onMounted(async () => {
 		loaded.value = await loadSettingsDialog()
 		values.value = getSettingsDialogValues(loaded.value)
 		pages.value = cd.settings.scheme.ui
-		activePage.value = pages.value.some((page) => page.name === props.initialPageName)
-			? props.initialPageName || ''
-			: pages.value[0].name
+		activePage.value = getSettingsDialogPage(props.settingName).name
 		panel.value = 'settings'
 	}, (error) => describeSettingsDialogError(error, 'load'))
 	emit('ready')
@@ -378,12 +404,44 @@ onMounted(async () => {
 		block-size: 42rem;
 	}
 
-	.cd-settings-search {
-		margin: 0 0 8px;
+	&:not(.cdx-dialog--dividers) > .cdx-dialog__header {
+		border-bottom: 1px solid transparent;
 	}
 
-	.cd-settings-field:first-child {
+	> .cdx-dialog__footer {
+		text-align: end;
+	}
+
+	.cd-settings-search {
+		position: relative;
+		margin: 0 0 8px;
+
+		&:has(.cd-settings-search-clear) .cdx-text-input__input {
+			padding-inline-end: 2.5rem;
+		}
+	}
+
+	.cd-settings-search-clear {
+		position: absolute;
+		inset-block: 1px;
+		inset-inline-end: 1px;
+		min-block-size: 0;
+	}
+
+	.cdx-tab > .cd-settings-page {
+		padding-block: 12px 8px;
+	}
+
+	.cd-settings-searchResults > section + section {
 		margin-block-start: 12px;
+	}
+
+	.cd-settings-field + .cd-settings-field {
+		margin-block-start: 8px;
+	}
+
+	.cd-settings-field + .cd-settings-field--labelless {
+		margin-block-start: 4px;
 	}
 }
 </style>

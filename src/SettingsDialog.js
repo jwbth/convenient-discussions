@@ -5,13 +5,18 @@ import commentFormManager from './commentFormManager'
 import controller from './controller'
 import cd from './loader/cd'
 import {
+	getInsertButtonTags,
 	getSettingsDialogAbilities,
+	getSettingsDialogPage,
 	getSettingsDialogResetValues,
 	getSettingsDialogValues,
+	getSettingsJumpLabel,
+	hasSettingsOptions,
 	rebootAfterSettingsSave,
 	removeSettingsDialogData,
 	requestSettingsDesktopNotifications,
 	saveSettingsDialog,
+	updateSettingsInsertButtons,
 } from './settingsDialogContent'
 import { highlightText, removeHighlights } from './textHighlighting'
 import {
@@ -70,11 +75,6 @@ export default function getSettingsDialogClass() {
 
 		static size = 'large'
 
-		/**
-		 * @override
-		 */
-		static cdKey = 'sd'
-
 		/** @type {OO.ui.StackLayout} */
 		stack
 
@@ -111,18 +111,19 @@ export default function getSettingsDialogClass() {
 		/** @type {Partial<import('./settings').SettingsValues>} */
 		loadedSettings
 
+		/** @type {import('./settings').SettingsValues['insertButtons']} */
+		insertButtons = []
+
 		unsaved = false
 
 		/**
 		 * Create a settings dialog.
 		 *
-		 * @param {string} [initialPageName]
-		 * @param {string} [focusSelector]
+		 * @param {import('./settings').UiControlData['name']} [settingName]
 		 */
-		constructor(initialPageName, focusSelector) {
+		constructor(settingName) {
 			super({ classes: ['cd-dialog-settings'] })
-			this.initialPageName = initialPageName
-			this.focusSelector = focusSelector
+			this.settingName = settingName
 		}
 
 		/**
@@ -237,7 +238,7 @@ export default function getSettingsDialogClass() {
 
 				this.stack.setItem(this.settingsPanel)
 				document.addEventListener('click', this.clearSettingHighlight, true)
-				this.goToSetting(this.initialPageName || undefined, this.focusSelector)
+				this.goToSetting(this.settingName)
 				this.actions.setAbilities({ close: true })
 
 				this.popPending()
@@ -268,33 +269,22 @@ export default function getSettingsDialogClass() {
 		/**
 		 * Show a settings page and focus and highlight the linked setting, if any.
 		 *
-		 * @param {string} [pageName]
-		 * @param {string} [focusSelector]
+		 * @param {import('./settings').UiControlData['name']} [name]
 		 * @protected
 		 */
-		goToSetting(pageName = cd.settings.scheme.ui[0].name, focusSelector) {
+		goToSetting(name) {
+			const { name: pageName } = getSettingsDialogPage(name)
 			if (this.searchInput.getValue()) {
 				this.pageBeforeSearch = pageName
 				this.searchInput.setValue('')
 			}
 			this.bookletLayout.setPage(pageName)
 			this.clearSettingHighlight()
-			if (!focusSelector) return
+			if (!name || !Object.hasOwn(this.controls, name)) return
 
-			const $target = this.bookletLayout.getPage(pageName)?.$element.find(focusSelector).first()
-			if (!$target?.length) return
-
-			const $field = $target.closest('.oo-ui-fieldLayout')
-			if (!$field.length) {
-				$target.trigger('focus')
-
-				return
-			}
+			const $field = this.controls[name].field.$element
 			$field.addClass('cd-setting-highlight')
-			const $focusable =
-				!$target.is($field) && OO.ui.isFocusableElement($target)
-					? $target
-					: OO.ui.findFocusable($field.find('.oo-ui-fieldLayout-field'))
+			const $focusable = OO.ui.findFocusable($field.find('.oo-ui-fieldLayout-field'))
 			if ($focusable.length) {
 				$focusable.trigger('focus')
 			} else {
@@ -347,11 +337,9 @@ export default function getSettingsDialogClass() {
 						await rebootAfterSettingsSave()
 					})
 				}
-				case 'close': {
-					return new OO.ui.Process(() => {
-						this.confirmClose()
-					})
-				}
+				case '':
+				case 'close':
+					return new OO.ui.Process(() => this.confirmClose())
 				case 'reset': {
 					return new OO.ui.Process(() => {
 						if (confirm(cd.s('sd-reset-confirm'))) {
@@ -422,18 +410,20 @@ export default function getSettingsDialogClass() {
 						case 'multitag':
 							this.controls[data.name] = createMultitagControl({
 								...data,
-								dataToUi: undefined,
-								uiToData: undefined,
-								selected: settingValues[data.name],
+								selected: getInsertButtonTags(this.insertButtons),
 							})
-							this.controls[data.name].input.on('change', this.updateAbilities)
+							this.controls[data.name].input.on('change', () => {
+								const tags = this.controls[data.name].input.getValue().map(String)
+								this.insertButtons = updateSettingsInsertButtons(this.insertButtons, tags)
+								this.updateAbilities()
+							})
 							break
 						case 'button':
 							this.controls[data.name] = createButtonControl(data)
 							break
 					}
 
-					return this.controls[name].field.$element.attr('data-cd-setting', name)
+					return this.controls[name].field.$element
 				})
 
 				// eslint-disable-next-line jsdoc/require-jsdoc
@@ -475,6 +465,7 @@ export default function getSettingsDialogClass() {
 		 * @protected
 		 */
 		renderControls(settingValues) {
+			this.insertButtons = settingValues.insertButtons ?? []
 			this.bookletLayout = new OO.ui.BookletLayout({
 				outlined: true,
 			})
@@ -542,11 +533,14 @@ export default function getSettingsDialogClass() {
 					this.searchHighlightElements.push($heading[0])
 				}
 				const $fields = pageData.controls
-					.filter(({ name }) => {
-						const control = this.controls[name]
+					.filter((data) => {
+						const control = this.controls[data.name]
 						let $text = control.field.$label.add(control.field.$help)
-						if (control.type === 'radio' || control.type === 'multicheckbox') {
-							control.input.getItems().forEach((item) => {
+						if (hasSettingsOptions(data)) {
+							const input = /** @type {OO.ui.RadioSelectWidget | OO.ui.CheckboxMultiselectWidget} */ (
+								control.input
+							)
+							input.getItems().forEach((item) => {
 								$text = $text.add(/** @type {OO.ui.OptionWidget} */ (item).$label)
 							})
 						} else if (control.type === 'button') {
@@ -561,9 +555,7 @@ export default function getSettingsDialogClass() {
 					.map(({ name }) => {
 						const { field, input } = this.controls[name]
 						const settingLabel = field.$label.text()
-						const label = settingLabel
-							? cd.s('sd-search-jump', settingLabel)
-							: cd.s('sd-search-jump-unlabeled')
+						const label = getSettingsJumpLabel(settingLabel)
 						const button = new OO.ui.ButtonWidget({
 							classes: ['cd-settings-search-jump', 'cd-icon'],
 							framed: false,
@@ -572,7 +564,7 @@ export default function getSettingsDialogClass() {
 							title: label,
 						})
 						button.$button.append(createIcon(cdxIconArrowNext, 16).attr('aria-hidden', 'true'))
-						button.on('click', () => this.goToSetting(pageData.name, `[data-cd-setting="${name}"]`))
+						button.on('click', () => this.goToSetting(name))
 						const $anchor = settingLabel ? field.$label : input.$element
 						$anchor.after(button.$element)
 
@@ -603,8 +595,9 @@ export default function getSettingsDialogClass() {
 							return [[name, control.input.findSelectedItemsData()]]
 						case 'text':
 						case 'number':
-						case 'multitag':
 							return [[name, control.input.getValue()]]
+						case 'multitag':
+							return [[name, this.insertButtons]]
 						default:
 							return []
 					}

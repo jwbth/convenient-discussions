@@ -3,8 +3,9 @@ import { cdxIconLightbulb, cdxIconNewspaper } from '@wikimedia/codex-icons'
 import OnboardingPopover from './OnboardingPopover.vue'
 import controller from './controller'
 import cd from './loader/cd'
+import { wrapSettingsDialogLinks } from './settingsDialogContent'
 import { canUseCodex, mountVueApp, unmountVueApp } from './utils-vue'
-import { isVisible, wrapHtml } from './utils-window'
+import { isVisible } from './utils-window'
 
 /** @typedef {'below' | 'before' | 'after'} OnboardingPopupPosition */
 
@@ -19,9 +20,8 @@ import { isVisible, wrapHtml } from './utils-window'
  * @property {'newspaper' | 'lightbulb'} icon
  * @property {string} title
  * @property {string} html Text of the popup.
- * @property {{ [linkClassName: string]: string }} [settingsLinks] Selectors of the inputs on the
- *   "Talk page" tab of the settings dialog that the links inside the elements with these class names
- *   open the dialog at.
+ * @property {Record<string, import('./settings').UiControlData['name']>} [settingsLinks] Settings
+ *   that the links inside the elements with these class names open the dialog at.
  * @property {HTMLElement} anchor
  * @property {OnboardingPopupPosition} position
  * @property {boolean} [fixed] Whether the anchor is in a fixed-position container. The popup is then
@@ -89,17 +89,7 @@ export function showOnboardingPopup({
 	ooUiContainer,
 	onClose,
 }) {
-	const content = wrapHtml(html, {
-		tagName: 'div',
-		callbacks: Object.fromEntries(
-			Object.entries(settingsLinks).map(([className, selector]) => [
-				className,
-				(/** @type {Event} */ _event, /** @type {import('./Button').default} */ button) => {
-					cd.settings.showDialogOnButtonClick(button, 'talkPage', selector)
-				},
-			]),
-		),
-	})[0]
+	const content = wrapSettingsDialogLinks(html, settingsLinks, 'div')[0]
 	const overlay = fixed ? $('<div>').addClass('cd-popup-onboarding-overlay noprint')[0] : undefined
 	if (overlay) {
 		document.body.append(overlay)

@@ -300,7 +300,6 @@ const globalProperties = {
 
 	...createBaseGlobals(),
 
-	settingsOptionName: /** @type {const} */ ('userjs-convenientDiscussions-settings'),
 	localSettingsOptionName: /** @type {const} */ (`userjs-${localOptionsPrefix}-localSettings`),
 	visitsOptionName: /** @type {const} */ (`userjs-${localOptionsPrefix}-visits`),
 	subscriptionsOptionName: /** @type {const} */ (

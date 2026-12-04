@@ -1,22 +1,85 @@
 import LocalStorageItem from './LocalStorageItem'
+import TextMasker from './TextMasker'
 import controller from './controller'
 import cd from './loader/cd'
 import { showMessageDialog } from './messageDialog'
 import CdError from './shared/CdError'
 import { areObjectsEqual } from './shared/utils-general'
 import { saveGlobalOption, saveOptions } from './utils-api'
+import { wrapHtml } from './utils-window'
 
 /** @typedef {Partial<import('./settings').SettingsValues>} Settings */
 /** @typedef {import('./settings').OnlySettingsOfType<'number'>} NumberSetting */
 /** @typedef {import('./settings').UiControlData['name']} SettingControlName */
 
 /**
+ * @param {SettingControlName} [name]
+ * @returns {import('./settings').UiPageData}
+ */
+export function getSettingsDialogPage(name) {
+	const pages = cd.settings.scheme.ui
+
+	return pages.find(({ controls }) => controls.some((field) => field.name === name)) ?? pages[0]
+}
+
+/**
+ * @param {import('./settings').UiControlData} field
+ * @returns {field is Extract<import('./settings').UiControlData, { type: 'radio' | 'multicheckbox' }>}
+ */
+export function hasSettingsOptions(field) {
+	return field.type === 'radio' || field.type === 'multicheckbox'
+}
+
+/**
+ * @param {string} label
+ * @returns {string}
+ */
+export function getSettingsJumpLabel(label) {
+	return label ? cd.s('sd-search-jump', label) : cd.s('sd-search-jump-unlabeled')
+}
+
+/**
+ * @param {string} html
+ * @param {Record<string, SettingControlName | undefined>} destinations
+ * @param {string} [tagName]
+ * @returns {JQuery}
+ */
+export function wrapSettingsDialogLinks(html, destinations, tagName) {
+	/** @type {import('./utils-window').WrapCallbacks} */
+	const callbacks = Object.fromEntries(
+		Object.entries(destinations).map(([className, settingName]) => [
+			className,
+			(_event, button) => cd.settings.showDialogOnButtonClick(button, settingName),
+		]),
+	)
+	const $content = wrapHtml(html, { callbacks, tagName })
+	Object.keys(destinations).forEach((className) => {
+		$content.find(`.${className} a:not([href])`).attr({ role: 'button', tabindex: '0' })
+	})
+
+	return $content
+}
+
+/**
+ * Wait for all preference writes before the dialog can retry after a failure.
+ *
+ * @param {(Promise<unknown> | false)[]} writes
+ * @returns {Promise<void>}
+ */
+export async function finishSettingsWrites(writes) {
+	const results = await Promise.allSettled(writes.filter((write) => write !== false))
+	const failure = results.find((result) => result.status === 'rejected')
+	if (failure) throw failure.reason
+}
+
+/**
  * @typedef {Partial<
- *   Omit<import('./settings').DocumentedSettingsValues, NumberSetting | 'insertButtons'> &
- *   Record<NumberSetting, string | number> &
- *   { insertButtons: string[] }
+ *   Omit<import('./settings').DocumentedSettingsValues, NumberSetting> &
+ *   Record<NumberSetting, string | number>
  * >} SettingsDialogValues
  */
+
+/** @typedef {import('./settings').SettingsValues['insertButtons']} InsertButtons */
 
 /**
  * @returns {Promise<Settings>}
@@ -44,10 +107,6 @@ export function getSettingsDialogValues(settings) {
 				.map((field) => {
 					switch (field.type) {
 						case 'multitag':
-							return [
-								field.name,
-								field.dataToUi(Array.isArray(values[field.name]) ? values[field.name] : []),
-							]
 						case 'multicheckbox':
 							return [field.name, Array.isArray(values[field.name]) ? [...values[field.name]] : []]
 						default:
@@ -62,7 +121,40 @@ export function getSettingsDialogValues(settings) {
  * @returns {SettingsDialogValues}
  */
 export function getSettingsDialogResetValues() {
-	return getSettingsDialogValues(cd.settings.scheme.resetsTo)
+	return getSettingsDialogValues({})
+}
+
+/**
+ * @param {InsertButtons} buttons
+ * @returns {string[]}
+ */
+export function getInsertButtonTags(buttons) {
+	return buttons.map((button) => (Array.isArray(button) ? button.join(';') : button))
+}
+
+/**
+ * Preserve the stored values of retained chips. Different values can have the same visible tag.
+ *
+ * @param {InsertButtons} previous
+ * @param {string[]} tags
+ * @returns {InsertButtons}
+ */
+export function updateSettingsInsertButtons(previous, tags) {
+	const previousTags = getInsertButtonTags(previous)
+	const available = previous.map((button, index) => ({ button, tag: previousTags[index] }))
+
+	return tags.flatMap((tag) => {
+		const index = available.findIndex((entry) => entry.tag === tag)
+		if (index !== -1) return [available.splice(index, 1)[0].button]
+
+		const textMasker = new TextMasker(tag).mask(/\\[+;\\]/g)
+		const [, snippet = '', label] = textMasker.getText().match(/^(.*?)(?:;(.+))?$/) ?? []
+		if (!snippet.replace(/^ +$/, '')) return []
+
+		const text = textMasker.unmaskText(snippet)
+
+		return label ? [[text, textMasker.unmaskText(label)]] : [[text]]
+	})
 }
 
 /**
@@ -114,26 +206,13 @@ export function collectSettingsDialogValues(values, loaded) {
 						.filter(({ data }) => values[field.name]?.includes(data))
 						.map(({ data }) => data)
 					break
-				case 'multitag': {
-					const tags = values[field.name] ?? []
-					const defaults = scheme.default.insertButtons
-					const original = Array.isArray(loaded.insertButtons) ? loaded.insertButtons : defaults
-					// A plain snippet and a snippet with a label can have the same tag text.
-					if (areObjectsEqual(tags, field.dataToUi(original))) {
-						result.insertButtons = original
-					} else if (!areObjectsEqual(tags, field.dataToUi(defaults))) {
-						const existing = new Map([defaults, original].flatMap((buttons) =>
-							field.dataToUi(buttons).map((tag, index) => [tag, buttons[index]]),
-						))
-						result.insertButtons = tags.flatMap((tag) => {
-							const button = existing.get(tag)
-
-							return button === undefined ? field.uiToData([tag]) : [button]
-						})
-					}
-					result['insertButtons-altered'] = !areObjectsEqual(result.insertButtons, defaults)
+				case 'multitag':
+					result.insertButtons = values.insertButtons ?? []
+					result['insertButtons-altered'] = !areObjectsEqual(
+						result.insertButtons,
+						scheme.default.insertButtons,
+					)
 					break
-				}
 				default:
 					Object.assign(result, { [field.name]: values[field.name] })
 			}
@@ -235,7 +314,7 @@ export async function rebootAfterSettingsSave() {
  * @returns {Promise<void>}
  */
 export async function removeSettingsDialogData() {
-	const results = await Promise.allSettled([
+	await finishSettingsWrites([
 		saveOptions({
 			[cd.g.localSettingsOptionName]: null,
 			[cd.g.visitsOptionName]: null,
@@ -243,9 +322,6 @@ export async function removeSettingsDialogData() {
 		}),
 		saveGlobalOption(cd.g.settingsOptionName, null),
 	])
-	const failure = results.find((result) => result.status === 'rejected')
-	if (failure) throw failure.reason
-
 	for (const name of [
 		'commentForms',
 		'thanks',

@@ -6,30 +6,24 @@ import {
 	interceptUserOptionWrites,
 	MEDIAWIKI_API,
 } from './helpers/mediawiki-api.js'
-import { DEV_STARTUP_URL, setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
+import {
+	canUnload,
+	DEV_STARTUP_URL,
+	setupConvenientDiscussions,
+	TEST_PAGES,
+} from './helpers/test-utils.js'
 
 const url = `${TEST_PAGES.JWBTH_TEST}?uselang=en`
 const settings = { commentDisplay: 'spacious', desktopNotifications: 'none' }
 
 /**
  * @param {import('@playwright/test').Page} page
- * @param {string} section
- * @param {string} [field]
+ * @param {import('../src/settings.js').UiControlData['name']} field
  */
-async function openSettings(page, section, field) {
-	await page.evaluate(
-		({ section, field }) => window.convenientDiscussions.tests.showSettingsDialog(section, field),
-		{ section, field },
-	)
+async function openSettings(page, field) {
+	await page.evaluate((name) => window.convenientDiscussions.tests.showSettingsDialog(name), field)
 
 	return page.getByRole('dialog', { name: 'Convenient Discussions settings' })
-}
-
-/**
- * @param {import('@playwright/test').Page} page
- */
-function canUnload(page) {
-	return page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
 }
 
 test('retries loading settings and focuses the initially requested control', async ({ page }) => {
@@ -50,10 +44,7 @@ test('retries loading settings and focuses the initially requested control', asy
 
 	try {
 		await page.evaluate(() => {
-			void window.convenientDiscussions.tests.showSettingsDialog(
-				'commentForm',
-				'input[maxlength="100"]',
-			)
+			void window.convenientDiscussions.tests.showSettingsDialog('signaturePrefix')
 		})
 		const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
 		await expect(dialog.getByRole('progressbar')).toBeVisible()
@@ -87,7 +78,7 @@ test('validates number settings, retries a failed save, and offers to reload', a
 	})
 
 	try {
-		const dialog = await openSettings(page, 'talkPage')
+		const dialog = await openSettings(page, 'highlightNewInterval')
 		const number = dialog.getByRole('spinbutton', { name: /Minutes to pass between page loads/ })
 		const save = dialog.getByRole('button', { name: 'Save', exact: true })
 		await number.fill('')
@@ -138,15 +129,17 @@ test('saves text, multicheckbox and text insert buttons across page and search c
 		root.classList.remove('skin-theme-clientpref-day', 'skin-theme-clientpref-os')
 		root.classList.add('skin-theme-clientpref-night')
 	})
-	const dialog = await openSettings(page, 'commentForm')
+	const dialog = await openSettings(page, 'autocompleteTypes')
 	await dialog.getByRole('checkbox', { name: 'templates', exact: true }).uncheck()
 	await expect(
 		dialog.getByRole('checkbox', { name: 'Use TemplateData in template autocomplete' }),
 	).toBeDisabled()
 
-	const snippet = String.raw`te\;st`
-	const newButton = snippet + ';Test'
-	const chipInput = dialog.getByPlaceholder('Add a button')
+	const newSnippet = ['New snippet', 'Test']
+	const newButton = newSnippet.join(';')
+	const chipInput = dialog.getByRole('textbox', { name: 'Text insert buttons', exact: true })
+	await dialog.getByText('Text insert buttons', { exact: true }).click()
+	await expect(chipInput).toBeFocused()
 	await chipInput.fill(newButton)
 	await chipInput.press('Enter')
 	const chip = dialog.getByRole('option', { name: newButton, exact: true })
@@ -157,7 +150,7 @@ test('saves text, multicheckbox and text insert buttons across page and search c
 	await chipInput.clear()
 
 	await chip.press('Alt+ArrowUp')
-	const chips = dialog.locator('[data-cd-setting="insertButtons"]').getByRole('option')
+	const chips = dialog.getByRole('option')
 	await expect(chips).toHaveText([newButton, 'Example'])
 	await dialog.getByRole('option', { name: 'Example', exact: true }).hover()
 	await page.mouse.down()
@@ -172,18 +165,11 @@ test('saves text, multicheckbox and text insert buttons across page and search c
 	await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 	await expect(dialog).toBeHidden()
 
-	expect(writes.some((write) => write.includes('"signaturePrefix":"E2E signature"'))).toBe(true)
-	expect(
-		await page.evaluate(() => {
-			const store = window.convenientDiscussions.settings
-
-			return [
-				store.get('autocompleteTypes'),
-				store.get('insertButtons'),
-				store.get('insertButtons-altered'),
-			]
-		}),
-	).toEqual([['mentions'], ['Example', [snippet, 'Test']], true])
+	expect(writes).toEqual(expect.arrayContaining([
+		expect.stringContaining('"signaturePrefix":"E2E signature"'),
+		expect.stringContaining('"autocompleteTypes":["mentions"]'),
+		expect.stringContaining(`"insertButtons":${JSON.stringify(['Example', newSnippet])}`),
+	]))
 })
 
 test('deletes server options and local data only after confirmation', async ({ page }) => {
@@ -202,7 +188,7 @@ test('deletes server options and local data only after confirmation', async ({ p
 	const storageKey = 'convenientDiscussions-thanks'
 	await page.evaluate((key) => window.mw.storage.setObject(key, { test: true }), storageKey)
 
-	const dialog = await openSettings(page, 'dataRemoval')
+	const dialog = await openSettings(page, 'removeData')
 	const remove = dialog.getByRole('button', { name: 'Delete all script data', exact: true })
 	const confirmation = page
 		.getByRole('dialog')
@@ -236,12 +222,15 @@ test('opens, searches and saves through the OOUI fallback on MediaWiki 1.43', as
 		{ times: 1 },
 	)
 	await setupConvenientDiscussions(page, { url, settings })
-	const dialog = await openSettings(page, 'commentForm', 'input[maxlength="100"]')
-	await expect(dialog.locator('.oo-ui-outlineSelectWidget')).toBeVisible()
+	const dialog = await openSettings(page, 'signaturePrefix')
 	const prefix = dialog.getByRole('textbox', { name: /^Signature prefix/ })
 	await expect(prefix).toBeFocused()
 	await dialog.getByRole('searchbox').fill('signature prefix')
 	await prefix.fill('Fallback signature')
+	const confirmation = page.getByRole('dialog').filter({ hasText: 'Discard your changes?' })
+	await page.keyboard.press('Escape')
+	await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click()
+	await expect(prefix).toHaveValue('Fallback signature')
 	await dialog.getByRole('button', { name: 'Save', exact: true }).click()
 	await expect(dialog).toBeHidden()
 	expect(writes.some((write) => write.includes('"signaturePrefix":"Fallback signature"'))).toBe(
