@@ -1,6 +1,7 @@
 import Comment from './Comment'
 import cd from './loader/cd'
 import CdError from './shared/CdError'
+import { loadDiffModules } from './utils-window'
 
 /**
  * @typedef {object} CopyLinkDialogContent
@@ -114,7 +115,7 @@ export async function loadDiffPanelContent(comment) {
 			{ label: cd.s('cld-diffwikilink'), value: await comment.getDiffLink('wikilink') },
 		]
 		const $diffView = await comment.generateDiffView()
-		await mw.loader.using(['mediawiki.diff', 'mediawiki.diff.styles'])
+		await loadDiffModules()
 
 		return { rows, $diffView }
 	} catch (error) {

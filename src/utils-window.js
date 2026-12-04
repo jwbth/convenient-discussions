@@ -707,6 +707,20 @@ export function fireContentHooks($content) {
 }
 
 /**
+ * Load the styles and any available script for rendering an inline diff.
+ *
+ * @returns {ReturnType<typeof mw.loader.using>}
+ */
+export function loadDiffModules() {
+	const modules = ['mediawiki.diff.styles']
+	if (mw.loader.getState('mediawiki.diff')) {
+		modules.push('mediawiki.diff')
+	}
+
+	return mw.loader.using(modules)
+}
+
+/**
  * Wrap the response to the `compare` API request in a table.
  *
  * @param {string} body

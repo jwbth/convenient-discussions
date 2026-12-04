@@ -41,6 +41,7 @@ import {
 	isItemProbablyEditableAtAll,
 	isVisible,
 	limitSelectionAtEndBoundary,
+	loadDiffModules,
 	mergeJquery,
 	wrapDiffBody,
 	wrapHtml,
@@ -1821,7 +1822,7 @@ class Comment extends mixIntoClass(
 				rvprop: ['content'],
 			}),
 			this.getSourcePage().compareRevisions(olderRevisionId, newerRevisionId),
-			mw.loader.using(['mediawiki.diff', 'mediawiki.diff.styles']),
+			loadDiffModules(),
 		])
 		if (!revisions) {
 			throw new CdError({
@@ -2614,7 +2615,7 @@ class Comment extends mixIntoClass(
 		const [edit] = await Promise.all([
 			this.findEdit(),
 			cd.g.genderAffectsUserString ? loadUserGenders([this.author]) : Promise.resolve(),
-			mw.loader.using(['mediawiki.diff', 'mediawiki.diff.styles']),
+			loadDiffModules(),
 		])
 		const editRevisionId = edit.revision.revid
 
