@@ -47,9 +47,7 @@ function createNewCommentJumpButton(direction) {
 		classes: ['cd-navPanel-jumpButton', 'cd-icon'],
 		id: first ? 'cd-navPanel-jumpToFirstButton' : 'cd-navPanel-jumpToLastButton',
 		tooltip: cd.s(first ? 'navpanel-jumpfirst' : 'navpanel-jumplast'),
-		action: () => {
-			commentManager.goToNewCommentInDirection(direction, true)
-		},
+		action: () => commentManager.goToNewCommentInDirection(direction, true),
 	}).hide()
 	button.element.setAttribute(
 		'aria-keyshortcuts',
@@ -205,12 +203,12 @@ class NavPanel {
 		this.updateRefreshButton(0)
 
 		this.state.jumpToFirstButton = createNewCommentJumpButton('previous')
-		this.state.previousButton = new NewCommentNavButton('previous', (extreme) => {
-			commentManager.goToNewCommentInDirection('previous', extreme)
-		}).hide()
-		this.state.nextButton = new NewCommentNavButton('next', (extreme) => {
-			commentManager.goToNewCommentInDirection('next', extreme)
-		}).hide()
+		this.state.previousButton = new NewCommentNavButton('previous', (extreme) =>
+			commentManager.goToNewCommentInDirection('previous', extreme),
+		).hide()
+		this.state.nextButton = new NewCommentNavButton('next', (extreme) =>
+			commentManager.goToNewCommentInDirection('next', extreme),
+		).hide()
 		this.state.jumpToLastButton = createNewCommentJumpButton('next')
 		controller.on('modifierChange', this.updateModifierState)
 		this.updateModifierState(controller.getModifierState())

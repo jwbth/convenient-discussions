@@ -14,14 +14,15 @@ export default class NavPanelButton extends Button {
 	}
 
 	/**
+	 * An action that returns false skips the press feedback.
+	 *
 	 * @param {import('./Button').Action} action
 	 * @param {MouseEvent | KeyboardEvent} event
 	 * @override
 	 */
 	maybeExecuteAction(action, event) {
 		super.maybeExecuteAction((actionEvent, button) => {
-			this.flashPress(actionEvent.shiftKey)
-			action(actionEvent, button)
+			if (action(actionEvent, button) !== false) this.flashPress(actionEvent.shiftKey)
 		}, event)
 	}
 

@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 	await interceptUserOptionWrites(page)
 	await setupConvenientDiscussions(page, {
 		url: `${TEST_PAGES.JWBTH_TEST}?uselang=en`,
-		settings: { 'newCommentJump-onboarded': false },
+		settings: { 'newCommentJump-onboarded': false, firstLastNewCommentButtons: false },
 	})
 	await page.evaluate(async () => {
 		const moduleUrl = performance
@@ -64,4 +64,39 @@ test('new comment onboarding opens and focuses the separate jump buttons setting
 		exact: true,
 	})
 	await expect(checkbox).toBeFocused()
+})
+
+test('clicking a navigation arrow shows the same flash as its shortcut', async ({ page }) => {
+	await page.evaluate(() => {
+		const firstComment = /** @type {import('../src/Comment.js').default} */ (
+			/** @type {unknown} */ (window.convenientDiscussions.comments?.[0])
+		)
+		// Keep the same destination available for both activations.
+		firstComment.scrollTo = () => {}
+		window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+	})
+
+	const previous = page.locator('#cd-navPanel-previousButton')
+	await expect(previous).toBeEnabled()
+	await previous.hover()
+	const background = () => previous.evaluate((button) => getComputedStyle(button).backgroundColor)
+	const restingColor = await background()
+	const clockStart = new Date()
+	await page.clock.install({ time: clockStart })
+	await page.clock.pauseAt(new Date(clockStart.getTime() + 1000))
+
+	await page.keyboard.press('Shift+W')
+	const pressedColor = await background()
+	expect(pressedColor).not.toBe(restingColor)
+	const jumpBar = previous.locator('.cd-navPanel-chevronLine')
+	await expect(jumpBar).toBeVisible()
+	await page.clock.runFor(300)
+	await expect(jumpBar).toBeHidden()
+	await expect(previous).toHaveCSS('background-color', restingColor)
+
+	await previous.click({ force: true, modifiers: ['Shift'] })
+	await expect(previous).toHaveCSS('background-color', pressedColor)
+	await expect(jumpBar).toBeVisible()
+	await page.clock.runFor(300)
+	await expect(previous).toHaveCSS('background-color', restingColor)
 })

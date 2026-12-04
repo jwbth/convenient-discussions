@@ -46,7 +46,7 @@ export default class NewCommentNavButton extends NavPanelButton {
 
 	/**
 	 * @param {'previous' | 'next'} direction
-	 * @param {(extreme: boolean) => void} navigate
+	 * @param {(extreme: boolean) => boolean} navigate
 	 */
 	constructor(direction, navigate) {
 		super({
@@ -62,9 +62,10 @@ export default class NewCommentNavButton extends NavPanelButton {
 			if (event.type === 'click' && event.detail && this.suppressClick) {
 				this.suppressClick = false
 
-				return
+				return false
 			}
-			navigate(Boolean(this.#combinedJump && event.shiftKey))
+
+			return navigate(Boolean(this.#combinedJump && event.shiftKey))
 		})
 		element.addEventListener('pointerdown', (event) => {
 			if (!this.#combinedJump) return

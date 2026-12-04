@@ -4,7 +4,7 @@ import { isCmdModifierPressed } from './utils-keyboard'
  * @callback Action
  * @param {MouseEvent | KeyboardEvent} event
  * @param {Button} button
- * @returns {void}
+ * @returns {unknown}
  */
 
 /**

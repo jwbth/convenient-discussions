@@ -35,19 +35,17 @@ test('a press released before the long-press threshold uses ordinary navigation'
 	vi.advanceTimersByTime(999)
 	element.dispatchEvent(pointer('pointerup'))
 	element.dispatchEvent(new MouseEvent('click', { detail: 1 }))
-	expect(element.classList.contains('cd-navPanel-pressed')).toBe(true)
 	vi.advanceTimersByTime(1)
 
 	expect(navigate.mock.calls).toEqual([[false]])
 	expect(element.classList.contains('cd-navPanel-longPress')).toBe(false)
-
-	vi.advanceTimersByTime(299)
-	expect(element.classList.contains('cd-navPanel-pressed')).toBe(false)
 })
 
 test('a long press activates the alternate action once at 1000 ms', () => {
-	const navigate = vi.fn()
-	const { element } = new NewCommentNavButton('next', navigate)
+	const navigate = vi.fn(() => true)
+	const button = new NewCommentNavButton('next', navigate)
+	const flashPress = vi.spyOn(button, 'flashPress')
+	const { element } = button
 	element.dispatchEvent(pointer('pointerdown'))
 	vi.advanceTimersByTime(1000)
 
@@ -59,6 +57,7 @@ test('a long press activates the alternate action once at 1000 ms', () => {
 
 	expect(element.classList.contains('cd-navPanel-longPress')).toBe(false)
 	expect(navigate.mock.calls).toEqual([[true]])
+	expect(flashPress).not.toHaveBeenCalled()
 })
 
 test.each(['pointercancel', 'pointerleave'])(
@@ -78,13 +77,22 @@ test.each(['pointercancel', 'pointerleave'])(
 	},
 )
 
-test('Shift+click uses the alternate action and briefly shows its icon', () => {
+test('Shift+click uses the alternate action', () => {
 	const navigate = vi.fn()
 	const { element } = new NewCommentNavButton('next', navigate)
 	element.dispatchEvent(new MouseEvent('click', { shiftKey: true }))
 
 	expect(navigate.mock.calls).toEqual([[true]])
-	expect(element.classList.contains('cd-navPanel-pressedShift')).toBe(true)
+})
+
+test('clicking an available arrow skips feedback when navigation does not start', () => {
+	const navigate = vi.fn(() => false)
+	const button = new NewCommentNavButton('next', navigate)
+	const flashPress = vi.spyOn(button, 'flashPress')
+	button.element.click()
+
+	expect(navigate).toHaveBeenCalledExactlyOnceWith(false)
+	expect(flashPress).not.toHaveBeenCalled()
 })
 
 test('with separate buttons, Shift+click and a long press use ordinary navigation on release', () => {
