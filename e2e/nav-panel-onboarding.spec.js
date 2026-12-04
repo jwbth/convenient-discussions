@@ -58,7 +58,8 @@ test('new comment onboarding stays beside the next button while scrolling', asyn
 			}),
 		),
 	)
-	expect(arrowCenterY).toBeCloseTo(nextButtonCenterY, 0)
+	// The arrow and button can round to different subpixel positions.
+	expect(Math.abs(arrowCenterY - nextButtonCenterY)).toBeLessThanOrEqual(1)
 })
 
 test('new comment onboarding opens and focuses the separate jump buttons setting', async ({ page }) => {
