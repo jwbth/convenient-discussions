@@ -1117,28 +1117,29 @@ class Settings extends EventEmitter {
 
 		const action = await showMessageDialog(
 			$('<div>')
+				.addClass('cd-rcnotice')
 				.append(
-					$('<img>')
-						// Set dimensions so that the dialog is rendered with the correct size
-						.attr('width', 631)
-						.attr('height', 73)
-						.attr(
-							'src',
-							'//upload.wikimedia.org/wikipedia/commons/0/08/Convenient_Discussions_comment_-_old_format.png',
-						)
-						.addClass('cd-rcnotice-img'),
 					$('<div>')
-						.addClass('cd-rcnotice-img cd-rcnotice-arrow cd-icon')
-						.append(createIcon(cdxIconArrowDown, 30)),
-					$('<img>')
-						// Set dimensions so that the dialog is rendered with the correct size
-						.attr('width', 631)
-						.attr('height', 130)
-						.attr(
-							'src',
-							'//upload.wikimedia.org/wikipedia/commons/d/da/Convenient_Discussions_comment_-_new_format.png',
-						)
-						.addClass('cd-rcnotice-img'),
+						.addClass('cd-rcnotice-preview')
+						.append(
+							$('<img>')
+								.attr({
+									width: 350,
+									height: 40,
+									src: '//upload.wikimedia.org/wikipedia/commons/0/08/Convenient_Discussions_comment_-_old_format.png',
+								})
+								.addClass('cd-rcnotice-img'),
+							$('<div>')
+								.addClass('cd-rcnotice-arrow cd-icon')
+								.append(createIcon(cdxIconArrowDown, 30)),
+							$('<img>')
+								.attr({
+									width: 350,
+									height: 72,
+									src: '//upload.wikimedia.org/wikipedia/commons/d/da/Convenient_Discussions_comment_-_new_format.png',
+								})
+								.addClass('cd-rcnotice-img'),
+						),
 					$('<div>')
 						.addClass('cd-rcnotice-text')
 						.append(
@@ -1157,8 +1158,7 @@ class Settings extends EventEmitter {
 								},
 							}).children(),
 						),
-				)
-				.children(),
+				),
 			{
 				title: cd.s('sd-commentdisplay'),
 				defaultAction: {
