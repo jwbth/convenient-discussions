@@ -185,8 +185,8 @@ function getContextCode(section, context, group) {
 }
 
 /**
- * Record what the locator makes of a comment in a context. Each operation locates the comment
- * anew, as operations change the source.
+ * Edit and deletion each return separate splices of the same original context.
+ * Reprocessing and reply placement need fresh sources because they change them.
  *
  * @param {Comment} comment
  * @param {Context} context
@@ -201,6 +201,24 @@ function recordComment(comment, context, group) {
 	}
 
 	const source = /** @type {CommentSource} */ (located)
+	const edit = tryOrError(() =>
+		describeChange(
+			contextCode,
+			source.modifyContext({ action: 'edit', commentCode: dummyEdit }).contextCode,
+		),
+	)
+	const deletion = tryOrError(() =>
+		describeChange(
+			contextCode,
+			source.modifyContext({
+				action: 'edit',
+				doDelete: true,
+				sectionSource: source.deletesWholeSection()
+					? /** @type {Section} */ (comment.section).getSource()
+					: undefined,
+			}).contextCode,
+		),
+	)
 
 	return {
 		startIndex: source.startIndex,
@@ -239,36 +257,13 @@ function recordComment(comment, context, group) {
 				change: describeChange(contextCode, codeAfter),
 			}
 		}),
-		edit: tryOrError(() =>
-			describeChange(
-				contextCode,
-				locateComment(comment, context).modifyContext({
-					action: 'edit',
-					commentCode: dummyEdit,
-				}).contextCode,
-			),
-		),
-		delete: tryOrError(() =>
-			describeChange(
-				contextCode,
-				(() => {
-					const deleteSource = locateComment(comment, context)
-
-					return deleteSource.modifyContext({
-						action: 'edit',
-						doDelete: true,
-						sectionSource: deleteSource.deletesWholeSection()
-							? /** @type {Section} */ (comment.section).getSource()
-							: undefined,
-					}).contextCode
-				})(),
-			),
-		),
+		edit,
+		delete: deletion,
 	}
 }
 
 /**
- * Record what the locator makes of a section in a context.
+ * Both splices start from the original section context.
  *
  * @param {Section} section
  * @param {Context} context
@@ -292,16 +287,15 @@ function recordSection(section, context, group) {
 		firstChunkEndIndex: source.firstChunkEndIndex,
 		firstChunkContentEndIndex: source.firstChunkContentEndIndex,
 		headline: source.headline,
-		lastCommentIndentation: Object.fromEntries(
-			/** @type {const} */ (['ol', 'ul']).map((containerListType) => [
-				containerListType,
-				locateSection(section, context).extractLastCommentIndentation(containerListType),
-			]),
-		),
+		// Each container needs a fresh indentation cache.
+		lastCommentIndentation: {
+			ol: source.extractLastCommentIndentation('ol'),
+			ul: locateSection(section, context).extractLastCommentIndentation('ul'),
+		},
 		replyInSection: tryOrError(() =>
 			describeChange(
 				contextCode,
-				locateSection(section, context).modifyContext({
+				source.modifyContext({
 					action: 'replyInSection',
 					commentCode: dummyReplyInSection,
 				}).contextCode,
@@ -310,7 +304,7 @@ function recordSection(section, context, group) {
 		addSubsection: tryOrError(() =>
 			describeChange(
 				contextCode,
-				locateSection(section, context).modifyContext({
+				source.modifyContext({
 					action: 'addSubsection',
 					commentCode: dummySubsection,
 				}).contextCode,

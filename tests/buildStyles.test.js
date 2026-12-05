@@ -11,7 +11,7 @@ import { expect, it } from 'vitest'
 const viteDir = path.dirname(fileURLToPath(import.meta.resolve('vite/package.json')))
 const runBuild = promisify(execFile)
 
-it.each([
+it.concurrent.each([
 	['production', 'convenientDiscussions.css'],
 	['staging', 'convenientDiscussions.staging.css'],
 	['single', 'convenientDiscussions.single.w-en.js'],
