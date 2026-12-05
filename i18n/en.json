@@ -77,7 +77,6 @@
 	"comment-deleted": "The comment was deleted.",
 	"comment-deleted-short": "Deleted",
 
-
 	"section-reply": "Reply to section",
 	"section-addsubsection-to": "Add subsection to \"$1\"",
 	"section-newcomments": "{{plural:$1|There is a new comment|There are $1 new comments}} in this section (outside of threads) from {{plural:$2|{{gender:$4|$3}}}}. Click to refresh the page.",
@@ -99,8 +98,8 @@
 	"cld-diff": "Diff link",
 	"cld-shortdiff": "Short diff link",
 	"cld-diffwikilink": "Diff wikilink",
-	"cld-group-wikilinks": "Wikilinks",
-	"cld-group-links": "Web links",
+	"cld-group-wikilinks": "Wikilink",
+	"cld-group-links": "Web link",
 	"cld-wikilink": "Wikilink from another page",
 	"cld-help-onlycd": "This link will work only for users who have Convenient Discussions installed.",
 	"cld-help-notonlycd": "An anchor will be added automatically to the linked comment, so the link <em>will</em> work for everybody.",
