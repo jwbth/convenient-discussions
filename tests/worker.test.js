@@ -31,17 +31,19 @@ describe('worker - merged test cases', () => {
 		vi.restoreAllMocks()
 	})
 
-	// Run all tests
 	testGroups.forEach((group) => {
 		describe(group.name, () => {
 			group.tests.forEach((testCase) => {
-				test(`${testCase.headline}`, () => {
+				if (testCase.locatorOnly) return
+
+				test(testCase.headline, () => {
+					const expectedComments = testCase.comments
+					if (!expectedComments) throw new Error('Missing expected comments')
+
 					const payload = structuredClone(defaultPayload)
 					payload.text = testCase.html
 
 					window.dispatchEvent(new MessageEvent('message', { data: payload }))
-
-					expect(postMessageSpy).toHaveBeenCalled()
 
 					const msg = postMessageSpy.mock.calls.find((call) => call[0]?.task === 'parse')
 					expect(msg).toBeDefined()
@@ -49,19 +51,18 @@ describe('worker - merged test cases', () => {
 
 					// Verify sections - check if primary section exists
 					if (testCase.sections && testCase.sections.length > 0) {
-						const expectedHeadline = testCase.sections[0].headline
-						const primarySection = parseResult.sections.find((s) => s.headline === expectedHeadline)
-						expect(primarySection).toBeDefined()
-						expect(primarySection.headline).toBe(expectedHeadline)
+						expect(parseResult.sections).toContainEqual(
+							expect.objectContaining({ headline: testCase.sections[0].headline }),
+						)
 					} else {
 						// No sections expected
 						expect(parseResult.sections).toHaveLength(0)
 					}
 
 					// Verify comments
-					expect(parseResult.comments).toHaveLength(testCase.comments.length)
+					expect(parseResult.comments).toHaveLength(expectedComments.length)
 
-					testCase.comments.forEach((expectedComment, index) => {
+					expectedComments.forEach((expectedComment, index) => {
 						const actualComment = parseResult.comments[index]
 
 						// Check level

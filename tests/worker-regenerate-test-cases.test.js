@@ -57,6 +57,8 @@ describe.skipIf(!isDirectRun)('Regenerate expected test data', () => {
 			console.log(`\nProcessing group: ${group.name}`)
 
 			for (const testCase of group.tests) {
+				if (testCase.locatorOnly) continue
+
 				totalTests++
 				console.log(`  - ${testCase.headline}`)
 

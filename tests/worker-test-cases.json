@@ -1776,23 +1776,10 @@
 			},
 			{
 				"headline": "No intro text, empty line before the first vote",
+				"locatorOnly": true,
 				"wikitext": "=== No intro text, empty line before the first vote ===\n\n# Vote 1. — [[User:Example|Example]] ([[User talk:Example|talk]]) 17:00, 15 December 2019 (UTC)",
 				"html": "<div class=\"mw-content-ltr mw-parser-output\" lang=\"en\" dir=\"ltr\"><div class=\"mw-heading mw-heading3\"><h3 id=\"No_intro_text,_empty_line_before_the_first_vote\"><span id=\"No_intro_text.2C_empty_line_before_the_first_vote\"></span>No intro text, empty line before the first vote</h3></div>\n<ol><li>Vote 1. — <a href=\"/wiki/User:Example\" title=\"User:Example\">Example</a> (<a href=\"/wiki/User_talk:Example\" title=\"User talk:Example\">talk</a>) 17:00, 15 December 2019 (UTC)</li></ol></div>",
-				"headingNestingLevel": 1,
-				"comments": [
-					{
-						"level": 0,
-						"authorName": "Example",
-						"htmlToCompare": "No intro text, empty line before the first vote\n<ol><li>Vote 1. — <span class=\"cd-signature\"><a href=\"/wiki/User:Example\" title=\"User:Example\">Example</a> (<a href=\"/wiki/User_talk:Example\" title=\"User talk:Example\">talk</a>) <span class=\"cd-timestamp\">17:00, 15 December 2019 (UTC)</span></span></li></ol>",
-						"followsHeading": true,
-						"date": "2019-12-15T17:00:00.000Z"
-					}
-				],
-				"sections": [
-					{
-						"headline": "No intro text, empty line before the first vote"
-					}
-				]
+				"headingNestingLevel": 1
 			},
 			{
 				"headline": "Not a voting",

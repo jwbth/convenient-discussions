@@ -404,11 +404,16 @@ describe('buildEdit', () => {
 
 		test('with comment links appended to the page code, adding anchors to the linked comments', async () => {
 			const { page, alice } = makePage()
-			vi.spyOn(commentManager, 'getById').mockReturnValue(alice)
+			const aliceId = '202401011000_Alice'
+			const link = `See [[#${aliceId}]].`
+			alice.id = aliceId
+			vi.spyOn(commentManager, 'getById').mockImplementation((id) =>
+				id === aliceId ? alice : undefined,
+			)
 
 			const edit = await buildEdit(
 				makeCommentFormValues('addSection', {
-					comment: 'See [[#202401011000_Alice]].',
+					comment: link,
 					headline: 'New topic',
 				}),
 				page,
@@ -421,16 +426,15 @@ describe('buildEdit', () => {
 					text:
 						pageCode.replace(
 							'Opening text.',
-							'<span id="202401011000_Alice"></span>Opening text.',
-						) + '\n== New topic ==\n\nSee [[#202401011000_Alice]]. ~~~~\n',
+							`<span id="${aliceId}"></span>Opening text.`,
+						) + `\n== New topic ==\n\n${link} ~~~~\n`,
 					baserevid: 100,
 					starttimestamp: '2024-01-02T00:00:00Z',
 				},
 				diffBase: { revisionId: 100 },
-				commentCode: '== New topic ==\n\nSee [[#202401011000_Alice]]. ~~~~\n',
+				commentCode: `== New topic ==\n\n${link} ~~~~\n`,
 				isIndented: false,
 			})
-			expect(commentManager.getById).toHaveBeenCalledWith('202401011000_Alice')
 		})
 	})
 

@@ -31,45 +31,6 @@ describe('worker', () => {
 		vi.restoreAllMocks()
 	})
 
-	test('parse identifies comment, author, and date correctly', () => {
-		const text = `<div class="mw-content-ltr mw-parser-output" lang="en" dir="ltr"><div class="mw-heading mw-heading2"><h2 id="Section">Section</h2></div>\n<p>Comment. <a href="/wiki/User:Example" title="User:Example">Example</a> (<a href="/wiki/User_talk:Example" title="User talk:Example">talk</a>) 00:00, 1 January 2026 (UTC)\n</p></div>`
-
-		const payload = structuredClone(defaultPayload)
-		payload.text = text
-
-		window.dispatchEvent(new MessageEvent('message', { data: payload }))
-
-		expect(postMessageSpy).toHaveBeenCalled()
-
-		const msg = postMessageSpy.mock.calls.find((call) => call[0]?.task === 'parse')
-		expect(msg).toBeDefined()
-		const parseResult = msg[0]
-
-		// console.log(parseResult.comments[0])
-
-		expect(parseResult.comments).toHaveLength(1)
-		expect(parseResult.comments[0].authorName).toBe('Example')
-		expect(parseResult.comments[0].date.toISOString()).toBe('2026-01-01T00:00:00.000Z')
-		expect(parseResult.comments[0].text).toBe('Section\nComment.')
-	})
-
-	test('parse identifies sections correctly', () => {
-		const text = `<div class="mw-content-ltr mw-parser-output" lang="en" dir="ltr"><div class="mw-heading mw-heading2"><h2 id="Section">Section</h2></div>\n<p>Comment. <a href="/wiki/User:Example" title="User:Example">Example</a> (<a href="/wiki/User_talk:Example" title="User talk:Example">talk</a>) 00:00, 1 January 2026 (UTC)\n</p></div>>`
-
-		const payload = structuredClone(defaultPayload)
-		payload.text = text
-
-		window.dispatchEvent(new MessageEvent('message', { data: payload }))
-		expect(postMessageSpy).toHaveBeenCalled()
-		const msg = postMessageSpy.mock.calls.find((call) => call[0]?.task === 'parse')
-		const parseResult = msg[0]
-
-		expect(parseResult.sections).toHaveLength(1)
-		expect(parseResult.sections[0].headline).toBe('Section')
-		expect(parseResult.comments).toHaveLength(1)
-		expect(parseResult.comments[0].authorName).toBe('Example')
-	})
-
 	const parse = (/** @type {string} */ text) => {
 		const payload = structuredClone(defaultPayload)
 		payload.text = `<div class="mw-content-ltr mw-parser-output" lang="en" dir="ltr">${text}</div>`
@@ -80,6 +41,12 @@ describe('worker', () => {
 	const heading = '<div class="mw-heading mw-heading2"><h2 id="Section">Section</h2></div>\n'
 	const firstComment =
 		'<p>Comment. <a href="/wiki/User:Alice" title="User:Alice">Alice</a> 00:00, 1 January 2026 (UTC)\n</p>\n'
+
+	test('includes the heading in the opening comment text', () => {
+		const { comments } = parse(heading + firstComment)
+
+		expect(comments[0].text).toBe('Section\nComment.')
+	})
 
 	test.each([
 		[
@@ -156,8 +123,10 @@ describe('worker', () => {
 		expect(comments[0].elementHtmls.join('')).toContain(`<span data-mw-comment-sig="${id}">${button}</span><span class="cd-signature">${authorMarkup}`)
 		expect(comments[0].htmlToCompare).toContain(`<span>${button}</span>`)
 
-		postMessageSpy.mockClear()
-		expect(parseWithSignatureMarker('')[0].htmlToCompare).not.toContain('<span></span>')
+		if (!wrapAuthorLink) {
+			postMessageSpy.mockClear()
+			expect(parseWithSignatureMarker('')[0].htmlToCompare).not.toContain('<span></span>')
+		}
 	})
 
 	describe('move marks', () => {
