@@ -104,16 +104,20 @@ function setUp(values = {}) {
 test('waits for the target edit before replacing the source topic with a link', async () => {
 	const { source, target, reboot, move } = setUp({ keepLink: true, chronologicalOrder: true })
 	const { promise, resolve } = /** @type {PromiseWithResolvers<string>} */ (Promise.withResolvers())
-	target.edit.mockReturnValueOnce(promise)
+	const targetEditStarted = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers())
+	target.edit.mockImplementationOnce(() => {
+		targetEditStarted.resolve()
+		return promise
+	})
 
 	const moving = move()
-	await vi.waitFor(() => expect(target.edit).toHaveBeenCalledOnce())
+	await targetEditStarted.promise
 	expect(source.edit).not.toHaveBeenCalled()
 	expect(reboot).not.toHaveBeenCalled()
 	resolve('nochange')
 
 	await expect(moving).resolves.toBe('Talk:Target#Topic %5Bexample%5D')
-	expect(target.edit).toHaveBeenCalledWith(expect.objectContaining({
+	expect(target.edit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
 		text: intro + heading + '{{Moved from|Talk:Source#Topic %5Bexample%5D|~~~~}}\n' + body +
 			'\n{{Moved end}}\n\n' + nextTopic,
 		baserevid: target.revisionId,

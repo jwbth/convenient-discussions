@@ -65,6 +65,11 @@ vi.mock('../src/notifications', () => ({ default: {} }))
 const missingToken = { type: 'hcaptcha', key: 'site-key', error: 'missing-token' }
 const token = { captchaid: '', captchaword: 'hcaptcha-token' }
 const timestamp = '2026-11-28T16:00:00Z'
+const challengeClass = 'test-captcha-challenge'
+const challengeSelector = `.${challengeClass}`
+
+/** @type {PromiseWithResolvers<void>} */
+let challengeRendered
 
 /** @param {mw.libs.confirmEdit.CaptchaData} [captcha] */
 function captchaError(captcha = missingToken) {
@@ -92,8 +97,11 @@ class MockCaptchaWidget {
 		if (!this.config.type) {
 			throw new Error('The CAPTCHA challenge must be set before rendering')
 		}
-		this.config.container.replaceChildren(document.createElement('iframe'))
+		const challenge = document.createElement('span')
+		challenge.className = challengeClass
+		this.config.container.replaceChildren(challenge)
 		this.captchaRendered = true
+		challengeRendered.resolve()
 	})
 
 	updateForFailure = vi.fn(async (/** @type {mw.libs.confirmEdit.CaptchaData} */ captcha) => {
@@ -102,8 +110,8 @@ class MockCaptchaWidget {
 	})
 
 	getCaptchaDataForSubmission = vi.fn(async () => {
-		if (!this.config.container.querySelector('iframe')?.isConnected) {
-			throw new Error('The CAPTCHA iframe was detached')
+		if (!this.config.container.querySelector(challengeSelector)?.isConnected) {
+			throw new Error('The CAPTCHA challenge was detached')
 		}
 		return token
 	})
@@ -137,6 +145,7 @@ async function createForm(api = 'edit') {
 		commentFormManager: /** @type {any} */ ({ getAll: () => [form] }),
 	})
 	const $messageArea = $('<div>').appendTo(document.body)
+	const reloaded = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers())
 	Object.assign(form, {
 		$messageArea,
 		adjustLabels() {},
@@ -148,7 +157,9 @@ async function createForm(api = 'edit') {
 		initAutocomplete() {},
 		pushPending() {},
 		popPending() {},
-		reloadPage() {},
+		reloadPage() {
+			reloaded.resolve()
+		},
 		async buildEditHandlingErrors() {
 			const params =
 				api === 'edit'
@@ -158,7 +169,7 @@ async function createForm(api = 'edit') {
 		},
 	})
 	await form.buildPromise
-	return { form, messages: $messageArea[0] }
+	return { form, messages: $messageArea[0], reload: reloaded.promise }
 }
 
 describe('CommentForm CAPTCHA handling', () => {
@@ -167,6 +178,7 @@ describe('CommentForm CAPTCHA handling', () => {
 	const edit = vi.mocked(cd.page.edit)
 
 	beforeEach(() => {
+		challengeRendered = Promise.withResolvers()
 		MockCaptchaWidget.static.captchaNeededForEdit.mockReset()
 		vi.stubGlobal('$', $)
 		vi.stubGlobal('mw', {
@@ -216,7 +228,8 @@ describe('CommentForm CAPTCHA handling', () => {
 		const { form, messages } = await createForm()
 
 		form.setup({ originalComment: '', focus: false })
-		await vi.waitFor(() => expect(messages.querySelector('iframe')).toBeTruthy())
+		await challengeRendered.promise
+		expect(messages.querySelector(challengeSelector)?.isConnected).toBe(true)
 		await form.submit()
 
 		expect(edit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(token))
@@ -234,34 +247,34 @@ describe('CommentForm CAPTCHA handling', () => {
 		expect(edit.mock.lastCall?.[0]).not.toHaveProperty('captchaword')
 	})
 
-	it('keeps the hCaptcha iframe mounted while clearing other messages on submit', async () => {
+	it('keeps the hCaptcha challenge mounted while clearing other messages on submit', async () => {
 		edit.mockRejectedValueOnce(captchaError()).mockResolvedValueOnce(timestamp)
 		const { form, messages } = await createForm()
 		await form.submit()
-		const iframe = messages.querySelector('iframe')
-		expect(iframe?.isConnected).toBe(true)
+		const challenge = messages.querySelector(challengeSelector)
+		expect(challenge?.isConnected).toBe(true)
 		form.showMessage('Previous error', { type: 'error' })
 
 		await form.submit()
 
-		expect(messages.querySelector('iframe')).toBe(iframe)
+		expect(messages.querySelector(challengeSelector)).toBe(challenge)
 		expect(messages.textContent).not.toContain('Previous error')
 		expect(edit).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'A comment', ...token }))
 	})
 
-	it('shows a closed challenge error and renders a fresh iframe for the next submission', async () => {
+	it('shows a closed challenge error and renders a fresh challenge for the next submission', async () => {
 		edit.mockRejectedValueOnce(captchaError())
 		const { form, messages } = await createForm()
 		await form.submit()
-		const originalIframe = messages.querySelector('iframe')
-		expect(originalIframe).not.toBeNull()
+		const originalChallenge = messages.querySelector(challengeSelector)
+		expect(originalChallenge).not.toBeNull()
 		widget.getCaptchaDataForSubmission.mockRejectedValueOnce(new Error('Challenge closed'))
 
 		await form.submit()
 
 		expect(messages.textContent).toContain('Challenge closed')
-		expect(messages.querySelector('iframe')).not.toBe(originalIframe)
-		expect(messages.querySelector('iframe')?.isConnected).toBe(true)
+		expect(messages.querySelector(challengeSelector)).not.toBe(originalChallenge)
+		expect(messages.querySelector(challengeSelector)?.isConnected).toBe(true)
 		expect(edit).toHaveBeenCalledTimes(1)
 	})
 
@@ -271,7 +284,7 @@ describe('CommentForm CAPTCHA handling', () => {
 			.mockRejectedValueOnce(captchaError())
 			.mockRejectedValueOnce(captchaError(strictChallenge))
 			.mockResolvedValueOnce(timestamp)
-		const { form, messages } = await createForm()
+		const { form, messages, reload } = await createForm()
 		await form.submit()
 		const challenge = messages.querySelector('.cd-message-captcha')
 		const freshToken = { ...token, captchaword: 'fresh-token' }
@@ -281,8 +294,9 @@ describe('CommentForm CAPTCHA handling', () => {
 		})
 
 		await form.submit()
-		await vi.waitFor(() => expect(edit).toHaveBeenCalledTimes(3))
+		await reload
 
+		expect(edit).toHaveBeenCalledTimes(3)
 		expect(messages.querySelector('.cd-message-captcha')).toBe(challenge)
 		expect(widget.updateForFailure).toHaveBeenLastCalledWith(strictChallenge)
 		expect(edit).toHaveBeenLastCalledWith(expect.objectContaining(freshToken))
@@ -295,7 +309,7 @@ describe('CommentForm CAPTCHA handling', () => {
 				new CdError({ type: 'api', code: 'editconflict', apiResponse: {}, html: 'Edit conflict' }),
 			)
 			.mockResolvedValueOnce(timestamp)
-		const { form } = await createForm()
+		const { form, reload } = await createForm()
 		await form.submit()
 		const freshToken = { ...token, captchaword: 'fresh-token' }
 		widget.updateForFailure.mockImplementationOnce(async () => {
@@ -304,8 +318,9 @@ describe('CommentForm CAPTCHA handling', () => {
 		})
 
 		await form.submit()
-		await vi.waitFor(() => expect(edit).toHaveBeenCalledTimes(3))
+		await reload
 
+		expect(edit).toHaveBeenCalledTimes(3)
 		expect(edit).toHaveBeenLastCalledWith(expect.objectContaining(freshToken))
 	})
 
@@ -336,7 +351,7 @@ describe('CommentForm CAPTCHA handling', () => {
 		edit.mockRejectedValueOnce(captchaError()).mockRejectedValueOnce(captchaError())
 		const { form, messages } = await createForm()
 		await form.submit()
-		const original = messages.querySelector('iframe')
+		const original = messages.querySelector(challengeSelector)
 		$(messages).find('.cd-closeButton').trigger('click')
 		expect(original?.isConnected).toBe(false)
 
@@ -344,26 +359,30 @@ describe('CommentForm CAPTCHA handling', () => {
 
 		expect(edit).toHaveBeenCalledTimes(2)
 		expect(edit.mock.lastCall?.[0]).not.toHaveProperty('captchaword')
-		expect(messages.querySelector('iframe')?.isConnected).toBe(true)
+		expect(messages.querySelector(challengeSelector)?.isConnected).toBe(true)
 	})
 
 	it('keeps the active challenge mounted when the user clicks close during submission', async () => {
 		edit.mockRejectedValueOnce(captchaError()).mockRejectedValueOnce(captchaError())
 		const { form, messages } = await createForm()
 		await form.submit()
-		const iframe = messages.querySelector('iframe')
+		const challenge = messages.querySelector(challengeSelector)
 		const pending = Promise.withResolvers()
-		widget.getCaptchaDataForSubmission.mockReturnValueOnce(pending.promise)
+		const tokenRequested = /** @type {PromiseWithResolvers<void>} */ (Promise.withResolvers())
+		widget.getCaptchaDataForSubmission.mockImplementationOnce(() => {
+			tokenRequested.resolve()
+			return pending.promise
+		})
 		const submit = form.submit()
-		await vi.waitFor(() => expect(widget.getCaptchaDataForSubmission).toHaveBeenCalledOnce())
+		await tokenRequested.promise
 
 		$(messages).find('.cd-closeButton').trigger('click')
-		expect(iframe?.isConnected).toBe(true)
+		expect(challenge?.isConnected).toBe(true)
 		pending.resolve(token)
 		await submit
 
 		$(messages).find('.cd-closeButton').trigger('click')
-		expect(iframe?.isConnected).toBe(false)
+		expect(challenge?.isConnected).toBe(false)
 	})
 
 	it('submits the answer from the legacy CAPTCHA input', async () => {
@@ -397,7 +416,8 @@ describe('CommentForm CAPTCHA handling', () => {
 		const { form, messages } = await createForm()
 		await form.submit()
 
-		await vi.waitFor(() => expect(messages.querySelector('iframe')?.isConnected).toBe(true))
+		await challengeRendered.promise
+		expect(messages.querySelector(challengeSelector)?.isConnected).toBe(true)
 		await form.submit()
 
 		expect(edit).toHaveBeenLastCalledWith(expect.objectContaining(token))
