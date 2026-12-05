@@ -23,7 +23,7 @@ This directory contains Playwright end-to-end tests for Convenient Discussions, 
 npx playwright test
 
 # Specific file
-npx playwright test e2e/comment-layers.spec.js
+npx playwright test e2e/thread-collapsing.spec.js
 
 # Debug mode (Playwright Inspector)
 npx playwright test --debug

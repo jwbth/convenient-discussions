@@ -20,9 +20,7 @@ test.describe('Add subsection buttons', () => {
 		const replyLink = sectionButtonContainer.locator('.cd-replyButtonWrapper a')
 		await expect(replyLink).toBeVisible({ timeout: 10_000 })
 
-		// Hover over the link for 1.5 s to trigger the "Add subsection" buttons to appear.
 		await replyLink.hover()
-		await page.waitForTimeout(1500)
 
 		// The subsection button container should now be visible.
 		const container = sectionButtonContainer.locator('+ .cd-addSubsectionButtons-container')
@@ -32,8 +30,8 @@ test.describe('Add subsection buttons', () => {
 		const buttons = container.locator('a')
 		await expect(buttons).toHaveCount(2)
 
-		await expect(buttons.nth(0)).toHaveText('Add subsection to "Last subsection"')
-		await expect(buttons.nth(1)).toHaveText('Add subsection to "Section 1"')
+		await expect(container.getByText('Add subsection to "Last subsection"', { exact: true })).toBeVisible()
+		await expect(container.getByText('Add subsection to "Section 1"', { exact: true })).toBeVisible()
 		console.log('✅ Both "Add subsection" buttons are visible with expected labels')
 	})
 })

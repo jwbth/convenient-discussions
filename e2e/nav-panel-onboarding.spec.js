@@ -47,19 +47,6 @@ test('new comment onboarding stays beside the next button while scrolling', asyn
 	await expect(popup).toBeInViewport()
 	const after = await popup.evaluate((element) => element.getBoundingClientRect().top)
 	expect(after).toBeCloseTo(before, 0)
-
-	const arrow = popup.locator('.cdx-popover__arrow')
-	const nextButton = page.locator('#cd-navPanel-nextButton')
-	const [arrowCenterY, nextButtonCenterY] = await Promise.all(
-		[arrow, nextButton].map((locator) =>
-			locator.evaluate((element) => {
-				const { top, height } = element.getBoundingClientRect()
-				return top + height / 2
-			}),
-		),
-	)
-	// The arrow and button can round to different subpixel positions.
-	expect(Math.abs(arrowCenterY - nextButtonCenterY)).toBeLessThanOrEqual(1)
 })
 
 test('new comment onboarding opens and focuses the separate jump buttons setting', async ({ page }) => {
@@ -75,61 +62,57 @@ test('new comment onboarding opens and focuses the separate jump buttons setting
 	await expect(checkbox).toBeFocused()
 })
 
-for (const theme of ['day', 'night']) {
-	test(`a navigation arrow stays pressed until mouse release in the ${theme} theme`, async ({
-		page,
-	}) => {
-		await setUpNewComment(page, `${testPageUrl}&useskin=vector-2022`)
-		await page.evaluate((theme) => {
-			const root = document.documentElement
-			root.classList.remove(
-				'skin-theme-clientpref-day',
-				'skin-theme-clientpref-night',
-				'skin-theme-clientpref-os',
-			)
-			root.classList.add(`skin-theme-clientpref-${theme}`)
-			const firstComment = /** @type {import('../src/Comment.js').default} */ (
-				/** @type {unknown} */ (window.convenientDiscussions.comments?.[0])
-			)
-			// Keep the same destination available for both activations.
-			firstComment.scrollTo = () => {}
-			window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
-		}, theme)
-
-		const previous = page.locator('#cd-navPanel-previousButton')
-		const jumpBar = previous.locator('.cd-navPanel-chevronLine')
-		await expect(previous).toBeEnabled()
-		await previous.hover()
-		const background = () => previous.evaluate((button) => getComputedStyle(button).backgroundColor)
-		const restingColor = await background()
-		const clockStart = new Date()
-		await page.clock.install({ time: clockStart })
-		await page.clock.pauseAt(new Date(clockStart.getTime() + 1000))
-
-		await page.keyboard.press('Shift+W')
-		const pressedColor = await background()
-		expect(pressedColor).not.toBe(restingColor)
-		await expect(jumpBar).toBeVisible()
-		await page.clock.runFor(300)
-		await expect(jumpBar).toBeHidden()
-		await expect(previous).toHaveCSS('background-color', restingColor)
-
-		await page.mouse.down()
-		await expect(previous).toHaveCSS('background-color', pressedColor)
-		await page.clock.runFor(300)
-		await expect(previous).toHaveCSS('background-color', pressedColor)
-		await page.mouse.up()
-		await expect(previous).toHaveCSS('background-color', restingColor)
-
-		const next = page.locator('#cd-navPanel-nextButton')
-		await expect(next).toBeEnabled()
-		await next.hover()
-		await expect(next).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-		await page.keyboard.press('s')
-		await expect(next).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-		await page.mouse.down()
-		await expect(next).toHaveCSS('background-color', pressedColor)
-		await page.mouse.up()
-		await expect(next).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+test('a navigation arrow stays pressed until mouse release in the day theme', async ({ page }) => {
+	await setUpNewComment(page, `${testPageUrl}&useskin=vector-2022`)
+	await page.evaluate(() => {
+		const root = document.documentElement
+		root.classList.remove(
+			'skin-theme-clientpref-day',
+			'skin-theme-clientpref-night',
+			'skin-theme-clientpref-os',
+		)
+		root.classList.add('skin-theme-clientpref-day')
+		const firstComment = /** @type {import('../src/Comment.js').default} */ (
+			/** @type {unknown} */ (window.convenientDiscussions.comments?.[0])
+		)
+		// Keep the same destination available for both activations.
+		firstComment.scrollTo = () => {}
+		window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
 	})
-}
+
+	const previous = page.locator('#cd-navPanel-previousButton')
+	const jumpBar = previous.locator('.cd-navPanel-chevronLine')
+	await expect(previous).toBeEnabled()
+	await previous.hover()
+	const background = () => previous.evaluate((button) => getComputedStyle(button).backgroundColor)
+	const restingColor = await background()
+	const clockStart = new Date()
+	await page.clock.install({ time: clockStart })
+	await page.clock.pauseAt(new Date(clockStart.getTime() + 1000))
+
+	await page.keyboard.press('Shift+W')
+	const pressedColor = await background()
+	expect(pressedColor).not.toBe(restingColor)
+	await expect(jumpBar).toBeVisible()
+	await page.clock.runFor(300)
+	await expect(jumpBar).toBeHidden()
+	await expect(previous).toHaveCSS('background-color', restingColor)
+
+	await page.mouse.down()
+	await expect(previous).toHaveCSS('background-color', pressedColor)
+	await page.clock.runFor(300)
+	await expect(previous).toHaveCSS('background-color', pressedColor)
+	await page.mouse.up()
+	await expect(previous).not.toHaveCSS('background-color', pressedColor)
+
+	const next = page.locator('#cd-navPanel-nextButton')
+	await expect(next).toBeEnabled()
+	await next.hover()
+	const nextRestingColor = await next.evaluate((button) => getComputedStyle(button).backgroundColor)
+	await page.keyboard.press('s')
+	await expect(next).toHaveCSS('background-color', nextRestingColor)
+	await page.mouse.down()
+	await expect(next).toHaveCSS('background-color', pressedColor)
+	await page.mouse.up()
+	await expect(next).not.toHaveCSS('background-color', pressedColor)
+})

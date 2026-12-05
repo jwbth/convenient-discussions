@@ -8,22 +8,14 @@ import {
 	waitForConvenientDiscussions,
 } from './helpers/test-utils.js'
 
+const ROOT_COMMENT_ID = '202509141456_Test_account_8'
+
 /**
  * Tests for thread collapsing and expanding functionality.
  */
 test.describe('Thread Collapsing', () => {
 	test.beforeEach(async ({ page }) => {
-		// Increase timeout for this test as setup might be slow
 		test.setTimeout(60_000)
-
-		// Use the JWBTH_TEST page as it's a compact test page, good for these tests.
-		// We might want to use CD_TEST_CASES if JWBTH_TEST doesn't have suitable threaded comments.
-		// Let's stick to JWBTH_TEST for now as it's used in other tests, but we should verify it has threads.
-		// Actually, let's use CD_TEST_CASES if possible as it likely has more complex structures.
-		// But the user guideline mentions "The user wants to find and run a test that logs into Wikipedia as user JWBTH and tests a page...".
-		// The prompt says "Let's add a playwright test testing thread collapsing and expanding".
-		// I'll use CD_TEST_CASES to be safe, assuming it exists and is public.
-		// Re-reading test-utils.js: TEST_PAGES.CD_TEST_CASES is defined.
 		await setupConvenientDiscussions(page, TEST_PAGES.CD_TEST_CASES)
 	})
 
@@ -70,6 +62,29 @@ test.describe('Thread Collapsing', () => {
 	})
 })
 
+test('the compact comment menu has one control that collapses and expands its replies', async ({ page }) => {
+	await setupConvenientDiscussions(page, {
+		url: `${TEST_PAGES.JWBTH_TEST}?uselang=en`,
+		settings: { collapseThreads: false, commentDisplay: 'compact' },
+	})
+
+	const reply = page.locator('.cd-comment-part', { hasText: /Comment beginning\s+Comment ending/ })
+	await expect(reply).toBeVisible()
+	const parent = page.getByRole('region', { name: 'Last subsection', exact: true })
+		.locator('.cd-comment-part-first')
+		.filter({ has: page.getByRole('link', { name: '14:56, 14 September 2025 (UTC)', exact: true }) })
+	const index = await parent.getAttribute('data-cd-comment-index')
+	await parent.hover()
+	const overlay = page.locator(`.cd-comment-overlay[data-cd-comment-index="${index}"]`)
+	const toggle = overlay.getByRole('button', { name: 'Collapse/expand replies', exact: true })
+
+	await expect(toggle).toHaveCount(1)
+	await toggle.click()
+	await expect(reply).toBeHidden()
+	await toggle.click()
+	await expect(reply).toBeVisible()
+})
+
 test('highlights a collapsed thread while it contains unread comments', async ({ page }) => {
 	test.setTimeout(60_000)
 	await setupConvenientDiscussions(page, {
@@ -77,10 +92,10 @@ test('highlights a collapsed thread while it contains unread comments', async ({
 		settings: { collapseThreads: false, countEditsAsNewComments: true },
 	})
 
-	const threadState = await page.evaluateHandle(async (readStatusUrl) => {
+	const threadState = await page.evaluateHandle(async ({ readStatusUrl, rootId }) => {
 		const { default: readStatus } = await import(readStatusUrl)
 		const root = window.convenientDiscussions.comments.find(
-			({ id }) => id === '202509141456_Test_account_8',
+			({ id }) => id === rootId,
 		)
 		const thread = /** @type {{
 			comments: {addFlag: (flag: string) => void}[],
@@ -91,7 +106,7 @@ test('highlights a collapsed thread while it contains unread comments', async ({
 		if (!thread?.comments[1]) throw new Error('Test thread with a reply is missing')
 
 		return { reply: thread.comments[1], thread, readStatus }
-	}, `http://localhost:${devPort}/src/readStatus.js`)
+	}, { readStatusUrl: `http://localhost:${devPort}/src/readStatus.js`, rootId: ROOT_COMMENT_ID })
 
 	const unreadClass = 'cd-thread-expandNote-unread'
 	const isHighlighted = () =>
@@ -125,9 +140,9 @@ test('should scroll to the clicked thread after collapsing all threads at its le
 		settings: { collapseThreads: false },
 	})
 
-	const thread = await page.evaluateHandle(() => {
+	const thread = await page.evaluateHandle((rootId) => {
 		const comment = window.convenientDiscussions.comments.find(
-			({ id }) => id === '202509141456_Test_account_8',
+			({ id }) => id === rootId,
 		)
 
 		/** @type {{
@@ -138,7 +153,7 @@ test('should scroll to the clicked thread after collapsing all threads at its le
 		const thread = /** @type {any} */ (comment?.thread)
 
 		return thread
-	})
+	}, ROOT_COMMENT_ID)
 
 	await thread.evaluate(({ clickArea, handleClickAreaClick }) => {
 		clickArea.scrollIntoView({ block: 'center' })

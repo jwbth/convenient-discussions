@@ -2,7 +2,6 @@ interface CommentAction {
 	element?: HTMLElement
 	editButton?: { element?: HTMLElement }
 	replyButton?: { element?: HTMLElement }
-	toggleChildThreadsButton?: { element?: HTMLElement }
 }
 
 interface Comment {
@@ -13,7 +12,6 @@ interface Comment {
 	elements?: HTMLElement[]
 	actions?: CommentAction
 	getText?: () => string
-	getChildren: () => Comment[]
 	getParent?: () => Comment | undefined
 	reply: () => void
 }
@@ -26,9 +24,6 @@ interface ConvenientDiscussions {
 	sections?: any[]
 	settings?: any
 	g?: any
-	config?: any
-	i18n?: any
-	s?: (name: string) => string
 }
 
 interface TestConsoleMessage {
@@ -42,13 +37,10 @@ declare global {
 		$: any
 		convenientDiscussions: ConvenientDiscussions
 		cdLocalCommentDisplay?: string
+		_testCdPageReady?: boolean
 		messageDialogAction?: Promise<string | undefined>
 		belowMessageDialogAction?: Promise<string | undefined>
 		_testConsoleMessages?: TestConsoleMessage[]
-	}
-
-	interface Element {
-		_cdComment?: Comment
 	}
 }
 

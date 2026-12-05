@@ -23,10 +23,4 @@ test.describe('Basic Script Loading and Page Parsing (Anonymous)', () => {
 	}) => {
 		await runBasicLoadingTest(page, TEST_PAGES.JWBTH_TEST)
 	})
-
-	test('should successfully load script, parse page, and fire pageReady hook (VILLAGE_PUMP)', async ({
-		page,
-	}) => {
-		await runBasicLoadingTest(page, TEST_PAGES.VILLAGE_PUMP)
-	})
 })

@@ -80,6 +80,7 @@ function isRevisionRequest(params, title) {
 	return (
 		params.get('action') === 'query' &&
 		params.get('prop') === 'revisions' &&
+		params.get('rvprop')?.split('|').includes('content') &&
 		params.get('titles')?.replaceAll('_', ' ') === title
 	)
 }

@@ -14,16 +14,46 @@ import { ensureAuthenticated } from './login'
  * @param {import('@playwright/test').Page} page
  */
 async function waitForConvenientDiscussions(page) {
-	await page.waitForFunction(
-		() =>
-			window.convenientDiscussions.comments &&
-			window.convenientDiscussions.comments.length > 0 &&
-			window.convenientDiscussions.settings,
-		{ timeout: 15_000 },
-	)
+	await page.waitForFunction(() => window._testCdPageReady === true)
 }
 
 const DEV_STARTUP_URL = `http://localhost:${devPort}/src/loader/startup.js`
+
+/**
+ * @param {import('@playwright/test').Page} page
+ */
+async function waitForMediaWiki(page) {
+	await page.waitForFunction(() => window.mw && window.$)
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {() => Promise<void>} inject
+ */
+async function injectAndWaitForCd(page, inject) {
+	await page.evaluate(() => {
+		window.mw.hook('convenientDiscussions.pageReady').add(() => {
+			window._testCdPageReady = true
+		})
+	})
+	await inject()
+	await waitForConvenientDiscussions(page)
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ */
+async function addDevScript(page) {
+	await page.addScriptTag({ type: 'module', url: DEV_STARTUP_URL })
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ */
+async function injectDevBuild(page) {
+	await waitForMediaWiki(page)
+	await injectAndWaitForCd(page, () => addDevScript(page))
+}
 
 /**
  * Test page URLs for different scenarios
@@ -32,7 +62,6 @@ const TEST_PAGES = {
 	MAIN_PAGE: 'https://en.wikipedia.org/wiki/Talk:Main_Page',
 	CD_TEST_CASES:
 		'https://commons.wikimedia.org/wiki/User_talk:Jack_who_built_the_house/CD_test_cases',
-	VILLAGE_PUMP: 'https://en.wikipedia.org/wiki/Wikipedia:Village_pump_(technical)',
 	// Compact test page with few comments for quick testing
 	JWBTH_TEST: 'https://test.wikipedia.org/wiki/User_talk:JWBTH/CD_test_page',
 }
@@ -108,17 +137,13 @@ async function internalSetup(page, url, injectScriptCallback, settings = {}) {
 	})
 
 	// Navigate to Wikipedia talk page
-	await page.goto(url)
+	await page.goto(url, { waitUntil: 'domcontentloaded' })
 	console.log('📄 Navigated to Wikipedia page')
-
-	// Wait for page to load completely
-	await page.waitForLoadState('networkidle')
-	console.log('🌐 Page loaded')
 
 	await ensureAuthenticated(page)
 
 	// Wait for MediaWiki globals to be available
-	await page.waitForFunction(() => window.mw && window.$, { timeout: 10_000 })
+	await waitForMediaWiki(page)
 	console.log('⚙️ MediaWiki globals loaded')
 
 	// Set settings before script injection
@@ -133,19 +158,8 @@ async function internalSetup(page, url, injectScriptCallback, settings = {}) {
 		// console.log('🔧 Pre-injection settings applied:', settings)
 	}
 
-	// Inject the script via callback
-	await injectScriptCallback()
-	console.log('💉 Convenient Discussions script injected')
-
-	// Wait for CD to load
 	try {
-		await page.waitForFunction(
-			() =>
-				window.convenientDiscussions?.comments !== undefined &&
-				window.convenientDiscussions.comments.length > 0 &&
-				window.convenientDiscussions.settings,
-			{ timeout: 15_000 },
-		)
+		await injectAndWaitForCd(page, injectScriptCallback)
 	} catch (e) {
 		const pageErrors = consoleMessages.filter((m) => m.type === 'pageerror')
 		if (pageErrors.length > 0) {
@@ -157,10 +171,6 @@ async function internalSetup(page, url, injectScriptCallback, settings = {}) {
 		throw e
 	}
 	console.log('🎯 Convenient Discussions initialized')
-
-	// Additional wait for comments to be fully processed
-	await page.waitForTimeout(2000)
-	console.log('✅ Setup complete - ready for testing')
 
 	// Log summary of console messages
 	const errors = consoleMessages.filter((msg) => msg.type === 'error' || msg.type === 'pageerror')
@@ -324,12 +334,7 @@ async function setupConvenientDiscussions(page, urlOrOptions = TEST_PAGES.JWBTH_
 	await internalSetup(
 		page,
 		url,
-		async () => {
-			await page.addScriptTag({
-				type: 'module',
-				url: DEV_STARTUP_URL,
-			})
-		},
+		() => addDevScript(page),
 		settings,
 	)
 }
@@ -378,7 +383,6 @@ async function openSectionMoreMenu(page, headline) {
 
 	// Hover triggers the lazy widget-creation callback.
 	await hamburger.hover()
-	await page.waitForTimeout(300)
 
 	// Click now finds the newly-inserted widget element.
 	await hamburger.click()
@@ -433,6 +437,7 @@ function canUnload(page) {
 }
 
 export {
+	injectDevBuild,
 	DEV_STARTUP_URL,
 	TEST_PAGES,
 	waitForConvenientDiscussions,

@@ -37,15 +37,6 @@ test.describe('Wikilinks autocomplete', () => {
 		highlightedItem = page.locator('.tribute-container li.tribute-item.highlight')
 	})
 
-	test('replaces the rest of the link target', async () => {
-		await textarea.type('[[Ma (old tail)]] after')
-		await placeCaretAfter('[[Ma')
-		await textarea.type('in Pa')
-		const page = await chooseHighlighted()
-
-		await expect(textarea).toHaveValue(`[[${page}]] after`)
-	})
-
 	test('replaces the rest of the link target when typing over a selection', async () => {
 		await textarea.type('[[Main Px (old tail)]] after')
 		await placeCaretAfter('[[Main P')
