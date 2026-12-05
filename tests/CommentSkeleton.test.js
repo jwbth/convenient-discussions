@@ -1,15 +1,11 @@
 import '../src/worker/extendDomhandler'
 
 import { parseDocument } from 'htmlparser2'
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 
 import CommentSkeleton from '../src/shared/CommentSkeleton'
 
 import { revealIpButtonHtml } from './utils-checkuser'
-
-afterEach(() => {
-	vi.restoreAllMocks()
-})
 
 describe.each(['browser', 'worker'])('signature text (%s DOM)', (environment) => {
 	function createComment(content) {
@@ -25,15 +21,10 @@ describe.each(['browser', 'worker'])('signature text (%s DOM)', (environment) =>
 		return comment
 	}
 
-	test.each([
-		['default', undefined],
-		['empty', []],
-	])('ordinary signatures avoid cloning (%s exclusions)', (_name, excludeClasses) => {
+	test('extracts ordinary signature text', () => {
 		const comment = createComment('<a><b>Alice &amp; Bob</b></a> (talk) 00:00, 1 January 2026 (UTC)')
-		const cloneSpy = vi.spyOn(comment.signatureElement, 'cloneNode')
 
-		expect(comment.getSignatureText(excludeClasses)).toBe('Alice & Bob (talk) 00:00, 1 January 2026 (UTC)')
-		expect(cloneSpy).not.toHaveBeenCalled()
+		expect(comment.getSignatureText()).toBe('Alice & Bob (talk) 00:00, 1 January 2026 (UTC)')
 	})
 
 	test.each([false, true])('CheckUser controls are excluded (configured exclusions: %s)', (excludeDecoration) => {

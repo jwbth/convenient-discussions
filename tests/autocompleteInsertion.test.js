@@ -183,10 +183,16 @@ describe('getReplacements', () => {
 
 		it('completes a new link', () => {
 			expect(completeMainPage('').result).toBe('[[Main Page]]')
+			expect(completeMainPage('text').result).toBe('[[Main Page]]text')
 		})
 
 		it('replaces the rest of the link target', () => {
 			expect(completeMainPage(' (old tail)]] after').result).toBe('[[Main Page]] after')
+			expect(completeMainPage(']] after').result).toBe('[[Main Page]] after')
+		})
+
+		it.each([' {{tl|x}}', '] text'])('leaves an incomplete link tail %j untouched', (tail) => {
+			expect(completeMainPage(tail).result).toBe(`[[Main Page]]${tail}`)
 		})
 
 		it('keeps the label', () => {
@@ -198,7 +204,7 @@ describe('getReplacements', () => {
 		})
 
 		it('leaves a tail over 50 characters intact', () => {
-			const tail = ' and then some unrelated text that runs on for well over fifty characters'
+			const tail = 'x'.repeat(51)
 
 			expect(completeMainPage(tail + ']]').result).toBe(`[[Main Page]]${tail}]]`)
 		})
@@ -295,6 +301,7 @@ describe('getReplacements', () => {
 
 		it('keeps the own end when nothing matches', () => {
 			expect(completeFoo('o}}')).toBe('{{Foo}}o}}')
+			expect(completeFoo('} ')).toBe('{{Foo}}} ')
 		})
 
 		it('with Shift, puts the caret after the pipe', () => {

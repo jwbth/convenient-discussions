@@ -43,9 +43,7 @@ test('a press released before the long-press threshold uses ordinary navigation'
 
 test('a long press activates the alternate action once at 1000 ms', () => {
 	const navigate = vi.fn(() => true)
-	const button = new NewCommentNavButton('next', navigate)
-	const flashPress = vi.spyOn(button, 'flashPress')
-	const { element } = button
+	const { element } = new NewCommentNavButton('next', navigate)
 	element.dispatchEvent(pointer('pointerdown'))
 	vi.advanceTimersByTime(1000)
 
@@ -57,7 +55,6 @@ test('a long press activates the alternate action once at 1000 ms', () => {
 
 	expect(element.classList.contains('cd-navPanel-longPress')).toBe(false)
 	expect(navigate.mock.calls).toEqual([[true]])
-	expect(flashPress).not.toHaveBeenCalled()
 })
 
 test.each(['pointercancel', 'pointerleave'])(

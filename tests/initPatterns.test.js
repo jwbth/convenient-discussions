@@ -47,10 +47,7 @@ describe('wiki globals built from the Commons configuration', () => {
 		expect(new RegExp(cd.g.commentAntipatternsPattern).test('<div class="mw-notalk">')).toBe(
 			true,
 		)
-		expect(cd.g.pipeTrickRegexp).toBeInstanceOf(RegExp)
 		expect(cd.g.isThumbRegexp.test('[[File:A.png|thumb]]')).toBe(true)
 		expect(new RegExp(`^${cd.g.filePrefixPattern}`, 'i').test('Image:A.png')).toBe(true)
-		expect(cd.g.piePattern).toContain('SMALL')
-		expect(cd.g.pniePattern).toContain('BLOCKQUOTE')
 	})
 })

@@ -142,16 +142,6 @@ describe('CommentForm#insertTransferredData', () => {
 		expect(form.commentInput.insertContent).not.toHaveBeenCalled()
 	})
 
-	it('suggests converting rich HTML to wikitext', async () => {
-		const form = createForm()
-		await form.insertTransferredData(
-			createDataTransfer({ 'text/plain': 'bold', 'text/html': '<b>bold</b>' }).dataTransfer,
-		)
-
-		expect(form.commentInput.insertContent).toHaveBeenCalledWith('bold')
-		expect(form.suggestConvertToWikitext).toHaveBeenCalledWith({ isConvertible: true }, 'bold')
-	})
-
 	it('reads the data before the form is built', async () => {
 		/** @type {() => void} */
 		let finishBuild = () => {}

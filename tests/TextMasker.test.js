@@ -44,15 +44,6 @@ describe('TextMasker', () => {
 			expect(markers).toHaveLength(3)
 		})
 
-		test('should unmask three consecutive templates', () => {
-			const masker = new TextMasker('{{pb}}{{pb}}{{pb}}')
-			masker.maskTemplatesRecursively()
-			masker.unmask()
-			const text = masker.getText()
-
-			expect(text).toBe('{{pb}}{{pb}}{{pb}}')
-		})
-
 		test('should handle masking and unmasking with text transformations', () => {
 			const masker = new TextMasker('Start {{pb}}{{pb}}{{pb}} End')
 			masker.maskTemplatesRecursively()

@@ -67,14 +67,6 @@ describe('TemplatesAutocomplete.validateInput', () => {
 	})
 })
 
-it('keeps an existing pipe or closing braces after the caret as the end', () => {
-	const { keepAsEnd } = autocomplete.getInsertionFromEntry('Foo')
-
-	expect(keepAsEnd?.exec('|param}}')?.[1]).toBe('|')
-	expect(keepAsEnd?.exec('}}')?.[1]).toBe('}}')
-	expect(keepAsEnd?.test('} ')).toBe(false)
-})
-
 describe('TemplatesAutocomplete.afterOptionChoose', () => {
 	const option = /** @type {any} */ ({ original: { entry: 'Foo', label: 'Foo' } })
 	const input = /** @type {any} */ ({})

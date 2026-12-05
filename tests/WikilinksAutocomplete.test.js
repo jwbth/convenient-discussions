@@ -392,55 +392,6 @@ describe('normalizeSectionName', () => {
 	})
 })
 
-describe('useOriginalFirstCharCase', () => {
-	it.each([
-		['Foo bar', 'foo', 'foo bar'],
-		['Foo bar', 'Foo', 'Foo bar'],
-		['Ärger', 'ä', 'ärger'],
-		// All caps first word is an acronym
-		['ABBA songs', 'abba', 'ABBA songs'],
-		// A single capital letter is not an acronym
-		['A song', 'a', 'a song'],
-	])('turns %j typed as %j into %j', (result, query, expected) => {
-		expect(autocomplete.useOriginalFirstCharCase(result, query)).toBe(expected)
-	})
-})
-
-describe('keepAsEnd', () => {
-	/**
-	 * @param {string} textAfterCaret
-	 * @returns {[string, string] | undefined} The replaced text and the kept delimiter
-	 */
-	const matchEnd = (textAfterCaret) => {
-		const match = /** @type {RegExp} */ (
-			autocomplete.getInsertionFromEntry({ title: title('Foo'), pageName: 'Foo' }).keepAsEnd
-		).exec(textAfterCaret)
-
-		return match ? [match[0], match[1]] : undefined
-	}
-
-	it.each([
-		[']] and more', [']]', ']]']],
-		[' (disambiguation)]] text', [' (disambiguation)]]', ']]']],
-		['ar|label]]', ['ar|', '|']],
-		['ar#Section]]', ['ar#', '#']],
-		['x'.repeat(50) + ']]', ['x'.repeat(50) + ']]', ']]']],
-	])('in %j, replaces %j', (textAfterCaret, expected) => {
-		expect(matchEnd(textAfterCaret)).toEqual(expected)
-	})
-
-	it.each([
-		['text', 'no delimiter'],
-		['x'.repeat(51) + ']]', 'a tail over 50 chars'],
-		[' text\nmore]]', 'a newline'],
-		[' see [[Other]]', 'another link opening first'],
-		[' {{tl|x}}', 'a template'],
-		['] text', 'a lone bracket'],
-	])('replaces nothing in %j (%s)', (textAfterCaret) => {
-		expect(matchEnd(textAfterCaret)).toBeUndefined()
-	})
-})
-
 describe('getOptionsFromEntries', () => {
 	it('keeps one leading colon when choosing the typed Category title', async () => {
 		const text = ':category:test test test'

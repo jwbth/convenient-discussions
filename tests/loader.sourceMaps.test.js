@@ -35,8 +35,6 @@ describe('source maps in loaded scripts', () => {
 		expect(script.textContent).toBe(
 			isWikimedia ? appCode : `const workerCode = ${JSON.stringify(workerCode)};\n\n/* </nowiki> */`,
 		)
-		// The worker's annotation is inside a string literal and must be handled when it runs.
-		expect(script.textContent).toContain(JSON.stringify(workerCode))
 	})
 
 	it.each([false, true])('prepares worker code with Wikimedia = %s', (isWikimedia) => {

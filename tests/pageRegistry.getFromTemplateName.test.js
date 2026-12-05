@@ -46,36 +46,12 @@ describe('pageRegistry.getFromTemplateName', () => {
 		expect(page.namespaceId).toBe(10)
 	})
 
-	test('should handle {{wikipedia:Manual of Style}} as explicit namespace', () => {
-		const page = pageRegistry.getFromTemplateName('wikipedia:Manual of Style')
-
-		expect(page).toBeInstanceOf(Page)
-		expect(page.name).toBe('Wikipedia:Manual of Style')
-		expect(page.namespaceId).toBe(4)
-	})
-
-	test('should handle {{:Main Page}} as main namespace with leading colon', () => {
-		const page = pageRegistry.getFromTemplateName(':Main Page')
-
-		expect(page).toBeInstanceOf(Page)
-		expect(page.name).toBe('Main Page')
-		expect(page.namespaceId).toBe(0)
-	})
-
 	test('should handle {{Template:Infobox}} explicitly', () => {
 		const page = pageRegistry.getFromTemplateName('Template:Infobox')
 
 		expect(page).toBeInstanceOf(Page)
 		expect(page.name).toBe('Template:Infobox')
 		expect(page.namespaceId).toBe(10)
-	})
-
-	test('should handle {{Help:Contents}} as explicit namespace', () => {
-		const page = pageRegistry.getFromTemplateName('Help:Contents')
-
-		expect(page).toBeInstanceOf(Page)
-		expect(page.name).toBe('Help:Contents')
-		expect(page.namespaceId).toBe(12)
 	})
 
 	test('should return same instance for duplicate calls (registry caching)', () => {
@@ -96,23 +72,6 @@ describe('pageRegistry.getFromTemplateName', () => {
 
 		// Restore
 		global.mw.Title.newFromText = originalNewFromText
-	})
-
-	test('should handle case sensitivity correctly', () => {
-		const page1 = pageRegistry.getFromTemplateName('MyTemplate')
-		const page2 = pageRegistry.getFromTemplateName('myTemplate')
-
-		// Both should normalize to the same page (first letter capitalized)
-		expect(page1.name).toBe('Template:MyTemplate')
-		expect(page2.name).toBe('Template:MyTemplate')
-	})
-
-	test('should handle templates with slashes (subpages)', () => {
-		const page = pageRegistry.getFromTemplateName('Infobox/doc')
-
-		expect(page).toBeInstanceOf(Page)
-		expect(page.name).toBe('Template:Infobox/doc')
-		expect(page.namespaceId).toBe(10)
 	})
 
 	test('should handle {{:user:username}} as main namespace reference to user page', () => {

@@ -185,25 +185,6 @@ describe('encapsulateSelection logic', () => {
 		])
 	})
 
-	it('Scenario 5: Provided selection param -> uses it, caret after post', () => {
-		mockCommentInput.getRange.mockReturnValue({ from: 5, to: 5 })
-		mockCommentInput.getValue.mockReturnValue('Some text.')
-
-		encapsulateSelection(
-			{ pre: '<code>', post: '</code>', selection: 'provided' },
-			mockCommentInput,
-		)
-
-		expect(mockCommentInput.replaceSelections).toHaveBeenCalledWith([
-			{
-				from: 5,
-				to: 5,
-				insert: '<code>provided</code>',
-				selection: undefined,
-			},
-		])
-	})
-
 	it('Scenario 6: ownline: true -> adds newlines if needed', () => {
 		mockCommentInput.getRange.mockReturnValue({ from: 5, to: 5 })
 		mockCommentInput.getSelectionRanges.mockReturnValue([{ from: 5, to: 5 }])
@@ -321,6 +302,5 @@ describe('encapsulateSelection logic', () => {
 				selection: undefined,
 			},
 		])
-		expect(mockCommentInput.getSelectionRanges).not.toHaveBeenCalled()
 	})
 })

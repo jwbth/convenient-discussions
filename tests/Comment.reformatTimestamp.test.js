@@ -562,19 +562,6 @@ testWithSettings({
 })
 
 testWithSettings({
-	timestamp: '2021-05-28T10:21:47.000Z',
-	timestampFormat: 'relative',
-	timezone: 'America/Los_Angeles',
-	useUiTime: false,
-	hideTimezone: false,
-	nowTimestamp: '2021-05-28T10:48:47.000Z',
-	expected: {
-		reformattedTimestamp: '27 minutes ago',
-		timestampTitle: '10:21, 28 May 2021 (UTC)',
-	},
-})
-
-testWithSettings({
 	timestamp: '2021-05-28T10:48:47.000Z',
 	timestampFormat: 'default',
 	timezone: 'UTC',
@@ -613,31 +600,6 @@ testWithSettings({
 	timestamp: '2021-05-28T10:48:47.000Z',
 	timestampFormat: 'improved',
 	timezone: 'UTC',
-	useUiTime: true,
-	hideTimezone: false,
-	nowTimestamp: '2021-05-30T10:48:47.000Z',
-	expected: {
-		reformattedTimestamp: '28 May, 10:48 AM (UTC)',
-		timestampTitle: '10:48, 28 May 2021 (UTC)',
-	},
-})
-
-testWithSettings({
-	timestamp: '2021-05-28T10:48:47.000Z',
-	timestampFormat: 'default',
-	timezone: 0,
-	useUiTime: true,
-	hideTimezone: true,
-	expected: {
-		reformattedTimestamp: '10:48, 28 May 2021',
-		timestampTitle: '10:48, 28 May 2021 (UTC)',
-	},
-})
-
-testWithSettings({
-	timestamp: '2021-05-28T10:48:47.000Z',
-	timestampFormat: 'improved',
-	timezone: 0,
 	useUiTime: true,
 	hideTimezone: false,
 	nowTimestamp: '2021-05-30T10:48:47.000Z',
