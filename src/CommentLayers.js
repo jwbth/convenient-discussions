@@ -89,6 +89,14 @@ class CommentLayers {
 	$animatedBackground
 
 	/**
+	 * Concludes the running color animation. Set while one runs.
+	 *
+	 * @type {(() => void) | undefined}
+	 * @private
+	 */
+	finishAnimation
+
+	/**
 	 * Deferred object for unhighlighting animations.
 	 *
 	 * @type {JQuery.Deferred<void> | undefined}
@@ -299,36 +307,38 @@ class CommentLayers {
 	 * @param {() => void} [callback] Function to run when the animation is concluded.
 	 */
 	animateToColors(markerColor, backgroundColor, callback) {
-		const generateProperties = (/** @type {string} */ color) => {
-			const properties = /** @type {CSSStyleDeclaration} */ ({ backgroundColor: color })
-
-			// jquery.color module can't animate to the transparent color. TODO: jquery.color is gone, can
-			// jquery.ui, or whatever handles the animation now, do it?
-			if (properties.backgroundColor === 'rgba(0, 0, 0, 0)') {
-				properties.opacity = '0'
-			}
-
-			return properties
-		}
-		const propertyDefaults = {
-			backgroundColor: '',
-			backgroundImage: '',
-			opacity: '',
-		}
-
-		this.$marker.animate(generateProperties(markerColor), 400, 'swing', () => {
-			this.$marker.css(propertyDefaults)
-		})
-
 		const $background = /** @type {JQuery} */ (this.$animatedBackground)
-		const layers = this
-		$background.animate(generateProperties(backgroundColor), 400, 'swing', function complete() {
-			if (this !== $background.get(-1)) return
+		/** @type {KeyframeAnimationOptions} */
+		const options = { duration: 400, easing: 'ease-in-out', fill: 'forwards' }
+		const animations = [
+			this.$marker[0].animate({ backgroundColor: markerColor }, options),
+			...$background.get().map((element) => element.animate({ backgroundColor }, options)),
+		]
 
+		const finish = () => {
+			if (this.finishAnimation !== finish) return
+
+			this.finishAnimation = undefined
 			callback?.()
 			// Check if this is a CompactCommentLayers instance by checking for $overlayGradient property
-			$background.add(/** @type {any} */ (layers).$overlayGradient || $()).css(propertyDefaults)
-		})
+			this.$marker
+				.add($background)
+				.add(/** @type {any} */ (this).$overlayGradient || $())
+				.css({ backgroundColor: '', backgroundImage: '', opacity: '' })
+			animations.forEach((animation) => {
+				animation.cancel()
+			})
+		}
+		this.finishAnimation = finish
+		Promise.all(animations.map((animation) => animation.finished)).then(finish, () => {})
+	}
+
+	/**
+	 * Jump the running color animation, if any, to its end, synchronously running its callback, so
+	 * that flags added right after are not removed by it.
+	 */
+	finishColorAnimation() {
+		this.finishAnimation?.()
 	}
 
 	/**

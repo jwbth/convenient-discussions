@@ -163,9 +163,7 @@ class Loader {
 		if (this.shouldInitTalkPage()) {
 			const modules = [
 				'jquery.client',
-				'jquery.ui',
 				'mediawiki.Title',
-				'mediawiki.Uri',
 				'mediawiki.api',
 				'mediawiki.cookie',
 				'mediawiki.interface.helpers.styles',

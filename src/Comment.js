@@ -1700,8 +1700,7 @@ class Comment extends mixIntoClass(
 	stopAnimations() {
 		if (!this.layers) return
 
-		this.layers.$animatedBackground?.stop(true, true)
-		this.layers.$marker.stop(true, true)
+		this.layers.finishColorAnimation()
 	}
 
 	/**
