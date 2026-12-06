@@ -1006,7 +1006,10 @@ class Loader {
 			await Promise.all([this.maybeLoadCommentLinksModules(), this.loadApp()])
 
 			// See the comment above: "Additions of CSS...".
-			mw.loader.addStyleTag(globalCss)
+			// On talk pages, initTalkPage() has already added the global CSS.
+			if (!this.shouldInitTalkPage()) {
+				mw.loader.addStyleTag(globalCss)
+			}
 			mw.loader.addStyleTag(addCommentLinksCss)
 
 			await this.importApp()
