@@ -820,8 +820,8 @@ export default defineConfig(({ mode, command }) => {
 					'**/test-results/**',
 
 					// `.claude` holds agent worktrees: on Windows, a watched directory can't be deleted.
-					// Matched relative to this checkout, as a glob would match the absolute path and so
-					// ignore every file of a worktree's own server.
+					// Test the path relative to this checkout: a worktree's own server has its root under
+					// `.claude/`, so a glob, which tests the absolute path, would ignore all its files.
 					(/** @type {string} */ filePath) =>
 						path.relative(__dirname, filePath).split(/[\\/]/)[0] === '.claude',
 				],
