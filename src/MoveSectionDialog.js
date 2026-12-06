@@ -1,5 +1,5 @@
 import AutocompleteManager from './AutocompleteManager'
-import ProcessDialog from './ProcessDialog'
+import getProcessDialogClass from './ProcessDialog'
 import Pseudolink from './Pseudolink'
 import TextInputWidget from './TextInputWidget'
 import cd from './loader/cd'
@@ -26,7 +26,7 @@ export default function getMoveSectionDialogClass() {
 	 *
 	 * @augments ProcessDialog
 	 */
-	class MoveSectionDialog extends ProcessDialog {
+	class MoveSectionDialog extends getProcessDialogClass() {
 		// @ts-expect-error: https://phabricator.wikimedia.org/T358416
 		static name = 'moveSectionDialog'
 

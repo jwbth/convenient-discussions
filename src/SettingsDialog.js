@@ -1,6 +1,6 @@
 import { cdxIconArrowNext } from '@wikimedia/codex-icons'
 
-import ProcessDialog from './ProcessDialog'
+import getProcessDialogClass from './ProcessDialog'
 import commentFormManager from './commentFormManager'
 import controller from './controller'
 import cd from './loader/cd'
@@ -38,7 +38,7 @@ export default function getSettingsDialogClass() {
 	 *
 	 * @augments ProcessDialog
 	 */
-	class SettingsDialog extends ProcessDialog {
+	class SettingsDialog extends getProcessDialogClass() {
 		// @ts-expect-error: https://phabricator.wikimedia.org/T358416
 		static name = 'settingsDialog'
 

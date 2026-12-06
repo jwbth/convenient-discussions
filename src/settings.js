@@ -16,6 +16,7 @@ import {
 } from './shared/utils-general'
 import { getUserInfo, saveGlobalOption, saveLocalOption } from './utils-api'
 import { formatDateImproved, formatDateNative, formatDateRelative } from './utils-date'
+import { openOoUiWindow } from './utils-oojs'
 import { canUseCodex, showVueDialog } from './utils-vue'
 import { createIcon, wrapHtml } from './utils-window'
 
@@ -1034,13 +1035,16 @@ class Settings extends EventEmitter {
 			return
 		}
 
-		const dialog = new (getSettingsDialogClass())(settingName)
-		const windowManager = cd.getWindowManager('settings')
-		windowManager.addWindows([dialog])
-		const instance = windowManager.openWindow(dialog, { loadedSettings })
-		await instance.opened
+		const opened = await openOoUiWindow(
+			() => new (getSettingsDialogClass())(settingName),
+			{ loadedSettings },
+			'settings',
+		)
+		if (!opened) return
 
-		cd.tests.settingsDialog = dialog
+		await opened.instance.opened
+
+		cd.tests.settingsDialog = opened.win
 	}
 
 	/**

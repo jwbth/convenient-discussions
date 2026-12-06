@@ -11,6 +11,44 @@ import cd from './loader/cd'
 import { copyText } from './utils-window'
 
 /**
+ * Load OOUI windows. CD loads them only on demand: on wikis with Codex, only the fallbacks for Vue
+ * dialogs use them, and the upload dialog's module depends on them itself.
+ *
+ * @returns {JQuery.Promise<any>}
+ */
+export function loadOoUiWindows() {
+	return mw.loader.using('oojs-ui-windows')
+}
+
+/**
+ * Load OOUI windows, then open a window in one of CD's window managers. If they fail to load, notify
+ * the user.
+ *
+ * @template {OO.ui.Window} W
+ * @param {() => W} createWindow Called once OOUI windows are loaded, since window classes extend
+ *   theirs.
+ * @param {object} [data] Window opening data.
+ * @param {string} [managerName] Name of the window manager.
+ * @returns The window and its instance, or `undefined` if OOUI windows failed to load.
+ */
+export async function openOoUiWindow(createWindow, data, managerName) {
+	try {
+		await loadOoUiWindows()
+	} catch (error) {
+		cd.debug.logWarn(error)
+		mw.notify(cd.s('error-unknown'), { type: 'error' })
+
+		return
+	}
+
+	const win = createWindow()
+	const windowManager = cd.getWindowManager(managerName)
+	windowManager.addWindows([win])
+
+	return { win, instance: windowManager.openWindow(win, data) }
+}
+
+/**
  * OOjs namespace.
  *
  * @external OO

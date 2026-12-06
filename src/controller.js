@@ -6,7 +6,7 @@ import CommentLayersOptionalBackgroundHighlightingCss from './CommentLayers.opti
 import CopyLinkDialog from './CopyLinkDialog.vue'
 import DtSubscriptions from './DtSubscriptions'
 import EventEmitter from './EventEmitter'
-import OoUiCopyLinkDialog from './OoUiCopyLinkDialog'
+import getOoUiCopyLinkDialogClass from './OoUiCopyLinkDialog'
 import Thread from './Thread'
 import commentFormManager from './commentFormManager'
 import commentManager from './commentManager'
@@ -30,6 +30,7 @@ import toc from './toc'
 import updateChecker from './updateChecker'
 import { getUserInfo } from './utils-api'
 import { isCmdModifierPressed } from './utils-keyboard'
+import { openOoUiWindow } from './utils-oojs'
 import { canUseCodex, showVueDialog } from './utils-vue'
 import { copyText, getUserLink, isVisible, parseLiveWikiUrl, wrapHtml } from './utils-window'
 import workerCode from './worker/worker?worker&inline-string'
@@ -1355,10 +1356,7 @@ class Controller extends EventEmitter {
 				mw.notify(cd.s('error-unknown'), { type: 'error' })
 			})
 		} else {
-			const dialog = new OoUiCopyLinkDialog(object, content)
-			const windowManager = cd.getWindowManager()
-			windowManager.addWindows([dialog])
-			windowManager.openWindow(dialog)
+			openOoUiWindow(() => new (getOoUiCopyLinkDialogClass())(object, content))
 		}
 	}
 

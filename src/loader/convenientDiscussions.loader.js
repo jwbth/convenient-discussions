@@ -175,7 +175,6 @@ class Loader {
 				'oojs',
 				'oojs-ui-core',
 				'oojs-ui-widgets',
-				'oojs-ui-windows',
 				'oojs-ui.styles.icons-alerts',
 				'oojs-ui.styles.icons-content',
 				'oojs-ui.styles.icons-editing-advanced',
@@ -241,12 +240,11 @@ class Loader {
 				// TODO: do a separate build for addCommentLinks(). addCommentLinks() doesn't need these
 				// modules, but in Rolldown, all imports are moved to the top due to the way
 				// https://rollupjs.org/configuration-options/#output-inlinedynamicimports works, so if we
-				// do `class ProcessDialog extends OO.ui.ProcessDialog` in one of the modules, that would
-				// throw an error if oojs-ui-windows is not loaded.
+				// do `class TextInputWidget extends OO.ui.TextInputWidget` in one of the modules, that would
+				// throw an error if OOUI is not loaded.
 				'oojs',
 				'oojs-ui-core',
 				'oojs-ui-widgets',
-				'oojs-ui-windows',
 			]
 
 			// mw.loader.using() delays the execution even if all modules are ready (if CD is used as a

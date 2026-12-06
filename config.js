@@ -83,7 +83,6 @@ export default {
 					'oojs',
 					'oojs-ui-core',
 					'oojs-ui-widgets',
-					'oojs-ui-windows',
 					'oojs-ui.styles.icons-alerts',
 					'oojs-ui.styles.icons-content',
 					'oojs-ui.styles.icons-editing-advanced',

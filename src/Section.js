@@ -20,6 +20,7 @@ import { encodeWikilink } from './shared/utils-wikitext'
 import toc from './toc'
 import { handleApiReject } from './utils-api'
 import { formatDate } from './utils-date'
+import { openOoUiWindow } from './utils-oojs'
 import { canUseCodex, showVueDialog } from './utils-vue'
 import { getRangeContents, isItemProbablyEditableAtAll } from './utils-window'
 
@@ -1570,13 +1571,11 @@ class Section extends SectionSkeleton {
 	 * @param {import('./moveSectionDialogContent').MoveSectionAction} action
 	 * @private
 	 */
-	showOoUiMoveDialog(action) {
-		const dialog = new (getMoveSectionDialogClass())(this)
-		const windowManager = cd.getWindowManager()
-		windowManager.addWindows([dialog])
-		windowManager.openWindow(dialog, { action })
-
-		cd.tests.moveSectionDialog = dialog
+	async showOoUiMoveDialog(action) {
+		const opened = await openOoUiWindow(() => new (getMoveSectionDialogClass())(this), { action })
+		if (opened) {
+			cd.tests.moveSectionDialog = opened.win
+		}
 	}
 
 	/**

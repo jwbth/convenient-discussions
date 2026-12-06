@@ -8,6 +8,7 @@
 import MessageDialog from './MessageDialog.vue'
 import cd from './loader/cd'
 import { defined } from './shared/utils-general'
+import { loadOoUiWindows } from './utils-oojs'
 import { canUseCodex, getDialogZIndex, showVueDialog } from './utils-vue'
 import { fireContentHooks } from './utils-window'
 
@@ -55,6 +56,7 @@ async function showOoUiMessageDialog(
 	message,
 	{ title, size, primaryAction, defaultAction, textArea, zIndex },
 ) {
+	await loadOoUiWindows()
 	const dialog = new OO.ui.MessageDialog({ classes: ['cd-dialog-message'] })
 	dialog.$element.css('z-index', zIndex)
 
