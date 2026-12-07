@@ -88,11 +88,5 @@ export default async function prepareHomepageScreenshot({ dark, sectionId, comme
 	Reflect.apply(Reflect.get(section, 'changeSubscriptionState'), section, [true])
 	if (dark) {
 		opening.addFlag('hovered')
-		const overlay = /** @type {HTMLElement|undefined} */ (opening.layers?.overlay)
-		overlay?.querySelector('.cd-comment-overlay-gradient')?.remove()
-		const menu = overlay?.querySelector('.cd-comment-overlay-menu')
-		if (menu instanceof HTMLElement) {
-			menu.style.paddingInlineStart = '0'
-		}
 	}
 }

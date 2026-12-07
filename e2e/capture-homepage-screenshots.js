@@ -48,9 +48,6 @@ try {
 				#mw-notification-area {
 					display: none !important;
 				}
-				.${captureClass} > .mw-heading > h2 {
-					font: bold 21px/1.4 sans-serif;
-				}
 				.${captureClass} .cd-commentForm {
 					clear: both;
 				}
@@ -91,17 +88,19 @@ try {
 		await section.evaluate((element) => element.scrollIntoView({ block: 'start' }))
 		const bounds = await section.boundingBox()
 		if (!bounds) throw new Error('The showcase section is hidden.')
-		captures.push({ page, filename, bounds })
+		// The topic's top border separates it from the topic above, which the screenshot leaves out.
+		const topBorder = await section.locator('> .mw-heading').evaluate((heading) => heading.clientTop)
+		captures.push({ page, filename, bounds, topBorder })
 	}
 
 	// Match the taller variant and keep the resulting extra space below the compact discussion.
-	const height = Math.ceil(Math.max(...captures.map(({ bounds }) => bounds.height))) + bottom
+	const height = Math.ceil(Math.max(...captures.map(({ bounds, topBorder }) => bounds.height - topBorder))) + bottom
 	const screenshots = []
-	for (const { page, filename, bounds } of captures) {
+	for (const { page, filename, bounds, topBorder } of captures) {
 		screenshots.push({
 			filename,
 			buffer: await page.screenshot({
-				clip: { x: Math.round(bounds.x) - left, y: Math.round(bounds.y), width, height },
+				clip: { x: Math.round(bounds.x) - left, y: Math.round(bounds.y + topBorder), width, height },
 				animations: 'disabled',
 				caret: 'initial',
 			}),
