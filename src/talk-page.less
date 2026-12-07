@@ -243,6 +243,21 @@ ol > .cd-thread-button-container > .cd-thread-button {
 	}
 }
 
+// Codex shows the tab scroll buttons whenever the first or last tab is less than 95% inside the
+// viewport, so scrolling the dialog body vertically past the tabs would show them. Keeping the tabs
+// in view sidesteps that. The negative offset cancels Codex's top padding of the dialog body.
+// Without side margins, no scrolled content peeks or stays clickable beside the header.
+.cdx-dialog.cd-dialog-copyLink,
+.cdx-dialog.cd-dialog-settings {
+	.cdx-tabs > .cdx-tabs__header {
+		position: sticky;
+		inset-block-start: -8px;
+		// Above `.cdx-checkbox__input`
+		z-index: 2;
+		margin-inline: 0;
+	}
+}
+
 // Match the regular-weight labels Codex uses within fieldsets.
 .cdx-dialog.cd-dialog-copyLink label.cdx-label__label .cdx-label__label__text,
 .cdx-dialog.cd-dialog-settings .cdx-label__label__text {
