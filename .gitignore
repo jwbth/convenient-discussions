@@ -2,6 +2,7 @@
 .env
 .eslintcache
 .idea/
+.playwright-mcp/
 .scratch/
 .vscode/tasks.json
 *.local.md
