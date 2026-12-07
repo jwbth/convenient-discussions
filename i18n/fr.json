@@ -321,7 +321,6 @@
 	"sd-page-timestamps": "Horodatages",
 	"sd-page-notifications": "Notifications",
 	"sd-page-dataremoval": "Suppression de données",
-	"sd-close-confirm": "Les paramètres n’ont pas été enregistrés. Êtes-vous sûr{{GENDER:||e}} de vouloir fermer la fenêtre ?",
 	"sd-saved": "Les paramètres ont bien été enregistrés. Recharger la page pour les appliquer.",
 	"sd-reset": "Réinitialiser les paramètres (dans toutes les sections)",
 	"sd-reset-confirm": "Êtes-vous sûr{{GENDER:||e}} de vouloir réinitialiser les paramètres ? (Cliquez sur « {{int:convenient-discussions-sd-save}} » après la réinitialisation.)",

@@ -327,7 +327,6 @@
 	"sd-page-timestamps": "Stampin dàita e ora",
 	"sd-page-notifications": "Notìfiche",
 	"sd-page-dataremoval": "Eliminassion ëd dàit",
-	"sd-close-confirm": "Ij paràmeter a son nen ëstàit argistrà. É-lo sigur ëd vorèj saré la fnestra?",
 	"sd-saved": "Ij paràmeter a son ëstàit argistrà. Carié torna la pàgina për aplicheje për da bin$1.",
 	"sd-reset": "Torna inissialisé ij paràmeter (an tute le session)",
 	"sd-reset-confirm": "É-lo sigur ëd vorèj torna inissialisé ij paràmeter? (Sgnaché su «{{int:convenient-discussions-sd-save}}» apress la riinissialisassion.)",

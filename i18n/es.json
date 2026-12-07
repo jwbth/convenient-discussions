@@ -282,7 +282,6 @@
 	"sd-page-timestamps": "Fecha y hora",
 	"sd-page-notifications": "Notificaciones",
 	"sd-page-dataremoval": "Eliminación de datos",
-	"sd-close-confirm": "No se han guardado las configuraciones. ¿Seguro que quieres cerrar la ventana?",
 	"sd-saved": "Se han guardado con éxito las configuraciones. Recarga la página para aplicarlas.",
 	"sd-reset": "Inicializar las configuraciones (en todas las secciones)",
 	"sd-reset-confirm": "¿Confirmas que quieres restablecer las configuraciones? (Pulsa en «{{int:convenient-discussions-sd-save}}» después de restablecerlas.)",

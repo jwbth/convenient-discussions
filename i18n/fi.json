@@ -175,7 +175,6 @@
 	"sd-page-commentform": "Kommenttilomake",
 	"sd-page-notifications": "Ilmoitukset",
 	"sd-page-dataremoval": "Tietojen poisto",
-	"sd-close-confirm": "Asetuksia ei tallennettu. Haluatko varmasti sulkea ikkunan?",
 	"sd-saved": "Asetusten tallentaminen onnistui. Ota ne käyttöön lataamalla sivu uudelleen$1.",
 	"sd-reset": "Palauta asetukset (kaikissa osioissa)",
 	"sd-dataremoved": "Tietosi on poistettu. Voit estää uusien tietojen luonnin varmistamalla, ettet vieraile keskustelusivuilla ennen kuin olet poistanut mukautetut keskustelut käytöstä.",

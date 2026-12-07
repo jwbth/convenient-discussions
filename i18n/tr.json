@@ -230,7 +230,6 @@
 	"sd-page-timestamps": "Zaman damngaları",
 	"sd-page-notifications": "Bildirimler",
 	"sd-page-dataremoval": "Veri silme",
-	"sd-close-confirm": "Ayarlar kaydedilmedi. Pencereyi kapatmak istediğinizden emin misiniz?",
 	"sd-saved": "Ayarlar başarıyla kaydedildi. Uygulamak için sayfayı yeniden yükleyin.",
 	"sd-reset": "Ayarları sıfırla (tüm bölümlerde)",
 	"sd-reset-confirm": "Ayarları sıfırlamak istediğinizden emin misiniz? (Sıfırladıktan sonra \"{{int:convenient-discussions-sd-save}}\" seçeneğini tıklayın.)",
