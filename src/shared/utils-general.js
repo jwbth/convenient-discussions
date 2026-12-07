@@ -830,12 +830,6 @@ export function parseWikiUrl(url) {
 			},
 		)
 
-		// Could we just get by with `[&?]action=edit` (see below)?
-		// .replace(cd.g.startsWithEditActionPathRegexp || '', '$1')
-		//
-		.replace(cd.g.articlePathRegexp, '$1')
-		.replace(cd.g.startsWithScriptTitleRegexp, '')
-		.replace(/[&?]action=edit.*/, '')
 		.replace(
 			/#(.*)/,
 			/** @type {ReplaceCallback<1>} */ (_s, m1) => {
@@ -844,6 +838,12 @@ export function parseWikiUrl(url) {
 				return ''
 			},
 		)
+		.replace(cd.g.articlePathRegexp, '$1')
+		.replace(cd.g.startsWithScriptTitleRegexp, '')
+
+		// Titles encode `?` and `&`, so these start the query: `action=edit`, `redlink=1` (scripts
+		// strip `action` from red links), etc.
+		.replace(/[&?].*/, '')
 		.replace(/_/g, ' ')
 	try {
 		pageName = decodeURIComponent(pageName)
