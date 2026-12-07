@@ -332,7 +332,6 @@
 	"sd-page-timestamps": "Tijdstippen",
 	"sd-page-notifications": "Meldingen",
 	"sd-page-dataremoval": "Gegevensverwijdering",
-	"sd-close-confirm": "De instellingen zijn niet opgeslagen. Weet u zeker dat u het venster wilt sluiten?",
 	"sd-saved": "De instellingen zijn opgeslagen. Vernieuw de pagina om ze volledig toe te passen$1.",
 	"sd-reset": "Standaardwaarden herstellen (in alle secties)",
 	"sd-reset-confirm": "Weet u zeker dat u de standaardwaarden wilt herstellen? (Klik daarna op “{{int:convenient-discussions-sd-save}}”.)",

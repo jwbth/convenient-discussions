@@ -308,7 +308,6 @@
 	"sd-page-timestamps": "Zeitstempel",
 	"sd-page-notifications": "Benachrichtigungen",
 	"sd-page-dataremoval": "Datenlöschung",
-	"sd-close-confirm": "Die Einstellungen wurden nicht gespeichert. Bist du sicher, dass du das Fenster schließen willst?",
 	"sd-saved": "Die Einstellungen wurden erfolgreich geändert. Lade die Seite neu, um sie anzuwenden.",
 	"sd-reset": "Einstellungen zurücksetzen (in allen Abschnitten)",
 	"sd-reset-confirm": "Bist du sicher, dass du die Einstellungen zurücksetzen möchtest? (Klicke nach dem Zurücksetzen auf „{{int:convenient-discussions-sd-save}}“.)",

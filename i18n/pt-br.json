@@ -273,7 +273,6 @@
 	"sd-page-timestamps": "Carimbos de tempo",
 	"sd-page-notifications": "Notificações",
 	"sd-page-dataremoval": "Remoção de dados",
-	"sd-close-confirm": "As configurações não foram salvas. Tem certeza de que deseja fechar a janela?",
 	"sd-saved": "As configurações não foram salvas. Tem certeza de que deseja fechar uma janela?",
 	"sd-reset": "Redefinir configurações (em todas as seções)",
 	"sd-reset-confirm": "Tem certeza de que deseja redefinir as configurações? (Clique em \"{{int:convenient-discussions-sd-save}}\" depois de redefinir.)",

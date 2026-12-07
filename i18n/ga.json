@@ -320,7 +320,6 @@
 	"sd-page-timestamps": "Stampaí Ama",
 	"sd-page-notifications": "Fógraí",
 	"sd-page-dataremoval": "Scriosadh sonraí",
-	"sd-close-confirm": "Níor sábháladh na socruithe. An bhfuil tú cinnte gur mhaith leat an fhuinneog a dhúnadh?",
 	"sd-saved": "Tá na socruithe sábháilte. Athlódáil an leathanach chun iad a chur i bhfeidhm go hiomlán$1.",
 	"sd-reset": "Athshocraigh socruithe (i ngach roinn)",
 	"sd-reset-confirm": "An bhfuil tú cinnte gur mian leat na socruithe a athshocrú? (Cliceáil \"{{int:convenient-discussions-sd-save}}\" tar éis an athshocraithe.)",

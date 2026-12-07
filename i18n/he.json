@@ -348,7 +348,6 @@
 	"sd-page-timestamps": "חותמות זמן",
 	"sd-page-notifications": "התראות",
 	"sd-page-dataremoval": "הסרת מידע",
-	"sd-close-confirm": "ההעדפות לא נשמרו. האם באמת לסגור את החלון?",
 	"sd-saved": "ההעדפות נשמרו. להפעלתן המלאה יש לרענן את הדף$1.",
 	"sd-reset": "איפוס ההעדפות (בכל החלקים)",
 	"sd-reset-confirm": "האם ברצונך לאפס את ההעדפות? (יש ללחוץ \"{{int:convenient-discussions-sd-save}}\" לאחר האיפוס.)",

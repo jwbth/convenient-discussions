@@ -434,7 +434,6 @@
 	"sd-watchsectiononreply-help": "Help text for the checkbox labeled with the {{msg-wm|Convenient-discussions-sd-watchsectiononreply}} message in the script settings dialog.",
 	"dialog-discard-confirm": "Question shown when closing a dialog with unsaved changes.",
 	"dialog-discard": "Button that discards unsaved changes and closes the dialog.\n\n{{Identical|Discard}}",
-
 	"msd-title": "Title of the \"Move topic\" dialog.",
 	"msd-title-archive": "Title of the \"Archive topic\" dialog.",
 	"msd-title-unarchive": "Title of the \"Unarchive topic\" dialog.",

@@ -319,7 +319,6 @@
 	"sd-page-timestamps": "Datas e horas",
 	"sd-page-notifications": "Notificationes",
 	"sd-page-dataremoval": "Deletion de datos",
-	"sd-close-confirm": "Le parametros non ha essite salveguardate. Es tu secur de voler clauder le fenestra?",
 	"sd-saved": "Le parametros ha essite salveguardate. Recarga le pagina pro applicar los completemente$1.",
 	"sd-reset": "Reinitialisar le parametros (in tote le sectiones)",
 	"sd-reset-confirm": "Es tu secur de voler reinitialisar le parametros? (Clicca sur “{{int:convenient-discussions-sd-save}}” post reinitialisar.)",

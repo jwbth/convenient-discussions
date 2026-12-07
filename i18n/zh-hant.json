@@ -339,7 +339,6 @@
 	"sd-page-timestamps": "時間戳記",
 	"sd-page-notifications": "通知",
 	"sd-page-dataremoval": "資料刪除",
-	"sd-close-confirm": "設定尚未儲存。您確定要關閉視窗嗎？",
 	"sd-saved": "這些設定已儲存。請重新載入頁面來套用$1。",
 	"sd-reset": "重新設定（在所有段落）",
 	"sd-reset-confirm": "您確定要重新設定嗎？（在重新設定後，請點擊「{{int:convenient-discussions-sd-save}}」）",

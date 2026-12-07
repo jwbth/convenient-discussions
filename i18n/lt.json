@@ -283,7 +283,6 @@
 	"sd-page-timestamps": "Laiko žymos",
 	"sd-page-notifications": "Pranešimai",
 	"sd-page-dataremoval": "Duomenų trynimas",
-	"sd-close-confirm": "Nustatymai neišsaugoti. Ar tikrai norite uždaryti langą?",
 	"sd-saved": "Nustatymai sėkmingai išsaugoti. Perkraukite puslapį, kad juos pritakytumėte.",
 	"sd-reset": "Atkurti nustatymus (visuose skyriuose)",
 	"sd-reset-confirm": "Ar tikrai norite atstatyti nustatymus? (Paspauskite „{{int:convenient-discussions-sd-save}}“ po atstatymo.)",

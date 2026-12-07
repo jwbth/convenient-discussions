@@ -331,7 +331,6 @@
 	"sd-page-timestamps": "Časové značky",
 	"sd-page-notifications": "Upozornenia",
 	"sd-page-dataremoval": "Odstránenie údajov",
-	"sd-close-confirm": "Nastavenia neboli uložené. Ste si istý/á, že chcete zavrieť toto okno?",
 	"sd-saved": "Nastavenia boli uložené. Úplne ich použijete opätovným načítaním stránky$1.",
 	"sd-reset": "Vynulovať nastavenia (vo všetkých sekciách)",
 	"sd-reset-confirm": "Ste si istý/á, že chcete vynulovať všetky nastavenia? (Po vynulovaní kliknite na \"{{int:convenient-discussions-sd-save}}\".)",

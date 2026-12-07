@@ -356,7 +356,6 @@
 	"sd-page-timestamps": "Vaxtlar",
 	"sd-page-notifications": "Bildirişlər",
 	"sd-page-dataremoval": "Datanın silinməsi",
-	"sd-close-confirm": "Parametrlər yadda saxlanılmadı. Pəncərəni bağlamaq istədiyinizə əminsiniz?",
 	"sd-saved": "Parametrlər yadda saxlanıldı. Onları tətbiq etmək üçün səhifəni yenidən yükləyin$1.",
 	"sd-reset": "Parametrləri sıfırlayın (bütün bölmələrdə)",
 	"sd-reset-confirm": "Parametrləri sıfırlamaq istədiyinizə əminsiniz? (Sıfırladıqdan sonra \"{{int:convenient-discussions-sd-save}}\" düyməsinə klikləyin.)",

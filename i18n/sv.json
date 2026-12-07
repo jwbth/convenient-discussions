@@ -294,7 +294,6 @@
 	"sd-page-timestamps": "Tidsstämplar",
 	"sd-page-notifications": "Notiser",
 	"sd-page-dataremoval": "Radering av data",
-	"sd-close-confirm": "Inställningarna sparade inte. Är du säker på att du vill stänga fönstret?",
 	"sd-saved": "Inställningarna sparades. Ladda om sidan för att tillämpa dem.",
 	"sd-reset": "Återställ inställningarna (i alla avsnitt)",
 	"sd-reset-confirm": "Är du säker på att du vill återställa inställningarna? (Klicka \"{{int:convenient-discussions-sd-save}}\" efter återställningen)",

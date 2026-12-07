@@ -307,7 +307,6 @@
 	"sd-page-timestamps": "タイムスタンプ",
 	"sd-page-notifications": "通知",
 	"sd-page-dataremoval": "データの削除",
-	"sd-close-confirm": "設定が保存されていません。ウィンドウを閉じますか?",
 	"sd-saved": "設定を保存しました。ページをリロードすると更新が完全に反映されます$1。",
 	"sd-reset": "全ての設定を初期化",
 	"sd-reset-confirm": "設定を初期化しますか? (初期化後「{{int:convenient-discussions-sd-save}}」をクリックしてください。)",
