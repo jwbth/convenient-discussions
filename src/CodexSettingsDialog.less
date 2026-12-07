@@ -29,15 +29,31 @@
 
 	// Codex shows the tab scroll buttons whenever the first or last tab is less than 95% inside the
 	// viewport, so scrolling the body vertically past the tabs would show them. Keeping the tabs in
-	// view sidesteps that. The negative offset cancels the body's top padding; padding replaces the
-	// margin so that no scrolled content peeks or stays clickable at the sides.
+	// view sidesteps that. The negative offset cancels the body's top padding; the pseudo-elements
+	// fill the header's side margins so that no scrolled content peeks or stays clickable there.
 	.cdx-tabs > .cdx-tabs__header {
 		position: sticky;
 		inset-block-start: -8px;
 		// Above `.cdx-checkbox__input`
 		z-index: 2;
-		margin-inline: 0;
-		padding-inline: 4px;
+
+		&::before,
+		&::after {
+			content: '';
+			position: absolute;
+			// Down to the header's bottom border
+			inset-block: 0 -1px;
+			inline-size: 4px;
+			background-color: var(--background-color-base, #fff);
+		}
+
+		&::before {
+			inset-inline-end: 100%;
+		}
+
+		&::after {
+			inset-inline-start: 100%;
+		}
 	}
 
 	.cdx-tab > .cd-settings-page {
