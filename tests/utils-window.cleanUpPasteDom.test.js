@@ -8,9 +8,11 @@ import { cleanUpPasteDom, getElementFromPasteHtml } from '../src/utils-window'
 cd.config = /** @type {any} */ ({ paragraphTemplates: [] })
 Object.assign(cd.g, {
 	isProbablyWmfSulWiki: true,
+	serverName: 'ru.wikipedia.org',
+	articlePath: '/wiki/$1',
 	articlePathRegexp: /^\/wiki\/(.*)/,
+	script: '/w/index.php',
 })
-mw.config.set('wgScript', '/w/index.php')
 mw.config.set('wgFormattedNamespaces', { 6: 'Файл' })
 
 const iconSrc =

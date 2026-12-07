@@ -16,6 +16,7 @@ import { canOnboard, showOnboardingPopup } from './onboardingPopup'
 import pageRegistry from './pageRegistry'
 import sectionManager from './sectionManager'
 import CdError from './shared/CdError'
+import Parser from './shared/Parser'
 import {
 	defined,
 	getNativePromiseState,
@@ -32,17 +33,7 @@ import {
 import userRegistry from './userRegistry'
 import { handleApiReject, parseCode, getDtPreview } from './utils-api'
 import { keyCombination } from './utils-keyboard'
-import {
-	buildEditSummary,
-	cleanUpPasteDom,
-	getElementFromPasteHtml,
-	getUserLink,
-	inputPropsAffectingCoords,
-	isExistentAnchor,
-	isInputFocused,
-	wrapDiffBody,
-	wrapHtml,
-} from './utils-window'
+import { buildEditSummary, cleanUpPasteDom, getElementFromPasteHtml, inputPropsAffectingCoords, isExistentAnchor, isInputFocused, wrapDiffBody, wrapHtml } from './utils-window'
 
 /**
  * @typedef {'reply'|'replyInSection'|'edit'|'addSubsection'|'addSection'} CommentFormMode
@@ -1925,7 +1916,7 @@ class CommentForm extends EventEmitter {
 								),
 						)
 						.get()
-						.map((/** @type {HTMLAnchorElement} */ el) => getUserLink(el)?.userName)
+						.map((/** @type {HTMLAnchorElement} */ el) => Parser.processLink(el)?.userName)
 						.filter(defined)
 						.map((/** @type {string} */ userName) => userRegistry.get(userName)),
 				),

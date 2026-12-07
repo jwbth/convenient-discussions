@@ -91,9 +91,9 @@ Object.assign(context.convenientDiscussions, convenientDiscussionsShared)
  * @property {RegExp | undefined} wholeStringSignaturePrefixRegexp
  * @property {string} piePattern
  * @property {string} pniePattern
+ * @property {string} articlePath
  * @property {RegExp} articlePathRegexp
- * @property {RegExp} startsWithScriptTitleRegexp
- * @property {RegExp} startsWithEditActionPathRegexp
+ * @property {string} script
  * @property {RegExp} quoteRegexp
  * @property {string} filePrefixPattern
  * @property {RegExp} colonNamespacesPrefixRegexp

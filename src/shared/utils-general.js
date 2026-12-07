@@ -808,50 +808,46 @@ export function getDbnameForHostname(hostname) {
  * @property {string} pageName
  * @property {string} hostname
  * @property {string} [fragment]
+ * @property {string} search
  */
 
 /**
- * Get the page name, host name and fragment from a URL in one of the standard formats (based on the
- * wgArticlePath, wgScript, and wgActionPaths config values).
+ * Get the page name, host name, fragment, and query string from a wiki URL, either through the
+ * article path or through the `title` parameter of the script. Other query parameters, like
+ * `action=edit&redlink=1`, are ignored.
  *
- * @param {string} url
+ * A relative URL resolves against the article path, so a fragment-only URL yields nothing rather
+ * than the current page: on a user talk page, a link to a section is not a link to the user.
+ *
+ * @param {string | URL} url
  * @returns {ParsedWikiUrl | undefined}
  */
 export function parseWikiUrl(url) {
-	let hostname = cd.g.serverName
-	let fragment
-	let pageName = url
-		.replace(
-			/^(?:https?:)?\/\/([^/]+)/,
-			/** @type {ReplaceCallback<1>} */ (_s, m1) => {
-				hostname = m1
-
-				return ''
-			},
-		)
-
-		.replace(
-			/#(.*)/,
-			/** @type {ReplaceCallback<1>} */ (_s, m1) => {
-				fragment = m1
-
-				return ''
-			},
-		)
-		.replace(cd.g.articlePathRegexp, '$1')
-		.replace(cd.g.startsWithScriptTitleRegexp, '')
-
-		// Titles encode `?` and `&`, so these start the query: `action=edit`, `redlink=1` (scripts
-		// strip `action` from red links), etc.
-		.replace(/[&?].*/, '')
-		.replace(/_/g, ' ')
 	try {
-		pageName = decodeURIComponent(pageName)
+		const { protocol, hostname, pathname, search, searchParams, hash } =
+			typeof url === 'string'
+				? new URL(url, 'https://' + cd.g.serverName + cd.g.articlePath.replace('$1', ''))
+				: url
+		if (protocol !== 'https:' && protocol !== 'http:') return
+
+		const pathTitle = cd.g.articlePathRegexp.exec(pathname)?.[1]
+		const hasQueryTitle =
+			pathname === cd.g.script ||
+			(pathTitle === undefined && cd.g.articlePathRegexp.test(pathname + '?title='))
+		const title = hasQueryTitle
+			? searchParams.getAll('title').at(-1)
+			: pathTitle && decodeURIComponent(pathTitle)
+		if (!title) return
+
+		return {
+			pageName: underlinesToSpaces(title),
+			hostname,
+			fragment: hash.slice(1) || undefined,
+			search,
+		}
 	} catch {
 		return
 	}
-
-	return { pageName, hostname, fragment }
 }
 
 /**

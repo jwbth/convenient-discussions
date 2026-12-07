@@ -500,7 +500,6 @@ class BootProcess {
 				'wgNamespaceIds',
 				'wgArticlePath',
 				'wgScript',
-				'wgActionPaths',
 			]),
 		)
 	}

@@ -1,14 +1,10 @@
 import { externalUrlToInterwikiLink } from './externalInterwikiPrefixes'
 import cd from './loader/cd'
-import { sleep, underlinesToSpaces } from './shared/utils-general'
+import { sleep, underlinesToSpaces, parseWikiUrl } from './shared/utils-general'
 import { encodeLinkLabel, encodeWikilink } from './shared/utils-wikitext'
 import { convertHtmlToWikitext } from './utils-api'
 import { es6ClassToOoJsClass, getMixinBaseClassPrototype } from './utils-oojs-class'
-import {
-	cleanUpPasteDom,
-	interlanguagePrefixes,
-	parseLiveWikiUrl,
-} from './utils-window'
+import { cleanUpPasteDom, interlanguagePrefixes } from './utils-window'
 
 /**
  * @typedef {object} AutocompleteSavedSelection
@@ -1127,7 +1123,7 @@ class TextInputWidgetMixin {
 		const hasOtherParams = [...params.keys()].some(
 			(key) => key !== 'title' && !(isRedLink && (key === 'action' || key === 'redlink')),
 		)
-		const parsedUrl = !hasOtherParams && parseLiveWikiUrl(urlObj)
+		const parsedUrl = !hasOtherParams && parseWikiUrl(urlObj)
 
 		if (!parsedUrl) {
 			// Can't convert to wikilink - use external link format if supported

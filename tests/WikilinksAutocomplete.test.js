@@ -9,6 +9,9 @@ const cdMock = vi.hoisted(() => ({
 		isProbablyWmfSulWiki: false,
 		userLanguage: 'en',
 		serverName: 'test.wikipedia.org',
+		articlePath: '/wiki/$1',
+		articlePathRegexp: /^\/wiki\/(.*)/,
+		script: '/w/index.php',
 		msInMin: 60_000,
 	},
 	debug: { logWarn: () => {} },
@@ -19,13 +22,6 @@ vi.mock('../src/shared/cd', () => ({ default: cdMock }))
 
 vi.mock('../src/utils-window', () => ({
 	interlanguagePrefixes: new Set(['en', 'de', 'simple']),
-	parseLiveWikiUrl: (/** @type {string} */ url) => {
-		const [, hostname, pageName] = /** @type {RegExpMatchArray} */ (
-			url.match(/^https:\/\/([^/]+)\/wiki\/(.*)$/)
-		)
-
-		return { hostname, pageName: decodeURIComponent(pageName).replace(/_/g, ' ') }
-	},
 }))
 
 vi.mock('../src/utils-api', () => ({

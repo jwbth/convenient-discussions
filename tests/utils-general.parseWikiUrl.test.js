@@ -1,26 +1,55 @@
+// @vitest-environment-options {"url": "https://commons.wikimedia.org/wiki/Test"}
+
 import { beforeEach, expect, test } from 'vitest'
 
 import cd from '../src/loader/cd'
+import Parser from '../src/shared/Parser'
 import { parseWikiUrl } from '../src/shared/utils-general'
 
+import { initCommonsGlobals } from './utils-wikiGlobals'
+
 beforeEach(() => {
-	cd.g.serverName = 'en.wikipedia.org'
-	cd.g.articlePathRegexp = /^\/wiki\/(.*)/
-	cd.g.startsWithScriptTitleRegexp = /^\/w\/index\.php\?title=/
+	initCommonsGlobals()
+	cd.g.serverName = 'commons.wikimedia.org'
 })
 
 test.each([
-	'/wiki/User:Apuuli_masindi?redlink=1',
-	'/w/index.php?title=User:Apuuli_masindi&action=edit&redlink=1',
-	'https://en.wikipedia.org/w/index.php?title=User%3AApuuli_masindi&redlink=1',
-])('drops the query from %s', (url) => {
-	expect(parseWikiUrl(url)).toEqual({
-		pageName: 'User:Apuuli masindi',
+	'https://commons.wikimedia.org/wiki/User:Apuuli_masindi?redlink=1',
+	'/wiki/User:Apuuli_masindi?action=edit&redlink=1',
+	'/w/index.php?title=User%3AApuuli_masindi&action=edit&redlink=1',
+	'/w/index.php?redlink=1&title=User%3AApuuli+masindi',
+	'./User:Apuuli_masindi?redlink=1',
+])('reads the page name from %s', (url) => {
+	expect(parseWikiUrl(url)?.pageName).toBe('User:Apuuli masindi')
+})
+
+test('reads the title from a query-based article path outside the wiki script', () => {
+	cd.g.articlePathRegexp = /^\/wiki\?title=(.*)/
+
+	expect(parseWikiUrl('/wiki?redlink=1&title=User%3AApuuli+masindi')?.pageName).toBe(
+		'User:Apuuli masindi',
+	)
+})
+
+test('keeps the host name and the fragment', () => {
+	expect(parseWikiUrl('//en.wikipedia.org/wiki/Talk:Foo?action=view#Bar_baz')).toEqual({
+		pageName: 'Talk:Foo',
 		hostname: 'en.wikipedia.org',
-		fragment: undefined,
+		fragment: 'Bar_baz',
+		search: '?action=view',
 	})
 })
 
-test('keeps the fragment after a query', () => {
-	expect(parseWikiUrl('/wiki/Talk:Foo?action=view#Bar_baz')?.fragment).toBe('Bar_baz')
+test.each(['', '#Section', 'https://example.org/2026/11/news', 'mailto:someone@example.org'])(
+	'finds no page in %j',
+	(url) => {
+		expect(parseWikiUrl(url)).toBeUndefined()
+	},
+)
+
+test('identifies the user linked from a red link without action=edit', () => {
+	const link = document.createElement('a')
+	link.setAttribute('href', '/wiki/User:Apuuli_masindi?redlink=1')
+
+	expect(Parser.processLink(link)).toEqual({ userName: 'Apuuli masindi', linkType: 'user' })
 })

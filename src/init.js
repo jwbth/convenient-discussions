@@ -273,7 +273,6 @@ function getMatchingGroups(format) {
  * @property {Record<string, number>} wgNamespaceIds
  * @property {string} wgArticlePath
  * @property {string} wgScript
- * @property {Record<string, string>} wgActionPaths
  */
 
 /**
@@ -374,15 +373,8 @@ export function initPatterns(mwConfig) {
 	cd.g.articlePathRegexp = new RegExp(
 		'^' + mw.util.escapeRegExp(mwConfig.wgArticlePath).replace(String.raw`\$1`, '(.*)'),
 	)
-	cd.g.startsWithScriptTitleRegexp = new RegExp(
-		'^' + mw.util.escapeRegExp(mwConfig.wgScript + '?title='),
-	)
-	const editActionpath = mwConfig.wgActionPaths.edit
-	if (editActionpath) {
-		cd.g.startsWithEditActionPathRegexp = new RegExp(
-			'^' + mw.util.escapeRegExp(editActionpath).replace(String.raw`\$1`, '(.*)') + '.*',
-		)
-	}
+	cd.g.articlePath = mwConfig.wgArticlePath
+	cd.g.script = mwConfig.wgScript
 
 	// Template names are not case-sensitive here for code simplicity.
 	const quoteTemplateToPattern = (/** @type {string} */ tpl) =>

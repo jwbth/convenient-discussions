@@ -30,7 +30,6 @@ const commonsMwConfig = {
 	},
 	wgArticlePath: '/wiki/$1',
 	wgScript: '/w/index.php',
-	wgActionPaths: {},
 }
 
 /**
