@@ -1,16 +1,16 @@
-// @vitest-environment-options {"url": "https://commons.wikimedia.org/wiki/Test"}
+// @vitest-environment-options {"url": "https://commons.wikimedia.org/wiki/Talk:Foo/Archive"}
 
 import { beforeEach, expect, test } from 'vitest'
 
 import cd from '../src/loader/cd'
 import Parser from '../src/shared/Parser'
-import { parseWikiUrl } from '../src/shared/utils-general'
+import { createUrlGlobals, parseWikiUrl } from '../src/shared/utils-general'
 
 import { initCommonsGlobals } from './utils-wikiGlobals'
 
 beforeEach(() => {
 	initCommonsGlobals()
-	cd.g.serverName = 'commons.wikimedia.org'
+	cd.g.serverName = location.hostname
 })
 
 test.each([
@@ -24,14 +24,14 @@ test.each([
 })
 
 test('reads the title from a query-based article path outside the wiki script', () => {
-	cd.g.articlePathRegexp = /^\/wiki\?title=(.*)/
+	Object.assign(cd.g, createUrlGlobals({ wgArticlePath: '/wiki?title=$1', wgScript: '/w/index.php' }))
 
 	expect(parseWikiUrl('/wiki?redlink=1&title=User%3AApuuli+masindi')?.pageName).toBe(
 		'User:Apuuli masindi',
 	)
 })
 
-test('keeps the host name and the fragment', () => {
+test('keeps the host name, the fragment, and the query string', () => {
 	expect(parseWikiUrl('//en.wikipedia.org/wiki/Talk:Foo?action=view#Bar_baz')).toEqual({
 		pageName: 'Talk:Foo',
 		hostname: 'en.wikipedia.org',

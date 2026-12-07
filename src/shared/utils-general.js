@@ -804,6 +804,22 @@ export function getDbnameForHostname(hostname) {
 }
 
 /**
+ * Get the `cd.g` values that {@link parseWikiUrl} reads a wiki URL with.
+ *
+ * @param {{ wgArticlePath: string, wgScript: string }} mwConfig
+ * @returns {Pick<typeof cd.g, 'articlePath' | 'articlePathRegexp' | 'script'>}
+ */
+export function createUrlGlobals({ wgArticlePath, wgScript }) {
+	return {
+		articlePath: wgArticlePath,
+		articlePathRegexp: new RegExp(
+			'^' + mw.util.escapeRegExp(wgArticlePath).replace(String.raw`\$1`, '(.*)'),
+		),
+		script: wgScript,
+	}
+}
+
+/**
  * @typedef {object} ParsedWikiUrl
  * @property {string} pageName
  * @property {string} hostname
@@ -816,8 +832,9 @@ export function getDbnameForHostname(hostname) {
  * article path or through the `title` parameter of the script. Other query parameters, like
  * `action=edit&redlink=1`, are ignored.
  *
- * A relative URL resolves against the article path, so a fragment-only URL yields nothing rather
- * than the current page: on a user talk page, a link to a section is not a link to the user.
+ * A relative URL resolves against the article path, as Parsoid's `./Title` links do. So a
+ * fragment-only URL yields nothing rather than the current page: on a user talk page, a link to a
+ * section is not a link to the user.
  *
  * @param {string | URL} url
  * @returns {ParsedWikiUrl | undefined}
@@ -831,10 +848,10 @@ export function parseWikiUrl(url) {
 		if (protocol !== 'https:' && protocol !== 'http:') return
 
 		const pathTitle = cd.g.articlePathRegexp.exec(pathname)?.[1]
-		const hasQueryTitle =
+		const isTitleInQuery =
 			pathname === cd.g.script ||
 			(pathTitle === undefined && cd.g.articlePathRegexp.test(pathname + '?title='))
-		const title = hasQueryTitle
+		const title = isTitleInQuery
 			? searchParams.getAll('title').at(-1)
 			: pathTitle && decodeURIComponent(pathTitle)
 		if (!title) return

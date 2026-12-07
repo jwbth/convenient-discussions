@@ -924,7 +924,7 @@ class Parser {
 	 */
 
 	/**
-	 * _For internal use._ Get a user name from a link, along with some other data about a page name.
+	 * Get a user name from a link, along with some other data about a page name.
 	 *
 	 * @param {ElementLike} element
 	 * @returns {ProcessLinkReturn | undefined}

@@ -1764,7 +1764,9 @@ class Controller extends EventEmitter {
 			let url
 			if ($button.is('a')) {
 				url = new URL(/** @type {HTMLAnchorElement} */ ($button[0]).href)
-				const target = parseWikiUrl(url)
+
+				// The raw href, so that a fragment-only link isn't taken for a link to this page
+				const target = parseWikiUrl($button.attr('href') || '')
 				if (target?.hostname === cd.g.serverName) {
 					pageName = target.pageName.replace(/^Special:NewSection\//i, '')
 				}

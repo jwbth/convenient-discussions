@@ -9,9 +9,6 @@ const cdMock = vi.hoisted(() => ({
 		isProbablyWmfSulWiki: false,
 		userLanguage: 'en',
 		serverName: 'test.wikipedia.org',
-		articlePath: '/wiki/$1',
-		articlePathRegexp: /^\/wiki\/(.*)/,
-		script: '/w/index.php',
 		msInMin: 60_000,
 	},
 	debug: { logWarn: () => {} },
@@ -101,6 +98,7 @@ vi.mock('../src/CrossSiteMwTitle', () => {
 
 import BaseAutocomplete from '../src/BaseAutocomplete'
 import CrossSiteMwTitle from '../src/CrossSiteMwTitle'
+import { createUrlGlobals } from '../src/shared/utils-general'
 import WikilinksAutocomplete from '../src/WikilinksAutocomplete'
 
 BaseAutocomplete.delay = 0
@@ -144,6 +142,10 @@ const respondWithPages = (pages) => {
 }
 
 beforeEach(() => {
+	Object.assign(
+		cdMock.g,
+		createUrlGlobals({ wgArticlePath: '/wiki/$1', wgScript: '/w/index.php' }),
+	)
 	Object.entries({
 		wgNamespaceIds: { '': 0, 'user': 2, 'wikipedia': 4, 'wp': 4, 'file': 6, 'category': 14 },
 		wgCaseSensitiveNamespaces: [],

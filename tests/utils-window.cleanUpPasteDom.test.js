@@ -3,16 +3,12 @@
 import { describe, expect, test } from 'vitest'
 
 import cd from '../src/loader/cd'
+import { createUrlGlobals } from '../src/shared/utils-general'
 import { cleanUpPasteDom, getElementFromPasteHtml } from '../src/utils-window'
-
 cd.config = /** @type {any} */ ({ paragraphTemplates: [] })
-Object.assign(cd.g, {
-	isProbablyWmfSulWiki: true,
-	serverName: 'ru.wikipedia.org',
-	articlePath: '/wiki/$1',
-	articlePathRegexp: /^\/wiki\/(.*)/,
-	script: '/w/index.php',
-})
+cd.g.isProbablyWmfSulWiki = true
+cd.g.serverName = location.hostname
+Object.assign(cd.g, createUrlGlobals({ wgArticlePath: '/wiki/$1', wgScript: '/w/index.php' }))
 mw.config.set('wgFormattedNamespaces', { 6: 'Файл' })
 
 const iconSrc =

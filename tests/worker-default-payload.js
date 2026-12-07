@@ -1,3 +1,4 @@
+import { createUrlGlobals } from '../src/shared/utils-general'
 import { createBaseGlobals } from '../src/loader/baseGlobals'
 
 export default {
@@ -570,9 +571,7 @@ export default {
 			'(?:A|ABBR|B|BDI|BIG|BR|BUTTON|CITE|CODE|DEL|EM|FONT|I|IMG|INS|KBD|MARK|MW:DT-TIMESTAMPLINK|Q|RT|RP|RUBY|S|SAMP|SMALL|SPAN|STRIKE|STRONG|SUB|SUP|TIME|TT|U|VAR)',
 		pniePattern:
 			'(?:BLOCKQUOTE|CAPTION|CENTER|DD|DIV|DL|DT|FIGURE|FIGCAPTION|FORM|H1|H2|H3|H4|H5|H6|HR|INPUT|LI|LINK|META|OL|P|PRE|SECTION|STYLE|TABLE|TBODY|TD|TEXTAREA|TFOOT|TH|THEAD|TR|UL)',
-		articlePath: '/wiki/$1',
-		articlePathRegexp: /^\/wiki\/(.*)/,
-		script: '/w/index.php',
+		...createUrlGlobals({ wgArticlePath: '/wiki/$1', wgScript: '/w/index.php' }),
 		quoteRegexp: /(<blockquote|<q)([^]*?)(<\/blockquote>|<\/q>)/gi,
 		filePrefixPattern: '(?:file|image|File):',
 		colonNamespacesPrefixRegexp: /^:(?:file|category|image|File|Category):/i,

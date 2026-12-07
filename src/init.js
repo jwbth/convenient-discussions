@@ -11,8 +11,7 @@ import {
 	defined,
 	generatePageNamePattern,
 	getContentLanguageMessages,
-	unique,
-} from './shared/utils-general'
+	unique, createUrlGlobals } from './shared/utils-general'
 import { dateTokenToMessageNames } from './shared/utils-timestamp'
 import userRegistry from './userRegistry'
 
@@ -370,11 +369,7 @@ export function initPatterns(mwConfig) {
 	const pnieJoined = cd.g.popularNotInlineElements.join('|')
 	cd.g.pniePattern = `(?:${pnieJoined})`
 
-	cd.g.articlePathRegexp = new RegExp(
-		'^' + mw.util.escapeRegExp(mwConfig.wgArticlePath).replace(String.raw`\$1`, '(.*)'),
-	)
-	cd.g.articlePath = mwConfig.wgArticlePath
-	cd.g.script = mwConfig.wgScript
+	Object.assign(cd.g, createUrlGlobals(mwConfig))
 
 	// Template names are not case-sensitive here for code simplicity.
 	const quoteTemplateToPattern = (/** @type {string} */ tpl) =>
