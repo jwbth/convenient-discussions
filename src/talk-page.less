@@ -400,6 +400,19 @@ ol > .cd-thread-button-container > .cd-thread-button {
 	}
 }
 
+// Codex offsets the tail by half its size assuming 1px borders, but at a fractional devicePixelRatio
+// borders are 1 device pixel wide, which shrinks a content-box tail and lets the popover's border show
+// through it as a line. A border-box tail keeps the size the offset assumes.
+.cd-popup-authors,
+.cd-helpPopup,
+.cd-popup-onboarding {
+	.cdx-popover__arrow {
+		box-sizing: border-box;
+		width: 18px;
+		height: 18px;
+	}
+}
+
 // Keeps a popup in the same viewport coordinates as its anchor in a fixed-position container
 .cd-popup-onboarding-overlay {
 	position: fixed;
