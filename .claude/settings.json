@@ -2,6 +2,9 @@
 	"enabledPlugins": {
 		"playwright@claude-plugins-official": true
 	},
+	"env": {
+		"CHROME_DEVTOOLS_ISOLATED": "false"
+	},
 	"enabledMcpjsonServers": [
 		"mediawiki"
 	],
