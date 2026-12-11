@@ -382,7 +382,7 @@
 	"sd-autocompletetypes-templates": "Label of the checkbox in the settings dialog. This message may require accusative case depending on the content of the {{msg-wm|Convenient-discussions-sd-autocompletetypes}} message that prefixes the set of checkboxes.",
 	"sd-autocompletetypes-tags": "Label of the checkbox in the settings dialog. \"Tags\" are HTML tags (typing \"<\" could trigger a tag list to appear).\n\nThis message may require accusative case depending on the content of the {{msg-wm|Convenient-discussions-sd-autocompletetypes}} message that prefixes the set of checkboxes.",
 	"sd-autopreview": "Label of the checkbox in the settings dialog.",
-	"sd-collapsethreadslevel": "The number input follows the label (for example, \"Autocollapse threads at level... 10\"). The user is supposed to set the level of comments.\n\n----\nLabel of the number input in the settings dialog.",
+	"sd-collapsethreadslevel": "The number input follows the label (for example, \"Auto-collapse threads at level... 10\"). The user is supposed to set the level of comments.\n\n----\nLabel of the number input in the settings dialog.",
 	"sd-collapsethreadsbymutees": "Label of the checkbox in the settings dialog. \"Muted users\" are users muted via the notification preferences (Echo's blacklist).\n\n$1: a link to the muted users list.",
 	"sd-counteditsasnewcomments": "\"Include\" here is [[wikt:imperfective aspect|imperfective]]: include each time.\n\n----\nLabel of the checkbox in the settings dialog.",
 	"sd-desktopnotifications": "Label of the radio select in the settings dialog.",

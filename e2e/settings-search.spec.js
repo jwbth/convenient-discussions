@@ -86,7 +86,7 @@ test('settings search keeps dependent settings disabled without adding their con
 	const dialog = page.getByRole('dialog', { name: 'Convenient Discussions settings' })
 	await dialog.getByRole('tab', { name: 'Talk page', exact: true }).click()
 	await dialog.getByRole('checkbox', { name: 'Allow to collapse threads', exact: true }).uncheck()
-	await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('autocollapse')
+	await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('auto-collapse')
 	const results = dialog.locator('.cd-settings-searchResults')
 	await expect(results.getByRole('heading')).toHaveText(['Talk page'])
 	await expect(results.getByRole('checkbox')).toHaveCount(2)
