@@ -59,6 +59,7 @@ test('retries loading settings and focuses the initially requested control', asy
 })
 
 test('validates number settings, retries a failed save, and offers to reload', async ({ page }) => {
+	await page.setViewportSize({ width: 1000, height: 500 })
 	const response = Promise.withResolvers()
 	const interval = '"highlightNewInterval":42'
 	let firstSave = true
@@ -87,9 +88,17 @@ test('validates number settings, retries a failed save, and offers to reload', a
 		await number.fill('-1')
 		await expect(save).toBeDisabled()
 		await number.fill('42')
+		const body = dialog.locator('.cdx-dialog__body')
+		const scrollTop = await body.evaluate((element) => {
+			element.scrollTop = element.scrollHeight
+
+			return element.scrollTop
+		})
+		expect(scrollTop).toBeGreaterThan(0)
 		await save.click()
 
-		await expect(dialog.getByRole('progressbar')).toBeVisible()
+		await expect(dialog.getByRole('progressbar')).toBeInViewport()
+		await expect(body).toHaveJSProperty('scrollTop', scrollTop)
 		await expect(save).toBeDisabled()
 		await page.keyboard.press('Escape')
 		await expect(dialog).toBeVisible()

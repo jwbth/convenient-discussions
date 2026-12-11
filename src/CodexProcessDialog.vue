@@ -37,12 +37,12 @@
 					</cdx-button>
 				</div>
 			</div>
+			<cdx-progress-bar
+				v-if="pending"
+				class="cd-processDialog-progress"
+				:aria-label="cd.s('loading-ellipsis')"
+			/>
 		</template>
-		<cdx-progress-bar
-			v-if="pending"
-			class="cd-processDialog-progress"
-			:aria-label="cd.s('loading-ellipsis')"
-		/>
 		<div
 			v-show="!error"
 			ref="panelContent"
@@ -184,7 +184,7 @@ function focusPanel() {
 		? undefined
 		: props.getPanelFocus?.(content) ?? content.querySelector('[data-process-dialog-focus]')
 	const focusTarget = target instanceof HTMLElement ? target : content
-	focusTarget.focus()
+	focusTarget.focus({ preventScroll: pending.value })
 }
 
 watchPostEffect(() => {
