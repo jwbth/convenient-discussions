@@ -220,14 +220,6 @@ class Comment extends mixIntoClass(
 	read
 
 	/**
-	 * Has the comment been scrolled to while it was in a collapsed thread.
-	 *
-	 * @type {boolean | undefined}
-	 * @private
-	 */
-	isScrolledToWhileCollapsed
-
-	/**
 	 * Has the comment changed since the previous visit.
 	 *
 	 * @type {boolean | undefined}
@@ -584,7 +576,9 @@ class Comment extends mixIntoClass(
 	 */
 	setCollapsed(value) {
 		this.collapsed = value
-		this.isScrolledToWhileCollapsed = false
+		if (Comment.pendingCollapsedScrollTarget === this) {
+			Comment.pendingCollapsedScrollTarget = undefined
+		}
 	}
 
 	/**
@@ -2175,7 +2169,9 @@ class Comment extends mixIntoClass(
 		callback,
 		alignment,
 	} = {}) {
-		if (expandThreads) {
+		const isRetry = Comment.pendingCollapsedScrollTarget === this
+		Comment.pendingCollapsedScrollTarget = undefined
+		if (expandThreads || isRetry) {
 			this.expandAllThreadsDownTo()
 		}
 
@@ -2185,21 +2181,7 @@ class Comment extends mixIntoClass(
 		}
 
 		if (this.isCollapsed()) {
-			if (this.isScrolledToWhileCollapsed) {
-				// Second attempt to scroll to the comment - expand the thread without asking
-				this.scrollTo({
-					smooth,
-					expandThreads: true,
-					flash,
-					pushState,
-					callback,
-					alignment,
-				})
-
-				return
-			}
-
-			this.isScrolledToWhileCollapsed = true
+			Comment.pendingCollapsedScrollTarget = this
 			const visibleExpandNote = /** @type {JQuery} */ (this.getVisibleExpandNote())
 			visibleExpandNote.cdScrollIntoView(alignment || 'top', smooth, callback)
 			const $message = wrapHtml(cd.sParse('navpanel-firstunseen-hidden', '$1'), {
@@ -2232,7 +2214,6 @@ class Comment extends mixIntoClass(
 				tag: 'cd-commentInCollapsedThread',
 			})
 		} else {
-			this.isScrolledToWhileCollapsed = false
 			this.collapsedNotification?.close()
 			const offset = this.getAndOrSaveOffset({ considerFloating: true })
 			;(this.editForm?.$element || this.$elements).cdScrollIntoView(
@@ -4067,6 +4048,14 @@ class Comment extends mixIntoClass(
 	getStyleFlags() {
 		return this.flags.getStyleFlags()
 	}
+
+	/**
+	 * The most recent scroll target if it was hidden in a collapsed thread.
+	 *
+	 * @type {Comment | undefined}
+	 * @private
+	 */
+	static pendingCollapsedScrollTarget
 
 	/** @type {RegExp} */
 	static dtIdRegexp
