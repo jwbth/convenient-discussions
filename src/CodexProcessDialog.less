@@ -2,6 +2,14 @@
 	max-width: 24rem;
 }
 
+.cdx-dialog.cd-processDialog {
+	--cd-processDialog-content-padding-inline: 24px;
+
+	> .cdx-dialog__body {
+		padding-inline: var(--cd-processDialog-content-padding-inline);
+	}
+}
+
 .cdx-dialog.cd-processDialog > .cdx-dialog__header {
 	position: relative;
 	padding: 0;
@@ -29,7 +37,7 @@
 .cd-processDialog-progress {
 	position: absolute;
 	inset-block-end: 0;
-	inset-inline: 0;
+	inset-inline: var(--cd-processDialog-content-padding-inline);
 }
 
 .cd-processDialog-panel:focus {

@@ -37,11 +37,9 @@
 					</cdx-button>
 				</div>
 			</div>
-			<cdx-progress-bar
-				v-if="pending"
-				class="cd-processDialog-progress"
-				:aria-label="cd.s('loading-ellipsis')"
-			/>
+			<div v-if="pending" class="cd-processDialog-progress">
+				<cdx-progress-bar :aria-label="cd.s('loading-ellipsis')" />
+			</div>
 		</template>
 		<div
 			v-show="!error"
