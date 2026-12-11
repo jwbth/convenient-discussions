@@ -17,6 +17,11 @@ async function setUpNewComment(page, url = testPageUrl) {
 		settings: { 'newCommentJump-onboarded': false, firstLastNewCommentButtons: false },
 	})
 	await page.evaluate(async () => {
+		// The initial visit can finish after pageReady and replace the comment's new flag.
+		await new Promise((resolve) => {
+			window.mw.hook('convenientDiscussions.newCommentsHighlighted').add(() => resolve(undefined))
+		})
+
 		const moduleUrl = performance
 			.getEntriesByType('resource')
 			.find(({ name }) => new URL(name).pathname === '/src/readStatus.js')?.name
@@ -24,12 +29,13 @@ async function setUpNewComment(page, url = testPageUrl) {
 
 		/** @type {typeof import('../src/readStatus.js')} */
 		const { default: readStatus } = await import(moduleUrl)
-		const comment = /** @type {import('../src/Comment.js').default | undefined} */ (
-			/** @type {unknown} */ (window.convenientDiscussions.comments?.[0])
+		const [firstComment, ...otherComments] = /** @type {import('../src/Comment.js').default[]} */ (
+			/** @type {unknown} */ (window.convenientDiscussions.comments)
 		)
-		comment?.addFlag('new', false)
-		readStatus.announceVisitStart()
+		firstComment.addFlag('new', false)
+		otherComments.forEach((comment) => comment.removeFlag('new', false))
 		window.scrollTo({ top: 0, behavior: 'instant' })
+		readStatus.announceVisitStart()
 	})
 }
 
