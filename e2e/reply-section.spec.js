@@ -1,7 +1,13 @@
 // @ts-check
 import { test, expect } from '@playwright/test'
 
-import { setupConvenientDiscussions, TEST_PAGES } from './helpers/test-utils.js'
+import { getApiRequestParams, MEDIAWIKI_API } from './helpers/mediawiki-api.js'
+import {
+	getSectionButtonContainer,
+	setupConvenientDiscussions,
+	TEST_PAGES,
+	waitForCommentFormBuilt,
+} from './helpers/test-utils.js'
 
 test.describe('Reply to section', () => {
 	test.beforeEach(async ({ page }) => {
@@ -12,32 +18,28 @@ test.describe('Reply to section', () => {
 	})
 
 	test('automatically previews a section reply with Parsoid', async ({ page }) => {
-		// Each section ends with a .cd-replyButtonWrapper containing a reply link.
-		const replyWrapper = page.locator('.cd-replyButtonWrapper').first()
-		await expect(replyWrapper).toBeVisible({ timeout: 10_000 })
-
-		await replyWrapper.locator('a').click()
-		console.log('✅ Clicked section reply link')
+		await getSectionButtonContainer(page, 'Section to add test comments')
+			.locator('.cd-replyButtonWrapper a')
+			.click()
+		await waitForCommentFormBuilt(page)
 
 		const form = page.locator('.cd-commentForm')
-		await expect(form).toBeVisible({ timeout: 10_000 })
-		const requestPromise = page.waitForRequest((request) => {
-			const params = new URLSearchParams(request.postData() ?? '')
-			return (
-				params.get('action') === 'parse' &&
-				params.has('preview') &&
-				params.get('text')?.includes('Preview test') === true
-			)
-		})
-		await form
-			.locator('textarea.oo-ui-inputWidget-input')
-			.first()
-			.pressSequentially("'''Preview test'''")
-		const request = await requestPromise
-		const params = new URLSearchParams(request.postData() ?? '')
+		const text = 'Preview test'
+		const wikitext = `'''${text}'''`
+		const [request] = await Promise.all([
+			page.waitForRequest(async (request) => {
+				if (!MEDIAWIKI_API.test(request.url())) return false
+				const params = await getApiRequestParams(request)
+				return (
+					params.get('action') === 'parse' &&
+					params.has('preview') &&
+					params.get('text')?.includes(wikitext) === true
+				)
+			}),
+			form.locator('.cd-commentForm-commentInput').getByRole('textbox').fill(wikitext),
+		])
+		const params = await getApiRequestParams(request)
 		expect(params.get('parser')).toBe('parsoid')
-		await expect(
-			form.locator('.cd-commentForm-previewArea b', { hasText: 'Preview test' }),
-		).toBeVisible()
+		await expect(form.locator('.cd-commentForm-previewArea b', { hasText: text })).toBeVisible()
 	})
 })

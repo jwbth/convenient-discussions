@@ -5,13 +5,14 @@ import {
 	setupConvenientDiscussions,
 	TEST_PAGES,
 	getSectionButtonContainer,
+	waitForCommentFormBuilt,
 } from './helpers/test-utils.js'
+
+const SEARCH_QUERY = 'Main Pa'
+const PAGE_TITLE = 'Main Page'
 
 /** @type {import('@playwright/test').Locator} */
 let textarea
-
-/** @type {import('@playwright/test').Locator} */
-let highlightedItem
 
 // Insertion logic, including the label, fragment, tail-length, and saved selection cases, is
 // unit-tested through getReplacements() in tests/autocompleteInsertion.test.js, and the lookup of
@@ -19,46 +20,51 @@ let highlightedItem
 // tests/AutocompleteManager.test.js. These tests check it end-to-end with real keystrokes.
 test.describe('Wikilinks autocomplete', () => {
 	test.beforeEach(async ({ page }) => {
-		await setupConvenientDiscussions(page, { url: TEST_PAGES.JWBTH_TEST })
+		await setupConvenientDiscussions(page, {
+			url: TEST_PAGES.JWBTH_TEST,
+			settings: { autocompleteTypes: ['wikilinks'], autopreview: false, useCodeMirror: false },
+		})
 
 		const replyLink = getSectionButtonContainer(page, 'Section to add test comments').locator(
 			'.cd-replyButtonWrapper a',
 		)
 		await expect(replyLink).toBeVisible({ timeout: 10_000 })
 		await replyLink.click()
+		await waitForCommentFormBuilt(page)
 
 		const commentForm = page.locator('.cd-commentForm')
-		await expect(commentForm).toBeVisible({ timeout: 10_000 })
-
-		// type() rather than fill() keeps the OO.ui widget value in sync and fires the input events
-		// Tribute listens to.
-		textarea = commentForm.locator('textarea.oo-ui-inputWidget-input').first()
+		textarea = commentForm.locator('.cd-commentForm-commentInput').getByRole('textbox')
 		await textarea.click()
-		highlightedItem = page.locator('.tribute-container li.tribute-item.highlight')
+
+		await page.route(/\/rest\.php\/v1\/search\/title\?/, (route) => {
+			const query = new URL(route.request().url()).searchParams.get('q')
+			return route.fulfill({
+				json: { pages: query === SEARCH_QUERY ? [{ title: PAGE_TITLE }] : [] },
+			})
+		})
 	})
 
 	test('replaces the rest of the link target when typing over a selection', async () => {
-		await textarea.type('[[Main Px (old tail)]] after')
+		await textarea.pressSequentially('[[Main Px (old tail)]] after')
 		await placeCaretAfter('[[Main P')
 		await textarea.press('Shift+ArrowRight')
-		await textarea.type('a')
-		const page = await chooseHighlighted()
+		await textarea.press('a')
+		await chooseHighlighted()
 
-		await expect(textarea).toHaveValue(`[[${page}]] after`)
+		await expect(textarea).toHaveValue(`[[${PAGE_TITLE}]] after`)
 	})
 
 	test('wraps the selection as the link label when typing a trigger over it', async () => {
-		await textarea.type('see label')
+		await textarea.pressSequentially('see label')
 		await textarea.press('Shift+Home')
-		await textarea.type('[[Main Pa')
-		const page = await chooseHighlighted()
+		await textarea.pressSequentially(`[[${SEARCH_QUERY}`)
+		await chooseHighlighted()
 
-		await expect(textarea).toHaveValue(`[[${page}|see label]]`)
+		await expect(textarea).toHaveValue(`[[${PAGE_TITLE}|see label]]`)
 	})
 
 	test('selects the label on Shift+Enter, firing input and tribute-replaced once each', async () => {
-		await textarea.type('[[Main Pa')
-		await expect(highlightedItem).toBeVisible({ timeout: 10_000 })
+		await textarea.pressSequentially(`[[${SEARCH_QUERY}`)
 		const firedEvents = await textarea.evaluateHandle((element) => {
 			/** @type {string[]} */
 			const types = []
@@ -74,14 +80,14 @@ test.describe('Wikilinks autocomplete', () => {
 
 			return types
 		})
-		const page = await chooseHighlighted('Shift+Enter')
+		await chooseHighlighted('Shift+Enter')
 
-		await expect(textarea).toHaveValue(`[[${page}|${page}]]`)
+		await expect(textarea).toHaveValue(`[[${PAGE_TITLE}|${PAGE_TITLE}]]`)
 		expect(
 			await textarea.evaluate((/** @type {HTMLTextAreaElement} */ element) =>
 				element.value.slice(element.selectionStart, element.selectionEnd),
 			),
-		).toBe(page)
+		).toBe(PAGE_TITLE)
 		expect(await firedEvents.jsonValue()).toEqual(['input', 'tribute-replaced'])
 	})
 })
@@ -101,16 +107,15 @@ async function placeCaretAfter(prefix) {
 }
 
 /**
- * Wait for the suggestions, choose the highlighted one, and return its text.
+ * Choose the search result once it replaces the typed-text fallback as the highlighted suggestion.
  *
  * @param {string} [key]
- * @returns {Promise<string>}
  */
 async function chooseHighlighted(key = 'Enter') {
-	await expect(highlightedItem).toBeVisible({ timeout: 10_000 })
-	const text = (await highlightedItem.innerText()).trim()
+	const page = textarea.page()
+	const highlightedItem = page.locator('.tribute-container li.tribute-item.highlight')
+	const searchResult = highlightedItem.and(page.getByText(PAGE_TITLE, { exact: true }))
+	await expect(searchResult).toBeVisible({ timeout: 10_000 })
 	await textarea.press(key)
 	await expect(highlightedItem).toBeHidden()
-
-	return text
 }

@@ -17,6 +17,21 @@ async function waitForConvenientDiscussions(page) {
 	await page.waitForFunction(() => window._testCdPageReady === true)
 }
 
+/**
+ * Wait until CD has attached the first comment form's input handlers. MediaWiki hooks remember
+ * the last firing, so this also works if the form finished building before the call.
+ *
+ * @param {import('@playwright/test').Page} page
+ */
+async function waitForCommentFormBuilt(page) {
+	await page.evaluate(
+		() =>
+			new Promise((resolve) => {
+				window.mw.hook('convenientDiscussions.commentFormBuilt').add(() => resolve(undefined))
+			}),
+	)
+}
+
 const DEV_STARTUP_URL = `http://localhost:${devPort}/src/loader/startup.js`
 
 /**
@@ -441,6 +456,7 @@ export {
 	DEV_STARTUP_URL,
 	TEST_PAGES,
 	waitForConvenientDiscussions,
+	waitForCommentFormBuilt,
 	setupConvenientDiscussionsFromDevBuild,
 	setupConvenientDiscussions,
 	shouldIgnoreConsoleMessage,
