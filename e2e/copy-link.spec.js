@@ -33,6 +33,10 @@ test.describe('Copy link', () => {
 		const dialog = page.getByRole('dialog', { name: 'Copy section link' })
 		await expect(dialog).toBeVisible({ timeout: 10_000 })
 
+		await page.keyboard.press('Escape')
+		await expect(dialog).toBeHidden()
+		await copyLinkButton.click()
+
 		// Check fields
 		const wikilinkInput = dialog.getByLabel('Wikilink from another page', { exact: true })
 		await expect(wikilinkInput).toHaveValue('[[User talk:JWBTH/CD test page#Section 1]]')
@@ -106,6 +110,11 @@ test.describe('Copy link', () => {
 		// Wait for the copy link dialog to appear.
 		const dialog = page.getByRole('dialog', { name: 'Copy comment link' })
 		await expect(dialog).toBeVisible({ timeout: 10_000 })
+
+		await expect(dialog.locator('.cdx-tabs')).toBeFocused()
+		await page.keyboard.press('Escape')
+		await expect(dialog).toBeHidden()
+		await copyLinkButton.click()
 
 		// Check initial fields
 		const wikilinkInput = dialog.getByLabel('Wikilink from another page', { exact: true })

@@ -8,7 +8,12 @@
 		use-close-button
 		@update:open="close"
 	>
-		<cdx-tabs v-if="comment" v-model:active="activeTab">
+		<cdx-tabs
+			v-if="comment"
+			v-model:active="activeTab"
+			:tabindex="tabsTabIndex"
+			@focus.self.once="tabsTabIndex = -1"
+		>
 			<cdx-tab name="anchor" :label="cd.s('cld-select-anchor')">
 				<cdx-field
 					v-for="group in anchorGroups"
@@ -111,6 +116,10 @@ const anchorGroups = getAnchorGroups(props.object, props.content)
 
 const open = ref(true)
 const activeTab = ref('anchor')
+
+// Give Codex a stable initial focus target before the tab scroll buttons, which can disappear
+// after layout. Once focused, the container can drop out of the tab order.
+const tabsTabIndex = ref(0)
 
 /** @type {import('vue').Ref<import('./copyLinkDialogContent').CopyLinkRow[] | undefined>} */
 const diffRows = ref()
