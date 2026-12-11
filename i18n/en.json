@@ -82,6 +82,7 @@
 	"section-newcomments": "{{plural:$1|There is a new comment|There are $1 new comments}} in this section (outside of threads) from {{plural:$2|{{gender:$4|$3}}}}. Click to refresh the page.",
 	"section-metadata-commentcount-authorcount": "$1 {{plural:$1|comment|comments}}<span class=\"cd-section-metadata-authorcount\"> from <span class=\"cd-section-metadata-authorcount-link\">$2 {{plural:$2|person|people}}</span></span>",
 	"section-metadata-newcommentcount": "+$1 {{plural:$1|new}}",
+	"section-metadata-newcommentcount-tooltip": "$1 {{plural:$1|comment was|comments were}} unread when the page loaded",
 	"section-metadata-lastcomment": "Latest comment:",
 	"section-authors-sort-name": "By username",
 	"section-authors-sort-count": "By comment count",

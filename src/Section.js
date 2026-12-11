@@ -1317,10 +1317,9 @@ class Section extends SectionSkeleton {
 		}
 
 		const unreadAtLoadLink = document.createElement('a')
-		unreadAtLoadLink.textContent = cd.s(
-			'section-metadata-newcommentcount',
-			String(unreadAtLoad.length),
-		)
+		const unreadAtLoadCount = String(unreadAtLoad.length)
+		unreadAtLoadLink.textContent = cd.s('section-metadata-newcommentcount', unreadAtLoadCount)
+		unreadAtLoadLink.title = cd.s('section-metadata-newcommentcount-tooltip', unreadAtLoadCount)
 		unreadAtLoadLink.href = href
 		unreadAtLoadLink.className = 'cd-clickHandled'
 		unreadAtLoadLink.addEventListener('click', this.scrollToUnreadAtLoad)
