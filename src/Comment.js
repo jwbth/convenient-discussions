@@ -951,11 +951,11 @@ class Comment extends mixIntoClass(
 			if (
 				// Are there any elements with classes not added by CD?
 				Array.from(el.classList).some(
-					(name) => !name.startsWith('cd-') || name === 'cd-comment-replacedPart',
+					(name) => !name.startsWith('cd-') || name === 'cd-comment-part-replaced',
 				)
 			) {
 				const testElement = /** @type {HTMLElement} */ (
-					i === 0 && el.classList.contains('cd-comment-replacedPart') ? el.firstChild : el
+					i === 0 && el.classList.contains('cd-comment-part-replaced') ? el.firstChild : el
 				)
 
 				// Node that we could use window.getComputerStyle here, but avoid it to avoid the reflow.

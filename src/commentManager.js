@@ -1192,7 +1192,7 @@ export class CommentManager extends EventEmitter {
 
 		// https://commons.wikimedia.org/wiki/User_talk:Jack_who_built_the_house/CD_test_cases#202009202110_Example
 		controller.rootElement
-			.querySelectorAll('.cd-comment-replacedPart.cd-comment-part-last')
+			.querySelectorAll('.cd-comment-part-replaced.cd-comment-part-last')
 			.forEach((el) => {
 				const possibleItem = /** @type {HTMLElement} */ (el.parentElement).nextElementSibling
 				if (possibleItem?.firstElementChild?.classList.contains('cd-commentLevel')) {

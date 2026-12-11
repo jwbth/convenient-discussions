@@ -273,7 +273,7 @@ export default class CommentWorker extends CommentSkeleton {
 			if (!element.getAttribute('class')) {
 				element.removeAttribute('class')
 			}
-			if (Object.keys(element.attribs).length && element.className !== 'cd-comment-replacedPart') {
+			if (Object.keys(element.attribs).length && element.className !== 'cd-comment-part-replaced') {
 				if (element.lastChild && isText(element.lastChild) && element.lastChild.data === '\n') {
 					element.lastChild.remove()
 				}

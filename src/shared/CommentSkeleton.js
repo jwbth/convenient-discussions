@@ -1614,12 +1614,12 @@ class CommentSkeleton {
 						el.parentElement?.tagName === 'OL') ||
 					// This can run a second time from .updateLevels() → .reviewDives() →
 					// .updateHighlightables(), so the might have added the wrapper already.
-					(el.className && el.className !== 'cd-comment-replacedPart') ||
+					(el.className && el.className !== 'cd-comment-part-replaced') ||
 					(el.getAttribute('style') && el.tagName !== 'LI'),
 			)
 			.forEach((el) => {
 				const wrapper = this.parser.constructor.createElement('div')
-				wrapper.className = 'cd-comment-replacedPart'
+				wrapper.className = 'cd-comment-part-replaced'
 				this.parser.constructor.insertBefore(
 					/** @type {ElementLike} */ (el.parentElement),
 					wrapper,
