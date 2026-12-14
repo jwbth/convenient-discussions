@@ -89,6 +89,7 @@
 	"section-newcomments": "{{plural:$1|Nowy komentarz|$1 nowe komentarze|$1 nowych komentarzy}} w tej sekcji (poza wątkami) od {{plural:$2|{{gender:$4|$3}}}}. Kliknij, aby odświeżyć stronę.",
 	"section-metadata-commentcount-authorcount": "$1 {{plural:$1|komentarz|komentarze|komentarzy}} <span class=\"cd-section-metadata-authorcount\"> od <span class=\"cd-section-metadata-authorcount-link\">$2 {{plural:$2|osoby|osób}} </span></span>",
 	"section-metadata-newcommentcount": "+$1 {{plural:$1|nowy|nowe|nowych}}",
+	"section-metadata-newcommentcount-tooltip": "W momencie wczytania strony {{plural:$1|był jeden nieprzeczytany komentarz|były $1 nieprzeczytane komentarze|było $1 nieprzeczytanych komentarzy}}",
 	"section-metadata-lastcomment": "Najnowszy komentarz:",
 	"section-authors-sort-name": "Według nazwy użytkownika",
 	"section-authors-sort-count": "Według liczby komentarzy",
