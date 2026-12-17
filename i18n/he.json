@@ -93,6 +93,7 @@
 	"section-newcomments": "{{PLURAL:$1|ישנה תגובה חדשה|ישנן תגובות חדשות}} בנושא מאת {{PLURAL:$2|{{GENDER:$4|משתמש|משתמשת}} $3|{{GENDER:$4|משתמשים|משתמשות}} $3}}. {{GENDER:|לחץ|לחצי}} לרענון הדף.",
 	"section-metadata-commentcount-authorcount": "{{plural:$1|תגובה אחת|$1 תגובות}}<span class=\"cd-section-metadata-authorcount\"> מאת <span class=\"cd-section-metadata-authorcount-link\">{{plural:$2|משתמש אחד|$2 משתמשים}}</span></span>",
 	"section-metadata-newcommentcount": "מתוכן {{plural:$1|אחת חדשה|$1 חדשות}}",
+	"section-metadata-newcommentcount-tooltip": "{{plural:$1|תגובה אחת לא נקראה|$1 תגובות לא נקראו}} כשהדף נטען",
 	"section-metadata-lastcomment": "תגובה אחרונה:",
 	"section-authors-sort-name": "לפי שם משתמש",
 	"section-authors-sort-count": "לפי מניין תגובות",

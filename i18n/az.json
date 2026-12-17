@@ -1,6 +1,7 @@
 {
 	"@metadata": {
 		"authors": [
+			"Hüseynzadə",
 			"Jack who built the house",
 			"MuratTheTurkish",
 			"NMW03",
@@ -89,6 +90,7 @@
 	"section-newcomments": "{{plural:$2|{{gender:$4|$3}}}} bu bölmədə {{plural:$1|yeni şərh yazıb|yeni $1 şərh yazıb}}. Səhifəni yeniləmək üçün klikləyin.",
 	"section-metadata-commentcount-authorcount": "<span class=\"cd-section-metadata-authorcount\"><span class=\"cd-section-metadata-authorcount-link\">$2 {{plural:$2|istifadəçidən}}</span></span> $1 {{plural:$1|şərh}}",
 	"section-metadata-newcommentcount": "+$1 {{plural:$1|yeni}}",
+	"section-metadata-newcommentcount-tooltip": "Səhifə yüklənəndə $1 {{plural:$1|şərh}} oxunmamışdı.",
 	"section-metadata-lastcomment": "Son şərh:",
 	"section-authors-sort-name": "İstifadəçi adı ilə",
 	"section-authors-sort-count": "Şərh sayına görə",
