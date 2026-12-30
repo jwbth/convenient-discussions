@@ -114,7 +114,7 @@
 		"prompts": "^2.4.2",
 		"proper-lockfile": "^4.1.2",
 		"rimraf": "^6.1.4",
-		"tar": "^8.0.2",
+		"tar": "^8.1.9",
 		"terser": "^5.51.4",
 		"types-mediawiki": "^1.10.1",
 		"typescript": "^5.9.3",
